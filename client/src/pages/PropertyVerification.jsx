@@ -2404,23 +2404,23 @@ export default function PropertyVerification() {
 
           {/* ── DESKTOP & TABLET DATA TABLE: (Hidden on Mobile, Visible on md+) ── */}
           <div className="hidden md:block w-full overflow-x-auto custom-scrollbar">
-            <table className="w-full text-left border-collapse table-fixed">
+            <table className="w-full text-left border-collapse table-fixed min-w-[1150px]">
               <colgroup>
                 <col className="w-[17%]" />
-                <col className="w-[7%]" />
-                <col className="w-[12%]" />
+                <col className="w-[9%]" />
                 <col className="w-[13%]" />
+                <col className="w-[11%]" />
                 <col className="w-[5%]" />
                 <col className="w-[12%]" />
                 <col className="w-[8%]" />
                 <col className="w-[8%]" />
-                <col className="w-[18%]" />
+                <col className="w-[17%]" />
               </colgroup>
               <thead className="bg-[var(--bg-muted)]/40 text-[var(--text-muted)] uppercase text-[9.5px] font-semibold tracking-wider border-b border-[var(--border)] select-none">
                 <tr>
                   <th className="py-2.5 px-3">Property</th>
-                  <th className="py-2.5 px-3">Category</th>
-                  <th className="py-2.5 px-3">Location</th>
+                  <th className="py-2.5 pl-3 pr-6">Category</th>
+                  <th className="py-2.5 pl-2 pr-3">Location</th>
                   <th className="py-2.5 px-3">Price</th>
                   <th className="py-2.5 px-3">Type</th>
                   <th className="py-2.5 px-3">Seller / Owner</th>
@@ -2481,7 +2481,7 @@ export default function PropertyVerification() {
                       </td>
 
                       {/* Category (Residential / Commercial Aligned Badges) */}
-                      <td className="py-2.5 px-3 align-middle whitespace-nowrap">
+                      <td className="py-2.5 pl-3 pr-6 align-middle whitespace-nowrap">
                         <Badge.Category
                           type={item.category || 'Residential'}
                           size="xs"
@@ -2490,14 +2490,14 @@ export default function PropertyVerification() {
                       </td>
 
                       {/* Location */}
-                      <td className="py-2.5 px-3 align-middle overflow-hidden">
+                      <td className="py-2.5 pl-2 pr-3 align-middle overflow-hidden">
                         <div className="min-w-0">
-                          <div className="flex items-center gap-1 text-xs font-medium text-[var(--text-primary)] truncate">
+                          <div className="flex items-center gap-1.5 text-xs font-medium text-[var(--text-primary)] truncate">
                             <MapPin size={11} className="text-brand shrink-0 opacity-80" />
                             <span className="truncate">{item.locality || item.city}</span>
                           </div>
                           {item.locality && item.city && (
-                            <span className="text-[10px] text-[var(--text-muted)] block pl-3.5 truncate leading-tight mt-0.5 capitalize">
+                            <span className="text-[10px] text-[var(--text-muted)] block pl-4 truncate leading-tight mt-0.5 capitalize">
                               {item.city}
                             </span>
                           )}

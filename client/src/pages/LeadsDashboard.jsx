@@ -566,7 +566,9 @@ const LeadsDashboard = () => {
         (l.location && l.location.toLowerCase().includes(selectedLocationFilter.toLowerCase()));
 
       const matchesStatus = selectedStatusFilter === 'All' || 
-        l.status.toLowerCase() === selectedStatusFilter.toLowerCase();
+        (selectedStatusFilter === 'Resolved'
+          ? (l.status?.toLowerCase() === 'resolved' || l.status?.toLowerCase() === 'accepted' || l.status?.toLowerCase() === 'completed')
+          : l.status.toLowerCase() === selectedStatusFilter.toLowerCase());
 
       return matchesSearch && matchesType && matchesLocation && matchesStatus;
     });
@@ -651,7 +653,15 @@ const LeadsDashboard = () => {
             tag: 'Live DB',
             tagClass: 'text-brand bg-brand/10',
             accent: 'border-brand/40 hover:border-brand',
-            iconColor: 'text-brand bg-brand/10'
+            iconColor: 'text-brand bg-brand/10',
+            isActive: selectedTypeFilter === 'All' && selectedStatusFilter === 'All' && selectedLocationFilter === 'All' && !searchTerm,
+            onClick: () => {
+              setSelectedTypeFilter('All');
+              setSelectedStatusFilter('All');
+              setSelectedLocationFilter('All');
+              setSearchTerm('');
+              setActiveTab('leads');
+            }
           },
           {
             key: 'site_visits',
@@ -663,7 +673,13 @@ const LeadsDashboard = () => {
             tag: `${leads.filter(l => l.type?.toLowerCase().includes('visit')).length} Booked`,
             tagClass: 'text-brand bg-brand/10',
             accent: 'border-brand/40 hover:border-brand',
-            iconColor: 'text-brand bg-brand/10'
+            iconColor: 'text-brand bg-brand/10',
+            isActive: selectedTypeFilter === 'Site Visit',
+            onClick: () => {
+              setSelectedTypeFilter('Site Visit');
+              setSelectedStatusFilter('All');
+              setActiveTab('leads');
+            }
           },
           {
             key: 'in_progress',
@@ -675,7 +691,13 @@ const LeadsDashboard = () => {
             tag: leads.filter(l => l.status?.toLowerCase() === 'pending').length > 0 ? 'Action Needed' : 'All Clear',
             tagClass: 'text-brand bg-brand/10',
             accent: 'border-brand/40 hover:border-brand',
-            iconColor: 'text-brand bg-brand/10'
+            iconColor: 'text-brand bg-brand/10',
+            isActive: selectedStatusFilter === 'Pending',
+            onClick: () => {
+              setSelectedStatusFilter('Pending');
+              setSelectedTypeFilter('All');
+              setActiveTab('leads');
+            }
           },
           {
             key: 'resolved',
@@ -687,14 +709,23 @@ const LeadsDashboard = () => {
             tag: 'Closed',
             tagClass: 'text-brand bg-brand/10',
             accent: 'border-brand/40 hover:border-brand',
-            iconColor: 'text-brand bg-brand/10'
+            iconColor: 'text-brand bg-brand/10',
+            isActive: selectedStatusFilter === 'Resolved',
+            onClick: () => {
+              setSelectedStatusFilter('Resolved');
+              setSelectedTypeFilter('All');
+              setActiveTab('leads');
+            }
           }
         ].map((card) => {
           const Icon = card.icon;
           return (
             <div
               key={card.key}
-              className={`group bg-[var(--bg-surface)] border border-[var(--border)] rounded-xl p-3.5 shadow-2xs hover:shadow-xs hover:-translate-y-0.5 transition-all duration-200 relative overflow-hidden flex flex-col justify-between border-t-2 ${card.accent}`}
+              onClick={card.onClick}
+              className={`group bg-[var(--bg-surface)] border border-[var(--border)] rounded-xl p-3.5 shadow-2xs hover:shadow-xs hover:-translate-y-0.5 transition-all duration-200 relative overflow-hidden flex flex-col justify-between border-t-2 cursor-pointer ${card.accent} ${
+                card.isActive ? 'ring-2 ring-brand/50 shadow-sm bg-brand/[0.03]' : ''
+              }`}
             >
               <div className="flex items-start justify-between gap-2">
                 <div className="space-y-1">

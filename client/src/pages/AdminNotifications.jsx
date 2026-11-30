@@ -995,11 +995,19 @@ const AdminNotifications = () => {
                         <Trash2 size={13} />
                       </button>
 
-                      {/* Open Arrow */}
-                      <ChevronRight
-                        size={14}
-                        className="text-[var(--text-muted)] group-hover:text-brand group-hover:translate-x-0.5 transition-all"
-                      />
+                      {/* Open Arrow Button */}
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setSelectedNotif(notif);
+                        }}
+                        className="p-1 text-[var(--text-muted)] hover:text-brand rounded transition-all cursor-pointer group-hover:translate-x-0.5 flex items-center justify-center"
+                        title="View Details"
+                        aria-label="View Details"
+                      >
+                        <ChevronRight size={14} />
+                      </button>
                     </div>
                   </div>
                 </div>

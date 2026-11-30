@@ -833,15 +833,15 @@ const UserManagement = () => {
         ) : (
           <>
             {/* Desktop Table: Clean, Minimal, Strictly Aligned (Full-Fit 100% Zero Horizontal Scroll) */}
-            <div className="hidden md:block w-full overflow-hidden">
-              <table className="w-full text-left border-collapse table-fixed">
+            <div className="hidden md:block w-full overflow-x-auto custom-scrollbar">
+              <table className="w-full text-left border-collapse table-fixed min-w-[980px]">
                 <colgroup>
-                  <col className="w-[24%]" />
                   <col className="w-[22%]" />
+                  <col className="w-[21%]" />
                   <col className="w-[20%]" />
+                  <col className="w-[12%]" />
+                  <col className="w-[11%]" />
                   <col className="w-[14%]" />
-                  <col className="w-[10%]" />
-                  <col className="w-[10%]" />
                 </colgroup>
                 <thead>
                   <tr className="bg-[var(--bg-muted)]/40 border-b border-[var(--border)] text-[var(--text-muted)] text-[9.5px] font-semibold uppercase tracking-wider select-none">
@@ -860,7 +860,7 @@ const UserManagement = () => {
                     <th className="py-2 px-3">
                       Status
                     </th>
-                    <th className="py-2 pl-2 pr-3 text-right">
+                    <th className="py-2 pl-2 pr-3.5 text-right">
                       Actions
                     </th>
                   </tr>
@@ -1014,7 +1014,7 @@ const UserManagement = () => {
                         </td>
 
                         {/* 6. Actions Group (Icon-Only Minimalist Buttons) */}
-                        <td className="py-1.5 pl-2 pr-3 text-right align-middle whitespace-nowrap">
+                        <td className="py-1.5 pl-2 pr-3.5 text-right align-middle whitespace-nowrap">
                           <div className="inline-flex items-center justify-end gap-1 shrink-0" onClick={(e) => e.stopPropagation()}>
                             <button
                               type="button"

@@ -454,11 +454,15 @@ export default function EnquiriesManagement() {
 
         if (statusFilter !== 'all') {
           const norm = normalizeStatus(item.status);
-          if (statusFilter === 'pending' && norm !== 'pending') return false;
-          if (statusFilter === 'contacted' && norm !== 'contacted') return false;
-          if (statusFilter === 'confirmed' && norm !== 'confirmed') return false;
-          if (statusFilter === 'resolved' && norm !== 'resolved') return false;
-          if (statusFilter === 'cancelled' && norm !== 'cancelled') return false;
+          if (statusFilter === 'completed_deals' || statusFilter === 'completed') {
+            if (norm !== 'confirmed' && norm !== 'resolved') return false;
+          } else {
+            if (statusFilter === 'pending' && norm !== 'pending') return false;
+            if (statusFilter === 'contacted' && norm !== 'contacted') return false;
+            if (statusFilter === 'confirmed' && norm !== 'confirmed') return false;
+            if (statusFilter === 'resolved' && norm !== 'resolved') return false;
+            if (statusFilter === 'cancelled' && norm !== 'cancelled') return false;
+          }
         }
 
         if (searchQuery.trim()) {
@@ -819,7 +823,7 @@ export default function EnquiriesManagement() {
             tagClass: 'text-emerald-600 dark:text-emerald-400 bg-emerald-500/10',
             accent: 'border-emerald-500/40 hover:border-emerald-500',
             iconColor: 'text-emerald-500 bg-emerald-500/10',
-            onClick: () => setStatusFilter(counts.confirmed > 0 ? 'confirmed' : 'resolved')
+            onClick: () => setStatusFilter('completed_deals')
           }
         ].map((card) => {
           const Icon = card.icon;
@@ -974,8 +978,9 @@ export default function EnquiriesManagement() {
                   <option value="all">All Status</option>
                   <option value="pending">Pending Review</option>
                   <option value="contacted">In Follow-Up</option>
+                  <option value="completed_deals">Completed Deals (Confirmed & Completed)</option>
                   <option value="confirmed">Confirmed / Scheduled</option>
-                  <option value="resolved">Completed</option>
+                  <option value="resolved">Completed Only</option>
                   <option value="cancelled">Cancelled / Rejected</option>
                 </select>
               </div>
