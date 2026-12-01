@@ -2324,78 +2324,84 @@ export default function PropertyVerification() {
                     <span className="text-[11px] shrink-0 text-[var(--text-muted)]">{item.submittedDate}</span>
                   </div>
 
-                  {/* Action Buttons Row */}
-                  <div className="flex items-center gap-2 pt-1" onClick={(e) => e.stopPropagation()}>
-                    <button
-                      type="button"
-                      onClick={() => openReviewDrawer(item)}
-                      className="flex-1 py-1.5 px-3 rounded-lg text-xs font-semibold bg-[var(--bg-muted)] hover:bg-brand hover:text-white text-[var(--text-primary)] border border-[var(--border)] transition-all cursor-pointer flex items-center justify-center gap-1.5 shadow-2xs active:scale-98"
-                    >
-                      <Eye size={13} />
-                      <span>Review Details</span>
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => openReviewDrawer(item, true)}
-                      className="py-1.5 px-2.5 rounded-lg text-xs font-semibold bg-blue-500/10 hover:bg-blue-600 text-blue-700 dark:text-blue-300 hover:text-white border border-blue-500/25 transition-all cursor-pointer flex items-center justify-center gap-1 shadow-2xs active:scale-98"
-                      title="Edit Listing & Media on this page"
-                    >
-                      <Pencil size={12} strokeWidth={2.2} />
-                      <span>Edit</span>
-                    </button>
-
-                    {item.status !== 'Approved' && item.status !== 'Sold' && (
+                  {/* Action Buttons (Clean 2-Row Mobile Layout) */}
+                  <div className="space-y-2 pt-1" onClick={(e) => e.stopPropagation()}>
+                    {/* Row 1: Primary Inspection & Edit */}
+                    <div className="flex items-center gap-2">
                       <button
                         type="button"
-                        onClick={() => handleApproveClick(item)}
-                        disabled={isSubmittingAction}
-                        className="py-1.5 px-3 rounded-lg text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white transition-all cursor-pointer flex items-center justify-center gap-1 shadow-2xs active:scale-98 disabled:opacity-50"
-                        title="Approve & Publish Live"
+                        onClick={() => openReviewDrawer(item)}
+                        className="flex-1 py-2 px-3 rounded-lg text-xs font-semibold whitespace-nowrap bg-[var(--bg-muted)] hover:bg-brand hover:text-white text-[var(--text-primary)] border border-[var(--border)] transition-all cursor-pointer flex items-center justify-center gap-1.5 shadow-2xs active:scale-98"
                       >
-                        <Check size={13} strokeWidth={2.5} />
-                        <span>Approve</span>
+                        <Eye size={13} />
+                        <span>Review Details</span>
                       </button>
-                    )}
 
-                    {item.status === 'Approved' && !item.isSold && (
                       <button
                         type="button"
-                        onClick={() => handleToggleSold(item, true)}
-                        disabled={isSubmittingAction}
-                        className="py-1.5 px-3 rounded-lg text-xs font-semibold bg-amber-600 hover:bg-amber-700 text-white transition-all cursor-pointer flex items-center justify-center gap-1 shadow-2xs active:scale-98 disabled:opacity-50"
-                        title="Mark as Sold Out"
+                        onClick={() => openReviewDrawer(item, true)}
+                        className="py-2 px-3.5 rounded-lg text-xs font-semibold whitespace-nowrap bg-blue-500/10 hover:bg-blue-600 text-blue-700 dark:text-blue-300 hover:text-white border border-blue-500/25 transition-all cursor-pointer flex items-center justify-center gap-1.5 shadow-2xs active:scale-98"
+                        title="Edit Listing & Media on this page"
                       >
-                        <Tag size={13} strokeWidth={2.2} />
-                        <span>Mark Sold</span>
+                        <Pencil size={12} strokeWidth={2.2} />
+                        <span>Edit</span>
                       </button>
-                    )}
+                    </div>
 
-                    {(item.status === 'Sold' || item.isSold) && (
-                      <button
-                        type="button"
-                        onClick={() => handleToggleSold(item, false)}
-                        disabled={isSubmittingAction}
-                        className="py-1.5 px-3 rounded-lg text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white transition-all cursor-pointer flex items-center justify-center gap-1 shadow-2xs active:scale-98 disabled:opacity-50"
-                        title="Relist as Available"
-                      >
-                        <RotateCcw size={13} />
-                        <span>Relist</span>
-                      </button>
-                    )}
+                    {/* Row 2: Status Actions (Approve / Mark Sold / Relist / Reject) */}
+                    <div className="flex items-center gap-2">
+                      {item.status !== 'Approved' && item.status !== 'Sold' && (
+                        <button
+                          type="button"
+                          onClick={() => handleApproveClick(item)}
+                          disabled={isSubmittingAction}
+                          className="flex-1 py-2 px-3 rounded-lg text-xs font-semibold whitespace-nowrap bg-emerald-600 hover:bg-emerald-700 text-white transition-all cursor-pointer flex items-center justify-center gap-1.5 shadow-2xs active:scale-98 disabled:opacity-50"
+                          title="Approve & Publish Live"
+                        >
+                          <Check size={13} strokeWidth={2.5} />
+                          <span>Approve</span>
+                        </button>
+                      )}
 
-                    {item.status !== 'Rejected' && item.status !== 'Sold' && (
-                      <button
-                        type="button"
-                        onClick={() => { setSelectedItem(item); setShowRejectModal(true); }}
-                        disabled={isSubmittingAction}
-                        className="py-1.5 px-3 rounded-lg text-xs font-semibold bg-rose-500/15 hover:bg-rose-600 text-rose-700 dark:text-rose-400 hover:text-white border border-rose-500/25 transition-all cursor-pointer flex items-center justify-center gap-1 active:scale-98 disabled:opacity-50"
-                        title="Reject Listing"
-                      >
-                        <X size={13} strokeWidth={2.5} />
-                        <span>Reject</span>
-                      </button>
-                    )}
+                      {item.status === 'Approved' && !item.isSold && (
+                        <button
+                          type="button"
+                          onClick={() => handleToggleSold(item, true)}
+                          disabled={isSubmittingAction}
+                          className="flex-1 py-2 px-3 rounded-lg text-xs font-semibold whitespace-nowrap bg-amber-600 hover:bg-amber-700 text-white transition-all cursor-pointer flex items-center justify-center gap-1.5 shadow-2xs active:scale-98 disabled:opacity-50"
+                          title="Mark as Sold Out"
+                        >
+                          <Tag size={13} strokeWidth={2.2} />
+                          <span>Mark Sold</span>
+                        </button>
+                      )}
+
+                      {(item.status === 'Sold' || item.isSold) && (
+                        <button
+                          type="button"
+                          onClick={() => handleToggleSold(item, false)}
+                          disabled={isSubmittingAction}
+                          className="flex-1 py-2 px-3 rounded-lg text-xs font-semibold whitespace-nowrap bg-emerald-600 hover:bg-emerald-700 text-white transition-all cursor-pointer flex items-center justify-center gap-1.5 shadow-2xs active:scale-98 disabled:opacity-50"
+                          title="Relist as Available"
+                        >
+                          <RotateCcw size={13} />
+                          <span>Relist</span>
+                        </button>
+                      )}
+
+                      {item.status !== 'Rejected' && item.status !== 'Sold' && (
+                        <button
+                          type="button"
+                          onClick={() => { setSelectedItem(item); setShowRejectModal(true); }}
+                          disabled={isSubmittingAction}
+                          className="flex-1 py-2 px-3 rounded-lg text-xs font-semibold whitespace-nowrap bg-rose-500/15 hover:bg-rose-600 text-rose-700 dark:text-rose-400 hover:text-white border border-rose-500/25 transition-all cursor-pointer flex items-center justify-center gap-1.5 active:scale-98 disabled:opacity-50"
+                          title="Reject Listing"
+                        >
+                          <X size={13} strokeWidth={2.5} />
+                          <span>Reject</span>
+                        </button>
+                      )}
+                    </div>
                   </div>
                 </div>
               );

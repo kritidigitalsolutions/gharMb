@@ -918,7 +918,7 @@ const AdminNotifications = () => {
 
                   {/* Right: Metadata & Actions */}
                   <div
-                    className="flex items-center justify-between sm:justify-end gap-2 shrink-0 pl-8 sm:pl-0 pt-0.5 sm:pt-0"
+                    className="flex flex-wrap items-center justify-between sm:justify-end gap-x-2 gap-y-1.5 min-w-0 sm:shrink-0 pl-8 sm:pl-0 pt-0.5 sm:pt-0"
                     onClick={(e) => e.stopPropagation()}
                   >
                     {/* Left side on mobile: Badges/Buttons (Enquiry/Accept/Decline/Client) */}
@@ -1019,39 +1019,40 @@ const AdminNotifications = () => {
 
       {/* Slide-Over Drawer: Details */}
       {selectedNotif && (
-        <div className="fixed inset-0 z-50 flex justify-end">
+        <div className="fixed inset-0 z-50 flex justify-end overflow-hidden">
           <div
             className="fixed inset-0 bg-black/30 backdrop-blur-xs transition-opacity animate-fadeIn"
             onClick={() => setSelectedNotif(null)}
           />
 
-          <div className="relative w-full max-w-md bg-[var(--bg-surface)] border-l border-[var(--border)] shadow-2xl h-full flex flex-col z-10 animate-slide-down">
+          <div className="relative w-full max-w-[100vw] sm:max-w-md bg-[var(--bg-surface)] sm:border-l border-[var(--border)] shadow-2xl h-full flex flex-col z-10 animate-slide-down overflow-x-hidden">
             {/* Header */}
-            <div className="py-3 px-4 border-b border-[var(--border)] flex items-center justify-between shrink-0 bg-[var(--bg-muted)]/30">
-              <div className="flex items-center gap-2">
+            <div className="py-3 px-3.5 sm:px-4 border-b border-[var(--border)] flex items-start sm:items-center justify-between gap-2 shrink-0 bg-[var(--bg-muted)]/30">
+              <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 min-w-0 flex-1">
                 <Badge color={getCategoryMeta(selectedNotif.type).badgeColor} variant="pastel" size="xs">
                   {getCategoryMeta(selectedNotif.type).label}
                 </Badge>
-                <span className="text-[11px] text-[var(--text-muted)]">
+                <span className="text-[11px] text-[var(--text-muted)] truncate">
                   {formatFullDate(selectedNotif.createdAt)}
                 </span>
               </div>
               <button
                 type="button"
                 onClick={() => setSelectedNotif(null)}
-                className="p-1 text-[var(--text-muted)] hover:text-[var(--text-primary)] rounded-md transition-colors cursor-pointer"
+                className="p-1.5 sm:p-1 -mr-1 text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-muted)] rounded-md transition-colors cursor-pointer shrink-0"
+                aria-label="Close notification details"
               >
-                <X size={15} />
+                <X size={16} />
               </button>
             </div>
 
             {/* Body */}
-            <div className="flex-1 overflow-y-auto p-4 space-y-4 custom-scrollbar">
-              <div className="space-y-1.5">
-                <h3 className="font-bold text-sm text-[var(--text-primary)]">
+            <div className="flex-1 overflow-y-auto overflow-x-hidden p-3.5 sm:p-4 space-y-3.5 sm:space-y-4 custom-scrollbar">
+              <div className="space-y-1.5 min-w-0">
+                <h3 className="font-bold text-sm text-[var(--text-primary)] break-words leading-snug">
                   {selectedNotif.title}
                 </h3>
-                <div className="p-3 rounded-xl bg-[var(--bg-muted)]/40 border border-[var(--border)] text-xs text-[var(--text-primary)] leading-relaxed whitespace-pre-wrap">
+                <div className="p-3 rounded-xl bg-[var(--bg-muted)]/40 border border-[var(--border)] text-xs text-[var(--text-primary)] leading-relaxed whitespace-pre-wrap break-words">
                   {selectedNotif.message}
                 </div>
               </div>
@@ -1061,38 +1062,41 @@ const AdminNotifications = () => {
                 const client = getClientInfo(selectedNotif);
                 if (!client.name && !client.phone && !client.email) return null;
                 return (
-                  <div className="p-3 rounded-xl bg-[var(--bg-muted)]/30 border border-[var(--border)] space-y-2">
-                    <span className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
+                  <div className="p-3 rounded-xl bg-[var(--bg-muted)]/30 border border-[var(--border)] space-y-2 min-w-0">
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)] block">
                       User Details
                     </span>
-                    <div className="space-y-1 text-xs">
+                    <div className="space-y-1.5 text-xs">
                       {client.name && (
-                        <div className="flex justify-between">
-                          <span className="text-[var(--text-muted)]">Name</span>
-                          <span className="font-semibold text-[var(--text-primary)]">{client.name}</span>
+                        <div className="flex items-start justify-between gap-3 min-w-0">
+                          <span className="text-[var(--text-muted)] shrink-0">Name</span>
+                          <span className="font-semibold text-[var(--text-primary)] text-right break-words min-w-0">
+                            {client.name}
+                          </span>
                         </div>
                       )}
                       {client.phone && (
-                        <div className="flex justify-between">
-                          <span className="text-[var(--text-muted)]">Phone</span>
+                        <div className="flex items-center justify-between gap-3 min-w-0">
+                          <span className="text-[var(--text-muted)] shrink-0">Phone</span>
                           <span
                             onClick={() => handleCopy(client.phone, 'phone')}
-                            className="font-medium text-[var(--text-primary)] hover:text-brand cursor-pointer flex items-center gap-1"
+                            className="font-medium text-[var(--text-primary)] hover:text-brand cursor-pointer flex items-center gap-1 min-w-0 truncate"
                           >
-                            {client.phone}
-                            <Copy size={10} />
+                            <span className="truncate">{client.phone}</span>
+                            <Copy size={10} className="shrink-0" />
                           </span>
                         </div>
                       )}
                       {client.email && (
-                        <div className="flex justify-between">
-                          <span className="text-[var(--text-muted)]">Email</span>
+                        <div className="flex items-center justify-between gap-3 min-w-0">
+                          <span className="text-[var(--text-muted)] shrink-0">Email</span>
                           <span
                             onClick={() => handleCopy(client.email, 'email')}
-                            className="font-medium text-[var(--text-primary)] hover:text-brand cursor-pointer flex items-center gap-1 truncate max-w-[180px]"
+                            className="font-medium text-[var(--text-primary)] hover:text-brand cursor-pointer flex items-center gap-1 min-w-0"
+                            title={client.email}
                           >
-                            {client.email}
-                            <Copy size={10} />
+                            <span className="truncate">{client.email}</span>
+                            <Copy size={10} className="shrink-0" />
                           </span>
                         </div>
                       )}
@@ -1113,7 +1117,7 @@ const AdminNotifications = () => {
                       setSelectedNotif(null);
                       navigate('/admin/enquiries');
                     }}
-                    className="w-full py-1.5 bg-sky-600 hover:bg-sky-700 text-white font-semibold rounded-lg text-xs transition-colors cursor-pointer flex items-center justify-center gap-1.5"
+                    className="w-full py-2 sm:py-1.5 bg-sky-600 hover:bg-sky-700 text-white font-semibold rounded-lg text-xs transition-colors cursor-pointer flex items-center justify-center gap-1.5"
                   >
                     <span>Open in Enquiries</span>
                     <ExternalLink size={12} />
@@ -1150,11 +1154,11 @@ const AdminNotifications = () => {
             </div>
 
             {/* Footer */}
-            <div className="py-2.5 px-4 border-t border-[var(--border)] bg-[var(--bg-muted)]/30 flex items-center justify-between shrink-0">
+            <div className="py-2.5 px-3.5 sm:px-4 border-t border-[var(--border)] bg-[var(--bg-muted)]/30 flex items-center justify-between gap-2 shrink-0">
               <button
                 type="button"
                 onClick={(e) => handleDeleteNotif(selectedNotif._id, e)}
-                className="px-2.5 py-1 text-xs font-medium text-rose-500 hover:bg-rose-500/10 rounded-md transition-colors flex items-center gap-1 cursor-pointer"
+                className="px-2.5 py-1.5 sm:py-1 text-xs font-medium text-rose-500 hover:bg-rose-500/10 rounded-md transition-colors flex items-center gap-1 cursor-pointer"
               >
                 <Trash2 size={12} />
                 <span>Delete</span>
@@ -1163,7 +1167,7 @@ const AdminNotifications = () => {
               <button
                 type="button"
                 onClick={() => setSelectedNotif(null)}
-                className="px-3 py-1 text-xs font-medium bg-[var(--bg-muted)] hover:bg-[var(--border)] text-[var(--text-primary)] rounded-md transition-colors cursor-pointer"
+                className="px-3.5 py-1.5 sm:py-1 text-xs font-medium bg-[var(--bg-muted)] hover:bg-[var(--border)] text-[var(--text-primary)] rounded-md transition-colors cursor-pointer"
               >
                 Close
               </button>

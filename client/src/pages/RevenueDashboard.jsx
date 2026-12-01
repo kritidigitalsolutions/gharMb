@@ -423,11 +423,106 @@ const RevenueDashboard = () => {
     }
   };
 
+  // ── 14. Shared Responsive Transaction Card (Mobile List & Desktop Grid) ────
+  const renderTransactionCard = (t) => {
+    const isPending = t.status === 'Pending';
+
+    return (
+      <div
+        key={t.id}
+        onClick={() => setSelectedTransaction(t)}
+        className="bg-[var(--bg-surface)] border border-[var(--border)] rounded-2xl p-3.5 sm:p-4 shadow-2xs hover:shadow-xs hover:-translate-y-0.5 transition-all duration-200 cursor-pointer flex flex-col justify-between group"
+      >
+        <div>
+          {/* Header: ID & Status Badge */}
+          <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-[var(--border)]">
+            <div className="flex items-center gap-1 min-w-0">
+              <span className="font-mono text-xs font-bold text-brand truncate">
+                {t.id}
+              </span>
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  copyToClipboard(t.id, 'Token ID');
+                }}
+                className="p-1 rounded-md text-[var(--text-muted)] hover:text-brand transition-colors cursor-pointer shrink-0"
+                title="Copy Token ID"
+              >
+                <Copy size={11} />
+              </button>
+            </div>
+            <div className="shrink-0">
+              {getEscrowStatusBadge(t.status, 'xs')}
+            </div>
+          </div>
+
+          {/* Escrow Value & Linked Property */}
+          <div className="py-2.5 sm:py-3 border-b border-[var(--border)] space-y-1">
+            <div className="flex items-baseline justify-between gap-2">
+              <span className="text-[10px] uppercase font-bold text-[var(--text-muted)]">Escrow Amount</span>
+              <span className="text-base font-bold text-emerald-600 dark:text-emerald-400">{t.amount}</span>
+            </div>
+            <div className="text-xs font-semibold text-[var(--text-primary)] truncate mt-1" title={t.property}>
+              {t.property}
+            </div>
+            <div className="flex items-center justify-between gap-2 text-[10px]">
+              <span className="text-brand font-medium truncate">
+                {t.propertyPrice ? `Agreed: ${t.propertyPrice}` : 'Direct Listing'}
+              </span>
+              <span className="text-[var(--text-muted)] truncate shrink-0">
+                {t.paymentMethod || 'UPI / NetBanking'}
+              </span>
+            </div>
+          </div>
+
+          {/* Buyer & Seller Split */}
+          <div className="grid grid-cols-2 gap-2.5 py-2.5 text-[11px]">
+            <div className="min-w-0">
+              <span className="text-[10px] uppercase font-bold text-[var(--text-muted)] block">Buyer</span>
+              <span className="font-semibold text-[var(--text-primary)] truncate block">{t.buyer}</span>
+              <span className="text-[10px] text-[var(--text-muted)] font-mono truncate block">{t.buyerPhone || 'Verified Payer'}</span>
+            </div>
+            <div className="min-w-0">
+              <span className="text-[10px] uppercase font-bold text-[var(--text-muted)] block">Seller</span>
+              <span className="font-semibold text-[var(--text-primary)] truncate block">{t.seller}</span>
+              <span className="text-[10px] text-[var(--text-muted)] font-mono truncate block">{t.sellerPhone || 'Escrow Account'}</span>
+            </div>
+          </div>
+        </div>
+
+        {/* Footer Card Actions */}
+        <div className="pt-2.5 border-t border-[var(--border)] flex items-center justify-between gap-2" onClick={(e) => e.stopPropagation()}>
+          <span className="text-[10px] text-[var(--text-muted)] truncate">{t.date}</span>
+          <div className="flex items-center gap-1.5 shrink-0">
+            <button
+              type="button"
+              onClick={() => setSelectedTransaction(t)}
+              className="px-2.5 py-1.5 sm:py-1 rounded-lg text-xs font-medium border border-[var(--border)] hover:bg-[var(--bg-muted)] text-[var(--text-primary)] transition-colors cursor-pointer whitespace-nowrap"
+            >
+              Inspect
+            </button>
+            {isPending && (
+              <button
+                type="button"
+                onClick={() => approveToken(t)}
+                disabled={isProcessingAction}
+                className="px-2.5 py-1.5 sm:py-1 rounded-lg text-xs font-bold bg-[#52c99b] text-[#064e3b] hover:opacity-90 transition-all cursor-pointer disabled:opacity-50 whitespace-nowrap"
+              >
+                Release
+              </button>
+            )}
+          </div>
+        </div>
+      </div>
+    );
+  };
+
   return (
-    <div className="space-y-5 pb-12">
+    <div className="space-y-4 sm:space-y-5 pb-12">
       {/* ── 01. TOAST NOTIFICATION ── */}
       {toast && (
-        <div className="fixed bottom-6 right-6 z-[80] flex items-center gap-2.5 px-4 py-3 rounded-2xl shadow-2xl backdrop-blur-md border border-[var(--border)] bg-[var(--bg-surface)] text-[var(--text-primary)] animate-slide-down">
+        <div className="fixed bottom-4 inset-x-3 sm:inset-x-auto sm:bottom-6 sm:right-6 z-[80] flex items-center justify-between gap-2.5 px-4 py-3 rounded-2xl shadow-2xl backdrop-blur-md border border-[var(--border)] bg-[var(--bg-surface)] text-[var(--text-primary)] animate-slide-down">
           {toast.type === 'success' && <CheckCircle2 size={16} className="text-emerald-500 shrink-0" />}
           {toast.type === 'error' && <AlertCircle size={16} className="text-rose-500 shrink-0" />}
           {toast.type === 'info' && <Sparkles size={16} className="text-brand shrink-0" />}
@@ -443,10 +538,10 @@ const RevenueDashboard = () => {
       )}
 
       {/* ── 02. TOP HEADER ── */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3.5 pb-2 border-b border-[var(--border)]">
-        <div>
-          <div className="flex items-center gap-2.5">
-            <h1 className="text-xl font-bold tracking-tight text-[var(--text-primary)]">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-2.5 border-b border-[var(--border)]">
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-center gap-2">
+            <h1 className="text-lg sm:text-xl font-bold tracking-tight text-[var(--text-primary)]">
               Transactions
             </h1>
             <Badge color="emerald" variant="pastel" size="xs" dot pulse>
@@ -458,12 +553,12 @@ const RevenueDashboard = () => {
               </Badge>
             )}
           </div>
-          <p className="text-xs text-[var(--text-muted)] mt-0.5">
+          <p className="text-xs text-[var(--text-muted)] mt-1">
             Manage buyer payments, token deposits, and refunds
           </p>
         </div>
 
-        <div className="flex items-center gap-2 self-start sm:self-auto">
+        <div className="flex items-center gap-2 self-start sm:self-auto shrink-0">
           <button
             type="button"
             onClick={() => fetchRevenueData(true)}
@@ -666,77 +761,82 @@ const RevenueDashboard = () => {
       ── */}
 
       {/* ── 06. SLIDING STATUS TOGGLE SWITCH (Design System Pastel Palette) ── */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 overflow-x-auto scrollbar-none py-1 border-b border-[var(--border)]">
-        <div className="relative inline-flex items-center p-1 bg-[var(--bg-muted)]/80 rounded-full border border-[var(--border)] text-xs font-semibold select-none shadow-inner-xs">
-          {/* Sliding Pill Indicator */}
-          <span
-            className={`absolute top-1 bottom-1 rounded-full shadow-xs transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] pointer-events-none ${activeStatusTab.activeBg}`}
-            style={{
-              left: `${statusIndicatorStyle.left}px`,
-              width: `${statusIndicatorStyle.width}px`,
-              opacity: statusIndicatorStyle.opacity
-            }}
-          />
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-2.5 py-1 border-b border-[var(--border)]">
+        {/* Scrollable Status Tabs */}
+        <div className="w-full lg:w-auto overflow-x-auto scrollbar-none">
+          <div className="relative inline-flex items-center p-1 bg-[var(--bg-muted)]/80 rounded-full border border-[var(--border)] text-[11px] sm:text-xs font-semibold select-none shadow-inner-xs w-max">
+            {/* Sliding Pill Indicator */}
+            <span
+              className={`absolute top-1 bottom-1 rounded-full shadow-xs transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] pointer-events-none ${activeStatusTab.activeBg}`}
+              style={{
+                left: `${statusIndicatorStyle.left}px`,
+                width: `${statusIndicatorStyle.width}px`,
+                opacity: statusIndicatorStyle.opacity
+              }}
+            />
 
-          {statusTabs.map((tab) => {
-            const Icon = tab.icon;
-            const isActive = tokenFilter === tab.key;
+            {statusTabs.map((tab) => {
+              const Icon = tab.icon;
+              const isActive = tokenFilter === tab.key;
 
-            return (
-              <button
-                key={tab.key}
-                ref={(el) => { statusTabRefs.current[tab.key] = el; }}
-                type="button"
-                onClick={() => setTokenFilter(tab.key)}
-                className={`relative z-10 px-3.5 py-1.5 rounded-full transition-colors duration-200 cursor-pointer flex items-center justify-center gap-1.5 whitespace-nowrap ${
-                  isActive
-                    ? `${tab.activeText} font-bold`
-                    : 'text-[var(--text-muted)] hover:text-[var(--text-primary)] font-medium'
-                }`}
-              >
-                <Icon size={12} className="shrink-0" />
-                <span>{tab.label}</span>
-                <span
-                  className={`px-1.5 py-0.2 rounded-full text-[10px] font-bold transition-colors ${
+              return (
+                <button
+                  key={tab.key}
+                  ref={(el) => { statusTabRefs.current[tab.key] = el; }}
+                  type="button"
+                  onClick={() => setTokenFilter(tab.key)}
+                  className={`relative z-10 px-2.5 sm:px-3.5 py-1 sm:py-1.5 rounded-full transition-colors duration-200 cursor-pointer flex items-center justify-center gap-1.5 whitespace-nowrap ${
                     isActive
-                      ? tab.activeCountBg
-                      : 'bg-[var(--bg-surface)] text-[var(--text-muted)] border border-[var(--border)]'
+                      ? `${tab.activeText} font-bold`
+                      : 'text-[var(--text-muted)] hover:text-[var(--text-primary)] font-medium'
                   }`}
                 >
-                  {tab.count}
-                </span>
-              </button>
-            );
-          })}
+                  <Icon size={12} className="shrink-0" />
+                  <span>{tab.label}</span>
+                  <span
+                    className={`px-1.5 py-0.2 rounded-full text-[10px] font-bold transition-colors ${
+                      isActive
+                        ? tab.activeCountBg
+                        : 'bg-[var(--bg-surface)] text-[var(--text-muted)] border border-[var(--border)]'
+                    }`}
+                  >
+                    {tab.count}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
         </div>
 
-        {/* View Mode Switcher (Table vs Card Grid) */}
-        <div className="flex items-center gap-2 self-start sm:self-auto">
-          {/* Secondary Filter: Value Tier */}
-          <div className="flex items-center gap-1 p-0.5 bg-[var(--bg-muted)]/80 rounded-full border border-[var(--border)] text-[11px] font-medium">
-            {[
-              { id: 'ALL', label: 'All Values' },
-              { id: 'HIGH_VALUE', label: '> ₹50k' },
-              { id: 'MEDIUM', label: '₹10k - 50k' },
-              { id: 'MICRO', label: '< ₹10k' }
-            ].map(tier => (
-              <button
-                key={tier.id}
-                type="button"
-                onClick={() => setAmountTierFilter(tier.id)}
-                className={`px-2.5 py-0.5 rounded-full transition-colors cursor-pointer ${
-                  amountTierFilter === tier.id
-                    ? 'bg-[var(--bg-surface)] text-brand font-bold shadow-2xs'
-                    : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
-                }`}
-              >
-                {tier.label}
-              </button>
-            ))}
+        {/* Value Tier Filters & View Mode Switcher */}
+        <div className="flex items-center justify-between sm:justify-end gap-2 w-full lg:w-auto">
+          {/* Secondary Filter: Value Tier (Horizontal Scroll on Narrow Mobile, Never Multi-Line) */}
+          <div className="w-full sm:w-auto overflow-x-auto scrollbar-none">
+            <div className="inline-flex items-center gap-1 p-0.5 bg-[var(--bg-muted)]/80 rounded-full border border-[var(--border)] text-[11px] font-medium w-max">
+              {[
+                { id: 'ALL', label: 'All Values' },
+                { id: 'HIGH_VALUE', label: '> ₹50k' },
+                { id: 'MEDIUM', label: '₹10k - 50k' },
+                { id: 'MICRO', label: '< ₹10k' }
+              ].map(tier => (
+                <button
+                  key={tier.id}
+                  type="button"
+                  onClick={() => setAmountTierFilter(tier.id)}
+                  className={`px-2.5 py-1 rounded-full transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+                    amountTierFilter === tier.id
+                      ? 'bg-[var(--bg-surface)] text-brand font-bold shadow-2xs'
+                      : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+                  }`}
+                >
+                  {tier.label}
+                </button>
+              ))}
+            </div>
           </div>
 
-          {/* View Toggle */}
-          <div className="relative inline-flex items-center p-0.5 bg-[var(--bg-muted)]/80 rounded-full border border-[var(--border)] text-xs font-semibold select-none">
+          {/* View Toggle (Desktop / Tablet Only — Mobile Uses Adaptive Cards Automatically) */}
+          <div className="hidden md:inline-flex relative items-center p-0.5 bg-[var(--bg-muted)]/80 rounded-full border border-[var(--border)] text-xs font-semibold select-none shrink-0">
             <span
               className="absolute top-0.5 bottom-0.5 rounded-full bg-[var(--bg-surface)] shadow-xs transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] pointer-events-none"
               style={{
@@ -749,25 +849,25 @@ const RevenueDashboard = () => {
               ref={(el) => { viewModeRefs.current['table'] = el; }}
               type="button"
               onClick={() => handleSetViewMode('table')}
-              className={`relative z-10 px-2.5 py-1 rounded-full text-xs transition-colors flex items-center gap-1 cursor-pointer ${
+              className={`relative z-10 px-2.5 py-1 rounded-full text-xs transition-colors flex items-center gap-1 cursor-pointer whitespace-nowrap ${
                 viewMode === 'table' ? 'text-[var(--text-primary)] font-bold' : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
               }`}
               title="Table View"
             >
               <List size={13} />
-              <span className="hidden sm:inline">Table</span>
+              <span>Table</span>
             </button>
             <button
               ref={(el) => { viewModeRefs.current['cards'] = el; }}
               type="button"
               onClick={() => handleSetViewMode('cards')}
-              className={`relative z-10 px-2.5 py-1 rounded-full text-xs transition-colors flex items-center gap-1 cursor-pointer ${
+              className={`relative z-10 px-2.5 py-1 rounded-full text-xs transition-colors flex items-center gap-1 cursor-pointer whitespace-nowrap ${
                 viewMode === 'cards' ? 'text-[var(--text-primary)] font-bold' : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
               }`}
               title="Grid Cards View"
             >
               <LayoutGrid size={13} />
-              <span className="hidden sm:inline">Cards</span>
+              <span>Cards</span>
             </button>
           </div>
         </div>
@@ -806,212 +906,218 @@ const RevenueDashboard = () => {
 
       {/* ── 08. DATA CONTAINER: TABLE VIEW OR CARDS VIEW ── */}
       {viewMode === 'table' ? (
-        <div className="bg-[var(--bg-surface)] border border-[var(--border)] rounded-xl overflow-hidden shadow-2xs">
-          <div className="w-full overflow-x-auto custom-scrollbar">
-            <table className="w-full text-left border-collapse table-fixed min-w-[920px]">
-              <colgroup>
-                <col className="w-[11%]" />
-                <col className="w-[16%]" />
-                <col className="w-[16%]" />
-                <col className="w-[21%]" />
-                <col className="w-[13%]" />
-                <col className="w-[13%]" />
-                <col className="w-[10%]" />
-              </colgroup>
-              <thead className="bg-[var(--bg-muted)]/40 text-[var(--text-muted)] uppercase text-[9.5px] font-semibold tracking-wider border-b border-[var(--border)] select-none">
-                <tr>
-                  <th className="py-2 px-3">Token ID</th>
-                  <th className="py-2 px-3">Buyer (Payer)</th>
-                  <th className="py-2 px-3">Seller / Builder</th>
-                  <th className="py-2 px-3">Property Listing</th>
-                  <th className="py-2 px-3">Financial Terms</th>
-                  <th className="py-2 px-3 text-center">Escrow Status</th>
-                  <th className="py-2 pl-2 pr-3.5 text-right">Actions</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[var(--border)]/60 text-xs">
-                {isLoading ? (
-                  <tr>
-                    <td colSpan="7" className="py-14 text-center">
-                      <AdminLoader
-                        text="Reconciling escrow transactions..."
-                        subtext="Verifying payment gateways, token ledgers, and buyer deposits"
-                        minHeight="min-h-[160px]"
-                      />
-                    </td>
-                  </tr>
-                ) : filteredTokens.length === 0 ? (
-                  <tr>
-                    <td colSpan="7" className="py-12 text-center">
-                      <div className="flex flex-col items-center justify-center gap-2 text-[var(--text-muted)]">
-                        <Receipt size={28} className="opacity-30 mb-1" />
-                        <p className="text-xs font-semibold text-[var(--text-primary)]">No Escrow Transactions Found</p>
-                        <p className="text-[11px] max-w-xs">
-                          {searchQuery ? 'No transactions match your search filter.' : 'No transactions exist in this category.'}
-                        </p>
-                        {searchQuery && (
-                          <button
-                            type="button"
-                            onClick={() => setSearchQuery('')}
-                            className="mt-2 text-xs font-bold text-brand hover:underline cursor-pointer"
-                          >
-                            Clear Search Filter
-                          </button>
-                        )}
-                      </div>
-                    </td>
-                  </tr>
-                ) : (
-                  filteredTokens.map((t) => {
-                    const isPending = t.status === 'Pending';
-                    const isApproved = t.status === 'Approved' || t.status === 'Released';
-
-                    return (
-                      <tr
-                        key={t.id}
-                        onClick={() => setSelectedTransaction(t)}
-                        className="hover:bg-[var(--bg-muted)]/35 transition-colors cursor-pointer group"
-                      >
-                        {/* Token ID & Date */}
-                        <td className="py-1.5 px-3 align-middle whitespace-nowrap overflow-hidden">
-                          <div className="flex items-center gap-1">
-                            <span className="font-mono text-xs font-semibold text-[var(--text-primary)] group-hover:text-brand transition-colors leading-tight">
-                              {t.id}
-                            </span>
-                            <button
-                              type="button"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                copyToClipboard(t.id, 'Token ID');
-                              }}
-                              className="opacity-0 group-hover:opacity-100 p-0.5 text-[var(--text-muted)] hover:text-brand transition-all cursor-pointer"
-                              title="Copy Token ID"
-                            >
-                              <Copy size={10} />
-                            </button>
-                          </div>
-                          <span className="text-[10px] text-[var(--text-muted)] block mt-0.5 leading-tight">
-                            {t.date}
-                          </span>
-                        </td>
-
-                        {/* Buyer */}
-                        <td className="py-1.5 px-3 align-middle overflow-hidden">
-                          <div className="min-w-0">
-                            <p className="font-semibold text-xs text-[var(--text-primary)] group-hover:text-brand transition-colors truncate" title={t.buyer}>
-                              {t.buyer}
-                            </p>
-                            <div className="text-[10px] text-[var(--text-muted)] font-mono mt-0.5 leading-tight truncate">
-                              {t.buyerPhone || 'Verified Payer'}
-                            </div>
-                          </div>
-                        </td>
-
-                        {/* Seller */}
-                        <td className="py-1.5 px-3 align-middle overflow-hidden">
-                          <div className="min-w-0">
-                            <p className="font-medium text-xs text-[var(--text-primary)] truncate" title={t.seller}>
-                              {t.seller}
-                            </p>
-                            <div className="text-[10px] text-[var(--text-muted)] font-mono mt-0.5 leading-tight truncate">
-                              {t.sellerPhone || 'Escrow Beneficiary'}
-                            </div>
-                          </div>
-                        </td>
-
-                        {/* Property */}
-                        <td className="py-1.5 px-3 align-middle overflow-hidden">
-                          <div className="min-w-0">
-                            <p className="font-semibold text-xs text-[var(--text-primary)] group-hover:text-brand transition-colors truncate" title={t.property}>
-                              {t.property}
-                            </p>
-                            <span className="text-[10px] text-[var(--text-muted)] block mt-0.5 leading-tight truncate">
-                              {t.propertyPrice ? `Agreed: ${t.propertyPrice}` : 'Direct Listing'}
-                            </span>
-                          </div>
-                        </td>
-
-                        {/* Escrow Amount & Payment Mode Stacked */}
-                        <td className="py-1.5 px-3 align-middle whitespace-nowrap overflow-hidden">
-                          <div className="flex items-baseline gap-1">
-                            <span className="text-xs font-bold text-emerald-600 dark:text-emerald-400 leading-tight">
-                              {t.amount}
-                            </span>
-                            <span className="text-[9.5px] text-emerald-700/80 dark:text-emerald-400/80 font-medium">
-                              Escrow
-                            </span>
-                          </div>
-                          <span className="text-[10px] text-[var(--text-muted)] block mt-0.5 leading-tight truncate">
-                            {t.paymentMethod || 'UPI / NetBanking'}{t.utrRef ? ` • ${t.utrRef}` : ''}
-                          </span>
-                        </td>
-
-                        {/* Escrow Status Pill */}
-                        <td className="py-1.5 px-2.5 align-middle text-center whitespace-nowrap">
-                          <div className="inline-flex items-center justify-center">
-                            {getEscrowStatusBadge(t.status, 'xs')}
-                          </div>
-                        </td>
-
-                        {/* Actions (Icon-Only Minimalist Buttons) */}
-                        <td className="py-1.5 pl-2 pr-3.5 align-middle text-right whitespace-nowrap">
-                          <div className="inline-flex items-center justify-end gap-1.5 shrink-0" onClick={(e) => e.stopPropagation()}>
-                            <button
-                              type="button"
-                              onClick={() => setSelectedTransaction(t)}
-                              className="w-6 h-6 rounded-md flex items-center justify-center bg-[var(--bg-muted)]/70 hover:bg-brand hover:text-white text-[var(--text-secondary)] border border-[var(--border)] transition-all cursor-pointer shadow-2xs hover:shadow-xs active:scale-95"
-                              title="Inspect Details"
-                            >
-                              <Eye size={12} />
-                            </button>
-
-                            {isPending ? (
-                              <button
-                                type="button"
-                                onClick={() => approveToken(t)}
-                                disabled={isProcessingAction}
-                                className="w-6 h-6 rounded-md flex items-center justify-center text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 hover:bg-emerald-500 hover:text-white border border-emerald-500/20 transition-all shadow-2xs active:scale-95 cursor-pointer disabled:opacity-50"
-                                title="Quick Release to Seller"
-                              >
-                                <ShieldCheck size={12} />
-                              </button>
-                            ) : isApproved ? (
-                              <div
-                                className="w-6 h-6 rounded-md flex items-center justify-center text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 cursor-default"
-                                title="Escrow Settled"
-                              >
-                                <CheckCircle2 size={12} />
-                              </div>
-                            ) : (
-                              <div
-                                className="w-6 h-6 rounded-md flex items-center justify-center text-slate-400 bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 cursor-default"
-                                title="Refunded to Buyer"
-                              >
-                                <RotateCcw size={11} />
-                              </div>
-                            )}
-                          </div>
-                        </td>
-                      </tr>
-                    );
-                  })
-                )}
-              </tbody>
-            </table>
-          </div>
-
-          {/* Table Footer Summary */}
-          <div className="p-2 px-3 border-t border-[var(--border)] bg-[var(--bg-surface)] flex flex-col sm:flex-row items-center justify-between gap-2 text-[10.5px] text-[var(--text-muted)]">
-            <span>
-              Showing <strong className="text-[var(--text-primary)]">{filteredTokens.length}</strong> of{' '}
-              <strong className="text-[var(--text-primary)]">{tokens.length}</strong> transactions
-            </span>
-            <div className="flex items-center gap-2">
-              <Badge.Active size="xs">{counts.approved} Settled</Badge.Active>
-              <Badge.Pending size="xs" pulse={counts.pending > 0}>{counts.pending} Held</Badge.Pending>
-              <Badge.Offline size="xs">{counts.refunded} Refunded</Badge.Offline>
+        <div className="space-y-3 md:space-y-0">
+          {isLoading ? (
+            <div className="bg-[var(--bg-surface)] border border-[var(--border)] rounded-xl py-14 px-4 text-center shadow-2xs">
+              <AdminLoader
+                text="Reconciling escrow transactions..."
+                subtext="Verifying payment gateways, token ledgers, and buyer deposits"
+                minHeight="min-h-[160px]"
+              />
             </div>
-          </div>
+          ) : filteredTokens.length === 0 ? (
+            <div className="bg-[var(--bg-surface)] border border-[var(--border)] rounded-xl py-12 px-4 text-center shadow-2xs">
+              <div className="flex flex-col items-center justify-center gap-2 text-[var(--text-muted)]">
+                <Receipt size={28} className="opacity-30 mb-1" />
+                <p className="text-xs font-semibold text-[var(--text-primary)]">No Escrow Transactions Found</p>
+                <p className="text-[11px] max-w-xs">
+                  {searchQuery ? 'No transactions match your search filter.' : 'No transactions exist in this category.'}
+                </p>
+                {searchQuery && (
+                  <button
+                    type="button"
+                    onClick={() => setSearchQuery('')}
+                    className="mt-2 text-xs font-bold text-brand hover:underline cursor-pointer"
+                  >
+                    Clear Search Filter
+                  </button>
+                )}
+              </div>
+            </div>
+          ) : (
+            <>
+              {/* Mobile Card List (Visible on Mobile, Hidden on md+) */}
+              <div className="grid grid-cols-1 gap-3 md:hidden">
+                {filteredTokens.map((t) => renderTransactionCard(t))}
+              </div>
+
+              {/* Desktop Table Container (Hidden on Mobile, Visible on md+) */}
+              <div className="hidden md:block bg-[var(--bg-surface)] border border-[var(--border)] rounded-xl overflow-hidden shadow-2xs">
+                <div className="w-full overflow-x-auto custom-scrollbar">
+                  <table className="w-full text-left border-collapse table-fixed min-w-[920px]">
+                    <colgroup>
+                      <col className="w-[11%]" />
+                      <col className="w-[16%]" />
+                      <col className="w-[16%]" />
+                      <col className="w-[21%]" />
+                      <col className="w-[13%]" />
+                      <col className="w-[13%]" />
+                      <col className="w-[10%]" />
+                    </colgroup>
+                    <thead className="bg-[var(--bg-muted)]/40 text-[var(--text-muted)] uppercase text-[9.5px] font-semibold tracking-wider border-b border-[var(--border)] select-none">
+                      <tr>
+                        <th className="py-2 px-3">Token ID</th>
+                        <th className="py-2 px-3">Buyer (Payer)</th>
+                        <th className="py-2 px-3">Seller / Builder</th>
+                        <th className="py-2 px-3">Property Listing</th>
+                        <th className="py-2 px-3">Financial Terms</th>
+                        <th className="py-2 px-3 text-center">Escrow Status</th>
+                        <th className="py-2 pl-2 pr-3.5 text-right">Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-[var(--border)]/60 text-xs">
+                      {filteredTokens.map((t) => {
+                        const isPending = t.status === 'Pending';
+                        const isApproved = t.status === 'Approved' || t.status === 'Released';
+
+                        return (
+                          <tr
+                            key={t.id}
+                            onClick={() => setSelectedTransaction(t)}
+                            className="hover:bg-[var(--bg-muted)]/35 transition-colors cursor-pointer group"
+                          >
+                            {/* Token ID & Date */}
+                            <td className="py-1.5 px-3 align-middle whitespace-nowrap overflow-hidden">
+                              <div className="flex items-center gap-1">
+                                <span className="font-mono text-xs font-semibold text-[var(--text-primary)] group-hover:text-brand transition-colors leading-tight">
+                                  {t.id}
+                                </span>
+                                <button
+                                  type="button"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    copyToClipboard(t.id, 'Token ID');
+                                  }}
+                                  className="opacity-0 group-hover:opacity-100 p-0.5 text-[var(--text-muted)] hover:text-brand transition-all cursor-pointer"
+                                  title="Copy Token ID"
+                                >
+                                  <Copy size={10} />
+                                </button>
+                              </div>
+                              <span className="text-[10px] text-[var(--text-muted)] block mt-0.5 leading-tight">
+                                {t.date}
+                              </span>
+                            </td>
+
+                            {/* Buyer */}
+                            <td className="py-1.5 px-3 align-middle overflow-hidden">
+                              <div className="min-w-0">
+                                <p className="font-semibold text-xs text-[var(--text-primary)] group-hover:text-brand transition-colors truncate" title={t.buyer}>
+                                  {t.buyer}
+                                </p>
+                                <div className="text-[10px] text-[var(--text-muted)] font-mono mt-0.5 leading-tight truncate">
+                                  {t.buyerPhone || 'Verified Payer'}
+                                </div>
+                              </div>
+                            </td>
+
+                            {/* Seller */}
+                            <td className="py-1.5 px-3 align-middle overflow-hidden">
+                              <div className="min-w-0">
+                                <p className="font-medium text-xs text-[var(--text-primary)] truncate" title={t.seller}>
+                                  {t.seller}
+                                </p>
+                                <div className="text-[10px] text-[var(--text-muted)] font-mono mt-0.5 leading-tight truncate">
+                                  {t.sellerPhone || 'Escrow Beneficiary'}
+                                </div>
+                              </div>
+                            </td>
+
+                            {/* Property */}
+                            <td className="py-1.5 px-3 align-middle overflow-hidden">
+                              <div className="min-w-0">
+                                <p className="font-semibold text-xs text-[var(--text-primary)] group-hover:text-brand transition-colors truncate" title={t.property}>
+                                  {t.property}
+                                </p>
+                                <span className="text-[10px] text-[var(--text-muted)] block mt-0.5 leading-tight truncate">
+                                  {t.propertyPrice ? `Agreed: ${t.propertyPrice}` : 'Direct Listing'}
+                                </span>
+                              </div>
+                            </td>
+
+                            {/* Escrow Amount & Payment Mode Stacked */}
+                            <td className="py-1.5 px-3 align-middle whitespace-nowrap overflow-hidden">
+                              <div className="flex items-baseline gap-1">
+                                <span className="text-xs font-bold text-emerald-600 dark:text-emerald-400 leading-tight">
+                                  {t.amount}
+                                </span>
+                                <span className="text-[9.5px] text-emerald-700/80 dark:text-emerald-400/80 font-medium">
+                                  Escrow
+                                </span>
+                              </div>
+                              <span className="text-[10px] text-[var(--text-muted)] block mt-0.5 leading-tight truncate">
+                                {t.paymentMethod || 'UPI / NetBanking'}{t.utrRef ? ` • ${t.utrRef}` : ''}
+                              </span>
+                            </td>
+
+                            {/* Escrow Status Pill */}
+                            <td className="py-1.5 px-2.5 align-middle text-center whitespace-nowrap">
+                              <div className="inline-flex items-center justify-center">
+                                {getEscrowStatusBadge(t.status, 'xs')}
+                              </div>
+                            </td>
+
+                            {/* Actions (Icon-Only Minimalist Buttons) */}
+                            <td className="py-1.5 pl-2 pr-3.5 align-middle text-right whitespace-nowrap">
+                              <div className="inline-flex items-center justify-end gap-1.5 shrink-0" onClick={(e) => e.stopPropagation()}>
+                                <button
+                                  type="button"
+                                  onClick={() => setSelectedTransaction(t)}
+                                  className="w-6 h-6 rounded-md flex items-center justify-center bg-[var(--bg-muted)]/70 hover:bg-brand hover:text-white text-[var(--text-secondary)] border border-[var(--border)] transition-all cursor-pointer shadow-2xs hover:shadow-xs active:scale-95"
+                                  title="Inspect Details"
+                                >
+                                  <Eye size={12} />
+                                </button>
+
+                                {isPending ? (
+                                  <button
+                                    type="button"
+                                    onClick={() => approveToken(t)}
+                                    disabled={isProcessingAction}
+                                    className="w-6 h-6 rounded-md flex items-center justify-center text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 hover:bg-emerald-500 hover:text-white border border-emerald-500/20 transition-all shadow-2xs active:scale-95 cursor-pointer disabled:opacity-50"
+                                    title="Quick Release to Seller"
+                                  >
+                                    <ShieldCheck size={12} />
+                                  </button>
+                                ) : isApproved ? (
+                                  <div
+                                    className="w-6 h-6 rounded-md flex items-center justify-center text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 cursor-default"
+                                    title="Escrow Settled"
+                                  >
+                                    <CheckCircle2 size={12} />
+                                  </div>
+                                ) : (
+                                  <div
+                                    className="w-6 h-6 rounded-md flex items-center justify-center text-slate-400 bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 cursor-default"
+                                    title="Refunded to Buyer"
+                                  >
+                                    <RotateCcw size={11} />
+                                  </div>
+                                )}
+                              </div>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+
+              {/* Footer Summary (Visible on Mobile & Desktop) */}
+              <div className="p-2.5 px-3 rounded-xl md:rounded-t-none md:border-t-0 border border-[var(--border)] bg-[var(--bg-surface)] flex flex-col sm:flex-row items-center justify-between gap-2 text-[10.5px] text-[var(--text-muted)] shadow-2xs md:shadow-none">
+                <span>
+                  Showing <strong className="text-[var(--text-primary)]">{filteredTokens.length}</strong> of{' '}
+                  <strong className="text-[var(--text-primary)]">{tokens.length}</strong> transactions
+                </span>
+                <div className="flex flex-wrap items-center justify-center gap-1.5 sm:gap-2">
+                  <Badge.Active size="xs">{counts.approved} Settled</Badge.Active>
+                  <Badge.Pending size="xs" pulse={counts.pending > 0}>{counts.pending} Held</Badge.Pending>
+                  <Badge.Offline size="xs">{counts.refunded} Refunded</Badge.Offline>
+                </div>
+              </div>
+            </>
+          )}
         </div>
       ) : (
         /* Cards Grid View */
@@ -1025,113 +1131,29 @@ const RevenueDashboard = () => {
               </p>
             </div>
           ) : (
-            filteredTokens.map((t) => {
-              const isPending = t.status === 'Pending';
-              const isApproved = t.status === 'Approved' || t.status === 'Released';
-
-              return (
-                <div
-                  key={t.id}
-                  onClick={() => setSelectedTransaction(t)}
-                  className="bg-[var(--bg-surface)] border border-[var(--border)] rounded-2xl p-4 shadow-2xs hover:shadow-xs hover:-translate-y-0.5 transition-all duration-200 cursor-pointer flex flex-col justify-between group"
-                >
-                  <div>
-                    {/* Header: ID & Status Badge */}
-                    <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-[var(--border)]">
-                      <div className="flex items-center gap-1.5">
-                        <span className="font-mono text-xs font-bold text-brand">
-                          {t.id}
-                        </span>
-                        <button
-                          type="button"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            copyToClipboard(t.id, 'Token ID');
-                          }}
-                          className="p-1 rounded-md text-[var(--text-muted)] hover:text-brand transition-colors cursor-pointer"
-                          title="Copy Token ID"
-                        >
-                          <Copy size={11} />
-                        </button>
-                      </div>
-                      {getEscrowStatusBadge(t.status, 'xs')}
-                    </div>
-
-                    {/* Escrow Value & Linked Property */}
-                    <div className="py-3 border-b border-[var(--border)] space-y-1">
-                      <div className="flex items-baseline justify-between">
-                        <span className="text-[10px] uppercase font-bold text-[var(--text-muted)]">Escrow Amount</span>
-                        <span className="text-base font-bold text-[var(--text-primary)]">{t.amount}</span>
-                      </div>
-                      <div className="text-xs font-semibold text-[var(--text-primary)] truncate mt-1" title={t.property}>
-                        {t.property}
-                      </div>
-                      <div className="text-[10px] text-brand font-medium">Agreed: {t.propertyPrice}</div>
-                    </div>
-
-                    {/* Buyer & Seller Split */}
-                    <div className="grid grid-cols-2 gap-2 py-2.5 text-[11px]">
-                      <div>
-                        <span className="text-[10px] uppercase font-bold text-[var(--text-muted)] block">Buyer</span>
-                        <span className="font-semibold text-[var(--text-primary)] truncate block">{t.buyer}</span>
-                        <span className="text-[10px] text-[var(--text-muted)]">{t.buyerPhone || '—'}</span>
-                      </div>
-                      <div>
-                        <span className="text-[10px] uppercase font-bold text-[var(--text-muted)] block">Seller</span>
-                        <span className="font-semibold text-[var(--text-primary)] truncate block">{t.seller}</span>
-                        <span className="text-[10px] text-[var(--text-muted)]">{t.sellerPhone || '—'}</span>
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Footer Card Actions */}
-                  <div className="pt-2.5 border-t border-[var(--border)] flex items-center justify-between gap-2" onClick={(e) => e.stopPropagation()}>
-                    <span className="text-[10px] text-[var(--text-muted)]">{t.date}</span>
-                    <div className="flex items-center gap-1.5">
-                      <button
-                        type="button"
-                        onClick={() => setSelectedTransaction(t)}
-                        className="px-2.5 py-1 rounded-lg text-xs font-medium border border-[var(--border)] hover:bg-[var(--bg-muted)] text-[var(--text-primary)] transition-colors cursor-pointer"
-                      >
-                        Inspect
-                      </button>
-                      {isPending && (
-                        <button
-                          type="button"
-                          onClick={() => approveToken(t)}
-                          disabled={isProcessingAction}
-                          className="px-2.5 py-1 rounded-lg text-xs font-bold bg-[#52c99b] text-[#064e3b] hover:opacity-90 transition-all cursor-pointer disabled:opacity-50"
-                        >
-                          Release
-                        </button>
-                      )}
-                    </div>
-                  </div>
-                </div>
-              );
-            })
+            filteredTokens.map((t) => renderTransactionCard(t))
           )}
         </div>
       )}
 
       {/* ── 09. INSPECT TRANSACTION DETAILS MODAL ── */}
       {selectedTransaction && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4 animate-in fade-in duration-200">
-          <div className="bg-[var(--bg-surface)] border border-[var(--border)] rounded-3xl shadow-2xl w-full max-w-lg overflow-hidden transition-all duration-200 scale-in-95">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-3 sm:p-4 animate-in fade-in duration-200">
+          <div className="bg-[var(--bg-surface)] border border-[var(--border)] rounded-2xl sm:rounded-3xl shadow-2xl w-full max-w-lg overflow-hidden transition-all duration-200 scale-in-95">
             {/* Modal Header */}
-            <div className="p-4 px-5 border-b border-[var(--border)] flex items-center justify-between bg-[var(--bg-surface)]">
-              <div className="flex items-center gap-2.5">
-                <div className="w-9 h-9 rounded-xl bg-brand/10 text-brand flex items-center justify-center font-bold text-xs shrink-0">
-                  <Receipt size={18} />
+            <div className="p-3.5 sm:p-4 sm:px-5 border-b border-[var(--border)] flex items-start sm:items-center justify-between gap-2 bg-[var(--bg-surface)]">
+              <div className="flex items-start sm:items-center gap-2.5 min-w-0">
+                <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-brand/10 text-brand flex items-center justify-center font-bold text-xs shrink-0">
+                  <Receipt size={17} />
                 </div>
-                <div>
-                  <div className="flex items-center gap-2">
-                    <h3 className="text-sm font-bold text-[var(--text-primary)]">
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+                    <h3 className="text-xs sm:text-sm font-bold text-[var(--text-primary)] truncate">
                       Escrow Token {selectedTransaction.id}
                     </h3>
                     {getEscrowStatusBadge(selectedTransaction.status, 'xs')}
                   </div>
-                  <p className="text-[11px] text-[var(--text-muted)]">
+                  <p className="text-[11px] text-[var(--text-muted)] mt-0.5">
                     Initiated on {selectedTransaction.date}
                   </p>
                 </div>
@@ -1139,26 +1161,26 @@ const RevenueDashboard = () => {
               <button
                 type="button"
                 onClick={() => setSelectedTransaction(null)}
-                className="w-8 h-8 rounded-full text-slate-400 hover:text-slate-600 hover:bg-[var(--bg-muted)] flex items-center justify-center transition-colors cursor-pointer"
+                className="w-8 h-8 rounded-full text-slate-400 hover:text-slate-600 hover:bg-[var(--bg-muted)] flex items-center justify-center transition-colors cursor-pointer shrink-0"
               >
                 <X size={16} />
               </button>
             </div>
 
             {/* Modal Body */}
-            <div className="p-5 space-y-4 text-xs max-h-[75vh] overflow-y-auto">
+            <div className="p-3.5 sm:p-5 space-y-3 sm:space-y-4 text-xs max-h-[75vh] overflow-y-auto">
               {/* Financial Box */}
-              <div className="p-4 bg-brand/5 border border-brand/20 rounded-2xl flex items-center justify-between">
-                <div>
+              <div className="p-3.5 sm:p-4 bg-brand/5 border border-brand/20 rounded-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                <div className="min-w-0">
                   <span className="text-[10px] uppercase font-bold text-brand block">Escrow Deposit</span>
-                  <span className="text-xl font-bold text-[var(--text-primary)]">{selectedTransaction.amount}</span>
-                  <span className="text-[10px] text-[var(--text-muted)] block mt-0.5">
+                  <span className="text-lg sm:text-xl font-bold text-[var(--text-primary)]">{selectedTransaction.amount}</span>
+                  <span className="text-[10px] text-[var(--text-muted)] block mt-0.5 break-all">
                     {selectedTransaction.paymentMethod || 'UPI / NetBanking'} · UTR: {selectedTransaction.utrRef || 'Pending'}
                   </span>
                 </div>
-                <div className="text-right">
+                <div className="sm:text-right shrink-0">
                   <Badge.Verified size="xs">100% Escrow Protected</Badge.Verified>
-                  <span className="text-[10px] text-[var(--text-muted)] block mt-1.5">
+                  <span className="text-[10px] text-[var(--text-muted)] block mt-1">
                     {selectedTransaction.escrowBank || 'HDFC Escrow Vault'}
                   </span>
                 </div>
@@ -1166,55 +1188,55 @@ const RevenueDashboard = () => {
 
               {/* Linked Property Details */}
               <div className="p-3.5 border border-[var(--border)] rounded-2xl space-y-1.5">
-                <div className="flex items-center justify-between">
+                <div className="flex flex-wrap items-center justify-between gap-1.5">
                   <span className="text-[10px] font-bold uppercase text-[var(--text-muted)] flex items-center gap-1">
                     <Building2 size={12} /> Linked Property
                   </span>
                   <Badge.Category type="Residential" size="xs">Residential</Badge.Category>
                 </div>
-                <p className="font-semibold text-xs text-[var(--text-primary)]">{selectedTransaction.property}</p>
+                <p className="font-semibold text-xs text-[var(--text-primary)] break-words">{selectedTransaction.property}</p>
                 <p className="text-[11px] text-brand font-medium">
                   Agreed Price: {selectedTransaction.propertyPrice}
                 </p>
               </div>
 
               {/* Parties Split */}
-              <div className="grid grid-cols-2 gap-3">
-                <div className="p-3.5 border border-[var(--border)] rounded-2xl space-y-1">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-3">
+                <div className="p-3.5 border border-[var(--border)] rounded-2xl space-y-1 min-w-0">
                   <span className="text-[10px] font-bold uppercase text-[var(--text-muted)] flex items-center gap-1">
                     <User size={12} /> Buyer (Payer)
                   </span>
-                  <div className="font-semibold text-[var(--text-primary)]">{selectedTransaction.buyer}</div>
+                  <div className="font-semibold text-[var(--text-primary)] truncate">{selectedTransaction.buyer}</div>
                   {selectedTransaction.buyerPhone && (
                     <div className="text-[10px] text-[var(--text-muted)] flex items-center gap-1">
-                      <Phone size={10} /> {selectedTransaction.buyerPhone}
+                      <Phone size={10} className="shrink-0" /> {selectedTransaction.buyerPhone}
                     </div>
                   )}
                   {selectedTransaction.buyerEmail && (
                     <div className="text-[10px] text-[var(--text-muted)] flex items-center gap-1 truncate">
-                      <Mail size={10} /> {selectedTransaction.buyerEmail}
+                      <Mail size={10} className="shrink-0" /> <span className="truncate">{selectedTransaction.buyerEmail}</span>
                     </div>
                   )}
                   {selectedTransaction.buyerCity && selectedTransaction.buyerCity !== '—' && (
                     <div className="text-[10px] text-[var(--text-muted)] flex items-center gap-1">
-                      <MapPin size={10} /> {selectedTransaction.buyerCity}
+                      <MapPin size={10} className="shrink-0" /> {selectedTransaction.buyerCity}
                     </div>
                   )}
                 </div>
 
-                <div className="p-3.5 border border-[var(--border)] rounded-2xl space-y-1">
+                <div className="p-3.5 border border-[var(--border)] rounded-2xl space-y-1 min-w-0">
                   <span className="text-[10px] font-bold uppercase text-[var(--text-muted)] flex items-center gap-1">
                     <Building2 size={12} /> Seller / Builder
                   </span>
-                  <div className="font-semibold text-[var(--text-primary)]">{selectedTransaction.seller}</div>
+                  <div className="font-semibold text-[var(--text-primary)] truncate">{selectedTransaction.seller}</div>
                   {selectedTransaction.sellerPhone && (
                     <div className="text-[10px] text-[var(--text-muted)] flex items-center gap-1">
-                      <Phone size={10} /> {selectedTransaction.sellerPhone}
+                      <Phone size={10} className="shrink-0" /> {selectedTransaction.sellerPhone}
                     </div>
                   )}
                   {selectedTransaction.sellerEmail && (
                     <div className="text-[10px] text-[var(--text-muted)] flex items-center gap-1 truncate">
-                      <Mail size={10} /> {selectedTransaction.sellerEmail}
+                      <Mail size={10} className="shrink-0" /> <span className="truncate">{selectedTransaction.sellerEmail}</span>
                     </div>
                   )}
                   <div className="text-[10px] text-[var(--text-muted)]">Verified Escrow Account</div>
@@ -1227,7 +1249,7 @@ const RevenueDashboard = () => {
                   <span className="text-[10px] font-bold uppercase text-[var(--text-muted)] flex items-center gap-1">
                     <Briefcase size={12} /> Buyer Verification Profile
                   </span>
-                  <div className="grid grid-cols-2 gap-2 text-[11px] pt-1">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px] pt-1">
                     <div>
                       <span className="text-[var(--text-muted)] block text-[10px]">Profession:</span>
                       <span className="font-medium text-[var(--text-primary)]">{selectedTransaction.occupation}</span>
@@ -1241,16 +1263,16 @@ const RevenueDashboard = () => {
               )}
 
               {/* Legal Custody Info */}
-              <div className="p-3.5 bg-[var(--bg-muted)]/40 border border-[var(--border)] rounded-2xl space-y-1.5 text-[11px]">
-                <div className="flex justify-between">
+              <div className="p-3.5 bg-[var(--bg-muted)]/40 border border-[var(--border)] rounded-2xl space-y-2 text-[11px]">
+                <div className="flex flex-wrap items-center justify-between gap-1.5">
                   <span className="text-[var(--text-muted)]">Escrow Provider</span>
                   <span className="font-medium text-[var(--text-primary)]">{selectedTransaction.escrowBank || 'HDFC Bank Custody'}</span>
                 </div>
-                <div className="flex justify-between">
+                <div className="flex flex-wrap items-center justify-between gap-1.5">
                   <span className="text-[var(--text-muted)]">Free-Look Legal Window</span>
                   <Badge color="emerald" variant="pastel" size="xs">72-Hour Legal Window</Badge>
                 </div>
-                <div className="flex justify-between">
+                <div className="flex flex-wrap items-center justify-between gap-1.5">
                   <span className="text-[var(--text-muted)]">Dispute Status</span>
                   <Badge color="emerald" variant="pastel" size="xs">Clean / No Disputes</Badge>
                 </div>
@@ -1258,22 +1280,22 @@ const RevenueDashboard = () => {
             </div>
 
             {/* Modal Actions */}
-            <div className="p-4 px-5 border-t border-[var(--border)] bg-[var(--bg-surface)] flex items-center justify-between gap-2">
+            <div className="p-3.5 sm:p-4 sm:px-5 border-t border-[var(--border)] bg-[var(--bg-surface)] flex flex-col-reverse sm:flex-row sm:items-center justify-between gap-2.5">
               <button
                 type="button"
                 onClick={() => setSelectedTransaction(null)}
-                className="h-8.5 px-3.5 rounded-xl border border-[var(--border)] text-[var(--text-muted)] hover:text-[var(--text-primary)] text-xs font-semibold hover:bg-[var(--bg-muted)] transition-colors cursor-pointer"
+                className="h-9 sm:h-8.5 px-3.5 rounded-xl border border-[var(--border)] text-[var(--text-muted)] hover:text-[var(--text-primary)] text-xs font-semibold hover:bg-[var(--bg-muted)] transition-colors cursor-pointer w-full sm:w-auto"
               >
                 Close
               </button>
 
               {selectedTransaction.status === 'Pending' ? (
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto sm:justify-end">
                   <button
                     type="button"
                     disabled={isProcessingAction}
                     onClick={() => refundToken(selectedTransaction)}
-                    className="h-8.5 px-3.5 rounded-xl border border-rose-500/30 text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-500/10 text-xs font-semibold transition-colors flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                    className="flex-1 sm:flex-initial h-9 sm:h-8.5 px-3.5 rounded-xl border border-rose-500/30 text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-500/10 text-xs font-semibold transition-colors flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50 whitespace-nowrap"
                   >
                     <RotateCcw size={12} />
                     <span>Refund Buyer</span>
@@ -1282,16 +1304,20 @@ const RevenueDashboard = () => {
                     type="button"
                     disabled={isProcessingAction}
                     onClick={() => approveToken(selectedTransaction)}
-                    className="h-8.5 px-4 rounded-xl bg-[#52c99b] text-[#064e3b] text-xs font-bold shadow-xs transition-all flex items-center gap-1.5 cursor-pointer hover:opacity-90 disabled:opacity-50"
+                    className="flex-1 sm:flex-initial h-9 sm:h-8.5 px-4 rounded-xl bg-[#52c99b] text-[#064e3b] text-xs font-bold shadow-xs transition-all flex items-center justify-center gap-1.5 cursor-pointer hover:opacity-90 disabled:opacity-50 whitespace-nowrap"
                   >
                     <ShieldCheck size={14} />
                     <span>Release Escrow</span>
                   </button>
                 </div>
               ) : selectedTransaction.status === 'Approved' || selectedTransaction.status === 'Released' ? (
-                <Badge.Active size="sm">Escrow Settled & Released</Badge.Active>
+                <div className="flex justify-center sm:justify-end">
+                  <Badge.Active size="sm">Escrow Settled & Released</Badge.Active>
+                </div>
               ) : (
-                <Badge.Offline size="sm">Refunded to Buyer</Badge.Offline>
+                <div className="flex justify-center sm:justify-end">
+                  <Badge.Offline size="sm">Refunded to Buyer</Badge.Offline>
+                </div>
               )}
             </div>
           </div>

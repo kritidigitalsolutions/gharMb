@@ -726,21 +726,21 @@ const Header = ({ toggleSidebar, title, isCollapsed = false, toggleCollapse }) =
 
   return (
     <>
-      <header className="sticky top-0 z-30 flex items-center justify-between h-[68px] px-4 md:px-6 bg-white/90 dark:bg-[#141916]/90 backdrop-blur-md border-b border-slate-200/80 dark:border-white/5 shrink-0 relative transition-colors duration-200">
-        <div className="flex items-center gap-3 shrink-0">
+      <header className="sticky top-0 z-30 flex items-center justify-between h-[64px] sm:h-[68px] px-3 sm:px-4 md:px-6 bg-white/90 dark:bg-[#141916]/90 backdrop-blur-md border-b border-slate-200/80 dark:border-white/5 shrink-0 relative transition-colors duration-200">
+        <div className="flex items-center gap-2 sm:gap-3 min-w-0 flex-1 mr-2">
           {/* Mobile menu trigger */}
           <button
             type="button"
             onClick={toggleSidebar}
-            className="w-10 h-10 rounded-full bg-white dark:bg-[#1a211c] border border-slate-200/80 dark:border-white/10 text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white md:hidden transition-all duration-200 active:scale-95 shrink-0 cursor-pointer flex items-center justify-center shadow-[0_2px_6px_rgba(0,0,0,0.02)]"
+            className="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-white dark:bg-[#1a211c] border border-slate-200/80 dark:border-white/10 text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white md:hidden transition-all duration-200 active:scale-95 shrink-0 cursor-pointer flex items-center justify-center shadow-[0_2px_6px_rgba(0,0,0,0.02)]"
             title="Open navigation"
           >
             <Menu size={18} />
           </button>
 
           {/* Page Name */}
-          <div className="flex items-center shrink-0">
-            <h1 className="text-base sm:text-lg font-black text-[#133527] dark:text-white tracking-tight whitespace-nowrap">
+          <div className="flex items-center min-w-0">
+            <h1 className="text-sm sm:text-lg font-black text-[#133527] dark:text-white tracking-tight truncate">
               {pageTitle}
             </h1>
           </div>
