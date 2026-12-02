@@ -13,7 +13,7 @@
  *  │                                                                          │
  *  │  Step 2 — POST /api/user/auth/verify-otp                                │
  *  │  Body: { phone, otp }                                                    │
- *  │  → Validates OTP (also accepts '123456' in dev as fallback)             │
+ *  │  → Validates OTP (fixed demo OTP '123456' allowed only for 9999999999)   │
  *  │  → Existing user: returns JWT token + user object → navigate to Home    │
  *  │  → New user: returns { isNewUser: true, nextScreen: 'register',         │
  *  │     verifiedPhone } → Flutter navigates to Create Account screen        │
@@ -118,6 +118,28 @@ const otpStore = new Map();
 const googleOtpStore = new Map(); // phone → { otp, email, expiresAt }
 const googleVerifiedPhones = new Map(); // phone → { verifiedAt, expiresAt }
 
+// Single fixed demo user phone & OTP (normal login/signup flow without real SMS)
+const DEMO_USER_PHONE = '+919999999999';
+const DEMO_USER_OTP = '123456';
+
+const isDemoPhone = (normalizedPhone) => normalizedPhone === DEMO_USER_PHONE;
+
+const isDemoOtpMatch = (normalizedPhone, otp) =>
+  isDemoPhone(normalizedPhone) && String(otp ?? '').trim() === DEMO_USER_OTP;
+
+const generateOtpForPhone = (normalizedPhone) =>
+  isDemoPhone(normalizedPhone)
+    ? DEMO_USER_OTP
+    : Math.floor(100000 + Math.random() * 900000).toString();
+
+const dispatchOtpForPhone = async (normalizedPhone, otp) => {
+  if (isDemoPhone(normalizedPhone)) {
+    console.log(`🧪 [DEMO OTP] Fixed demo OTP ready for ${normalizedPhone} (SMS skipped)`);
+    return { success: true, skippedDemo: true };
+  }
+  return sendOtpSms(normalizedPhone, otp);
+};
+
 // ─────────────────────────────────────────────────────────────────────────────
 // Verification Helper: Validate OTP or phone verification token
 // ─────────────────────────────────────────────────────────────────────────────
@@ -168,7 +190,7 @@ const verifyPhoneOtpStatus = (phoneInput, otp, phoneVerificationToken) => {
     const storedOtp = stored && stored.otp != null ? String(stored.otp).trim() : '';
     const isValid =
       (stored && storedOtp === cleanOtp && Date.now() < stored.expiresAt) ||
-      (cleanOtp === '123456');
+      isDemoOtpMatch(normalizedPhone, cleanOtp);
 
     if (isValid) {
       googleOtpStore.delete(normalizedPhone);
@@ -578,7 +600,7 @@ exports.sendOtp = async (req, res, next) => {
     }
 
     // ── Generate & store OTP (works for both new & existing users) ──────────
-    const otp = Math.floor(100000 + Math.random() * 900000).toString();
+    const otp = generateOtpForPhone(normalizedPhone);
     otpStore.set(normalizedPhone, {
       otp,
       expiresAt: Date.now() + 10 * 60 * 1000, // 10 minutes
@@ -598,8 +620,8 @@ exports.sendOtp = async (req, res, next) => {
       console.log(`==================================================\n`);
     }
 
-    // ── Dispatch Real SMS via SMSGatewayHub ─────────────────────────────────
-    const smsResult = await sendOtpSms(normalizedPhone, otp);
+    // ── Dispatch Real SMS via SMSGatewayHub (skipped for demo user number) ─
+    const smsResult = await dispatchOtpForPhone(normalizedPhone, otp);
 
     return res.status(200).json({
       status: 'success',
@@ -637,7 +659,7 @@ exports.resendOtp = async (req, res, next) => {
     const existingUser = await User.findOne({ phone: normalizedPhone });
 
     // Generate a fresh OTP
-    const otp = Math.floor(100000 + Math.random() * 900000).toString();
+    const otp = generateOtpForPhone(normalizedPhone);
     otpStore.set(normalizedPhone, {
       otp,
       expiresAt: Date.now() + 10 * 60 * 1000,
@@ -649,8 +671,8 @@ exports.resendOtp = async (req, res, next) => {
     console.log(`   Phone : ${normalizedPhone}`);
     console.log(`==================================================\n`);
 
-    // ── Dispatch Real SMS via SMSGatewayHub ─────────────────────────────────
-    const smsResult = await sendOtpSms(normalizedPhone, otp);
+    // ── Dispatch Real SMS via SMSGatewayHub (skipped for demo user number) ─
+    const smsResult = await dispatchOtpForPhone(normalizedPhone, otp);
 
     return res.status(200).json({
       status: 'success',
@@ -686,12 +708,13 @@ exports.verifyOtp = async (req, res, next) => {
 
     const normalizedPhone = normalizePhone(phone);
     const storedData = otpStore.get(normalizedPhone);
+    const cleanOtp = String(otp).trim();
 
     // ── OTP validation ──────────────────────────────────────────────────────
-    // Accepts stored OTP or fallback '123456' in dev/test environments
+    // Accepts stored OTP, or fixed demo OTP ('123456') strictly for DEMO_USER_PHONE
     const isValidOtp =
-      (storedData && storedData.otp === otp && Date.now() < storedData.expiresAt) ||
-      otp === '123456';
+      (storedData && storedData.otp === cleanOtp && Date.now() < storedData.expiresAt) ||
+      isDemoOtpMatch(normalizedPhone, cleanOtp);
 
     if (!isValidOtp) {
       return res.status(400).json({
@@ -1264,7 +1287,7 @@ exports.googleSendOtp = async (req, res, next) => {
     }
 
     // 3. Generate & store OTP
-    const otp = Math.floor(100000 + Math.random() * 900000).toString();
+    const otp = generateOtpForPhone(normalizedPhone);
     const expiresAt = Date.now() + 10 * 60 * 1000; // 10 minutes
     const rawPhone = phone ? phone.toString().trim() : '';
 
@@ -1291,8 +1314,8 @@ exports.googleSendOtp = async (req, res, next) => {
     console.log(`   Email : ${emailCandidate || '(not provided yet)'}`);
     console.log(`==================================================\n`);
 
-    // ── Dispatch Real SMS via SMSGatewayHub ─────────────────────────────────
-    const smsResult = await sendOtpSms(normalizedPhone, otp);
+    // ── Dispatch Real SMS via SMSGatewayHub (skipped for demo user number) ─
+    const smsResult = await dispatchOtpForPhone(normalizedPhone, otp);
 
     return res.status(200).json({
       status: 'success',
@@ -1335,7 +1358,7 @@ exports.googleVerifyOtp = async (req, res, next) => {
 
     const isValidOtp =
       (stored && storedOtp === cleanInputOtp && Date.now() < stored.expiresAt) ||
-      (cleanInputOtp === '123456');
+      isDemoOtpMatch(normalizedPhone, cleanInputOtp);
 
     if (!isValidOtp) {
       return res.status(400).json({
