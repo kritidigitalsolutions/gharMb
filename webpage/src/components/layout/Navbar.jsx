@@ -90,30 +90,30 @@ export default function Navbar() {
         }`}
         style={{ height: scrolled ? 68 : 78 }}
       >
-        <div className="max-w-[1280px] mx-auto px-5 md:px-8 lg:px-12 h-full flex items-center justify-between">
+        <div className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-6 xl:px-10 h-full flex items-center justify-between gap-3">
           {/* Brand Logo */}
-          <Link to="/" className="flex items-center gap-3 shrink-0 group" aria-label="GharMB Home">
-            <div className="w-11 h-11 sm:w-13 sm:h-13 flex items-center justify-center shrink-0 p-0.5">
+          <Link to="/" className="flex items-center gap-2.5 shrink-0 group" aria-label="GharMB Home">
+            <div className="w-10 h-10 sm:w-11 sm:h-11 flex items-center justify-center shrink-0 p-0.5">
               <img
                 src="/gharmb logo.png"
                 alt="GharMB Logo"
                 className="w-full h-full object-contain group-hover:scale-105 transition-transform"
               />
             </div>
-            <span className="text-[21px] sm:text-[24px] font-black text-text-primary tracking-tight">
+            <span className="text-[20px] xl:text-[23px] font-black text-text-primary tracking-tight whitespace-nowrap">
               Ghar<span className="text-brand">MB</span>
             </span>
           </Link>
 
           {/* Main Navigation Links */}
-          <nav className="hidden lg:flex items-center gap-1.5" aria-label="Main navigation">
+          <nav className="hidden lg:flex items-center gap-0.5 xl:gap-1 min-w-0" aria-label="Main navigation">
             {navLinks.map((link) => {
               if (link.isRoute) {
                 return (
                   <Link
                     key={link.href}
                     to={link.href}
-                    className={`px-4 py-2 text-[14px] font-medium rounded-xl transition-all duration-200 ${
+                    className={`px-2.5 xl:px-3.5 py-1.5 text-[13px] xl:text-[14px] font-medium rounded-xl transition-all duration-200 whitespace-nowrap shrink-0 ${
                       (link.href === '/insights' ? isInsightsActive : location.pathname.startsWith(link.href))
                         ? 'text-brand font-bold bg-brand-light'
                         : 'text-text-secondary hover:text-text-primary hover:bg-gray-100/70'
@@ -128,7 +128,7 @@ export default function Navbar() {
                   key={link.href}
                   href={link.href}
                   onClick={(e) => handleNavClick(e, link.href)}
-                  className="px-4 py-2 text-[14px] font-medium text-text-secondary hover:text-text-primary hover:bg-gray-100/70 rounded-xl transition-all duration-200 cursor-pointer"
+                  className="px-2.5 xl:px-3.5 py-1.5 text-[13px] xl:text-[14px] font-medium text-text-secondary hover:text-text-primary hover:bg-gray-100/70 rounded-xl transition-all duration-200 cursor-pointer whitespace-nowrap shrink-0"
                 >
                   {link.label}
                 </a>
@@ -137,12 +137,12 @@ export default function Navbar() {
           </nav>
 
           {/* Right Action: Get GHARMB App + Contact Us Buttons */}
-          <div className="hidden lg:flex items-center gap-3">
+          <div className="hidden lg:flex items-center gap-2 xl:gap-2.5 shrink-0">
             <a
               href={PLAY_STORE_URL}
               target="_blank"
               rel="noopener noreferrer"
-              className="relative group overflow-hidden inline-flex items-center gap-2.5 px-4 py-2 text-[13px] font-bold text-[#0F172A] bg-white hover:bg-white border border-[#E2E8F0] hover:border-[#FF5A45]/35 rounded-xl shadow-2xs hover:shadow-xs transition-all duration-200 hover:-translate-y-[2px] active:scale-[0.97] cursor-pointer"
+              className="relative group overflow-hidden inline-flex items-center gap-2 h-9 xl:h-10 px-3 xl:px-3.5 text-[12.5px] xl:text-[13px] font-bold text-[#0F172A] bg-white hover:bg-white border border-[#E2E8F0] hover:border-[#FF5A45]/35 rounded-xl shadow-2xs hover:shadow-xs transition-all duration-200 hover:-translate-y-[2px] active:scale-[0.97] cursor-pointer whitespace-nowrap shrink-0"
               title="Get GHARMB Android App on Google Play"
             >
               {/* Subtle light sweep across button on hover */}
@@ -150,16 +150,17 @@ export default function Navbar() {
 
               {/* Android Icon */}
               <span className="shrink-0 text-[#22C55E] group-hover:-translate-y-0.5 transition-transform duration-200 flex items-center justify-center">
-                <AndroidIcon className="w-6 h-6 fill-[#22C55E]" />
+                <AndroidIcon className="w-5 h-5 fill-[#22C55E]" />
               </span>
 
               {/* Button text */}
-              <span className="tracking-tight text-[#0F172A]">
-                Get <span className="font-extrabold text-[#0F172A]">GHARMB</span> App
+              <span className="tracking-tight text-[#0F172A] whitespace-nowrap">
+                <span className="hidden xl:inline">Get </span>
+                <span className="font-extrabold text-[#0F172A]">GHARMB</span> App
               </span>
 
               {/* Subtle directional download/open indicator */}
-              <span className="text-[#94A3B8] group-hover:text-[#FF5A45] group-hover:translate-x-0.5 transition-all duration-200 flex items-center">
+              <span className="text-[#94A3B8] group-hover:text-[#FF5A45] group-hover:translate-x-0.5 transition-all duration-200 flex items-center shrink-0">
                 <ArrowUpRight size={14} strokeWidth={2.2} />
               </span>
             </a>
@@ -167,9 +168,9 @@ export default function Navbar() {
             <a
               href="#contact"
               onClick={(e) => handleNavClick(e, '#contact')}
-              className="inline-flex items-center gap-2 px-4 py-2 text-[13px] font-bold text-brand bg-brand-light hover:bg-brand hover:text-white border border-brand/25 rounded-xl transition-all duration-200 shadow-2xs hover:shadow-xs cursor-pointer"
+              className="inline-flex items-center gap-1.5 h-9 xl:h-10 px-3 xl:px-4 text-[12.5px] xl:text-[13px] font-bold text-brand bg-brand-light hover:bg-brand hover:text-white border border-brand/25 rounded-xl transition-all duration-200 shadow-2xs hover:shadow-xs cursor-pointer whitespace-nowrap shrink-0"
             >
-              <Mail size={14} />
+              <Mail size={14} className="shrink-0" />
               <span>Contact Us</span>
             </a>
           </div>
