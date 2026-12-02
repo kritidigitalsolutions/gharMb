@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { MapPin, Building2, ArrowRight, Play, MessageSquare } from 'lucide-react';
 import SmoothImage from '../common/SmoothImage';
+import { formatLocationValue, formatPropertyLocation } from '../../utils/formatLocation';
 import PropertyEnquiryModal from './PropertyEnquiryModal';
 
 // Helper to format possession date to Month & Year only
@@ -21,6 +22,7 @@ const formatMonthYear = (val) => {
 export default function DeveloperCard({ developer }) {
   const [showEnquiryModal, setShowEnquiryModal] = useState(false);
   const { name, projectName, location, projectType, priceRange, status, image, units, videos } = developer;
+  const displayLocation = formatLocationValue(location) || formatPropertyLocation(developer) || 'India';
 
   // 🏷️ Check if project is marked Sold Out
   const isSoldOut = Boolean(
@@ -70,7 +72,7 @@ export default function DeveloperCard({ developer }) {
             <h3 className="text-base font-semibold text-text-primary leading-snug mb-1.5">{projectName}</h3>
             <p className="flex items-center gap-1 text-sm text-text-secondary mb-3">
               <MapPin size={13} className="text-text-muted shrink-0" />
-              {location}
+              <span className="truncate">{displayLocation}</span>
             </p>
 
             <div className="flex items-center gap-3 text-xs text-text-muted mb-4">

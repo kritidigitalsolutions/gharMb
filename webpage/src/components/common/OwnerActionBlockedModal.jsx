@@ -1,6 +1,7 @@
 import React, { useEffect } from 'react';
 import { ShieldAlert, X, Ban, AlertTriangle, Check, ArrowRight, Home } from 'lucide-react';
 import { OWNER_RESTRICTION_CONFIG } from '../../utils/ownership';
+import { formatPropertyLocation } from '../../utils/formatLocation';
 
 /**
  * OwnerActionBlockedModal
@@ -37,7 +38,7 @@ export default function OwnerActionBlockedModal({
 
   const config = OWNER_RESTRICTION_CONFIG[actionType] || OWNER_RESTRICTION_CONFIG.buy;
   const propertyTitle = property?.title || 'Selected Property';
-  const propertyLocation = property?.location || property?.city || '';
+  const propertyLocation = formatPropertyLocation(property);
   const priceLabel = property?.priceLabel || (property?.price ? `₹${Number(property.price).toLocaleString()}` : '');
 
   const rulesList = [

@@ -5,6 +5,7 @@ import PropertyCard from '../../components/property/PropertyCard';
 import DeveloperCard from '../../components/property/DeveloperCard';
 import { properties as fallbackProperties, developers as fallbackDevelopers } from '../../data/properties';
 import { API_BASE_URL } from '../../api/config';
+import { formatPropertyLocation } from '../../utils/formatLocation';
 
 export default function NewProjects() {
   const [activeTab, setActiveTab] = useState('all'); // 'all' | 'residential' | 'commercial'
@@ -36,7 +37,7 @@ export default function NewProjects() {
               .map(p => ({
                 id: p._id || p.id,
                 title: p.title,
-                location: p.location || `${p.locality ? p.locality + ', ' : ''}${p.city}`,
+                location: formatPropertyLocation(p),
                 type: p.propertyType || p.category,
                 bedrooms: p.bedrooms || 2,
                 area: p.carpetArea || p.builtUpArea || 1200,
@@ -76,7 +77,7 @@ export default function NewProjects() {
               id: p._id || p.id,
               name: p.developerName || p.developer?.companyName || p.developer?.name || 'Verified Developer',
               projectName: p.projectName,
-              location: `${p.locality ? p.locality + ', ' : ''}${p.city}`,
+              location: formatPropertyLocation(p),
               projectType: p.projectType || 'Residential',
               priceRange: p.priceRange || (p.minPrice ? `₹${(p.minPrice / 10000000).toFixed(2)} Cr onwards` : 'Price on Request'),
               status: p.isSold ? 'Sold' : (p.projectStatus || 'Under Construction'),
@@ -173,7 +174,7 @@ export default function NewProjects() {
     if (searchQuery) {
       const q = searchQuery.toLowerCase();
       const matchTitle = property.title?.toLowerCase().includes(q);
-      const matchLoc = property.location?.toLowerCase().includes(q);
+      const matchLoc = (typeof property.location === 'string' ? property.location : '').toLowerCase().includes(q);
       const matchDev = property.developerName?.toLowerCase().includes(q);
       return matchTitle || matchLoc || matchDev;
     }
@@ -199,7 +200,7 @@ export default function NewProjects() {
       const q = searchQuery.toLowerCase();
       const matchTitle = project.projectName?.toLowerCase().includes(q);
       const matchName = project.name?.toLowerCase().includes(q);
-      const matchLoc = project.location?.toLowerCase().includes(q);
+      const matchLoc = (typeof project.location === 'string' ? project.location : '').toLowerCase().includes(q);
       return matchTitle || matchName || matchLoc;
     }
     return true;

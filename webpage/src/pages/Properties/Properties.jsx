@@ -4,6 +4,7 @@ import { ArrowRight, Filter, Search, CheckCircle2 } from 'lucide-react';
 import PropertyCard from '../../components/property/PropertyCard';
 import { properties as fallbackProperties } from '../../data/properties';
 import { API_BASE_URL } from '../../api/config';
+import { formatPropertyLocation } from '../../utils/formatLocation';
 
 export default function Properties() {
   const [propertiesList, setPropertiesList] = useState([]);
@@ -24,7 +25,7 @@ export default function Properties() {
             const mapped = data.data.properties.map((p) => ({
               id: p._id || p.id,
               title: p.title,
-              location: p.location || `${p.locality ? p.locality + ', ' : ''}${p.city}`,
+              location: formatPropertyLocation(p),
               type: p.propertyType || p.category,
               bedrooms: p.bedrooms || 2,
               area: p.carpetArea || p.builtUpArea || 1200,
@@ -67,7 +68,7 @@ export default function Properties() {
     if (searchQuery.trim()) {
       const q = searchQuery.toLowerCase().trim();
       const matchTitle = (prop.title || '').toLowerCase().includes(q);
-      const matchLoc = (prop.location || '').toLowerCase().includes(q);
+      const matchLoc = (typeof prop.location === 'string' ? prop.location : '').toLowerCase().includes(q);
       const matchType = (prop.type || '').toLowerCase().includes(q);
       return matchTitle || matchLoc || matchType;
     }
