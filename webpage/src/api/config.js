@@ -1,7 +1,7 @@
 /**
  * Global Base URL Configuration (Without /api)
  * - Local: http://localhost:5001
- * - Deployment: https://ghar-mb-226x.vercel.app
+ * - Deployment: https://server.gharmb.com
  */
 
 export const getBaseUrl = () => {
