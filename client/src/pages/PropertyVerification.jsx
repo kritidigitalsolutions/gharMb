@@ -47,7 +47,8 @@ import {
   Pencil,
   Upload,
   Plus,
-  Image as ImageIcon
+  Image as ImageIcon,
+  Key
 } from 'lucide-react';
 
 const QUICK_REJECTION_REASONS = [
@@ -75,6 +76,8 @@ export default function PropertyVerification() {
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState('All'); // 'All' | 'Pending' | 'Approved' | 'Rejected' | 'Sold'
   const [categoryFilter, setCategoryFilter] = useState('ALL'); // 'ALL' | 'Residential' | 'Commercial' | 'Land'
+  const [keyHandoverFilter, setKeyHandoverFilter] = useState(false);
+  const [togglingKeyHandoverId, setTogglingKeyHandoverId] = useState(null);
   // --- Sliding Switch Refs & Geometry States ---
   const pipelineTabRefs = useRef({});
   const [pipelineIndicatorStyle, setPipelineIndicatorStyle] = useState({ left: 4, width: 0, opacity: 0 });
@@ -146,6 +149,7 @@ export default function PropertyVerification() {
     reraNumber: '',
     ocReceived: false,
     ccReceived: false,
+    keyHandover: false,
     description: '',
     adminNote: '',
     amenities: '',
@@ -332,6 +336,7 @@ export default function PropertyVerification() {
       parking: p.parking || null,
       ocReceived: Boolean(p.ocReceived),
       ccReceived: Boolean(p.ccReceived),
+      keyHandover: Boolean(p.keyHandover),
       reraNumbers: Array.isArray(p.reraNumbers) && p.reraNumbers.length > 0
         ? p.reraNumbers.map((r, idx) => {
             if (typeof r === 'string') return { name: `Phase ${idx + 1}`, reraNumber: r };
@@ -394,6 +399,7 @@ export default function PropertyVerification() {
       rawReraNumber: p.reraNumber || (Array.isArray(p.reraNumbers) && p.reraNumbers[0]?.reraNumber) || '',
       rawOcReceived: Boolean(p.ocReceived),
       rawCcReceived: Boolean(p.ccReceived),
+      rawKeyHandover: Boolean(p.keyHandover),
       rawOwnerName: p.owner?.companyName || p.owner?.name || '',
       rawOwnerPhone: p.owner?.phone || '',
       rawOwnerEmail: p.owner?.email || '',
@@ -841,9 +847,45 @@ export default function PropertyVerification() {
         if (item.category.toLowerCase() !== categoryFilter.toLowerCase()) return false;
       }
 
+      // 4. Key Handover Filter
+      if (keyHandoverFilter && !item.keyHandover) {
+        return false;
+      }
+
       return true;
     });
-  }, [activeList, searchQuery, statusFilter, categoryFilter]);
+  }, [activeList, searchQuery, statusFilter, categoryFilter, keyHandoverFilter]);
+
+  // --- Quick Toggle Key Handover Status ---
+  const handleToggleKeyHandover = async (item, e) => {
+    if (e) e.stopPropagation();
+    if (!item || item.itemType === 'project') return;
+    const nextVal = !Boolean(item.keyHandover);
+    setTogglingKeyHandoverId(item._id);
+    try {
+      const res = await API.patch(`/admin/properties/${item._id}/key-handover`, { keyHandover: nextVal });
+      if (res.data?.status === 'success') {
+        const updatedVal = Boolean(res.data?.data?.keyHandover ?? nextVal);
+        setProperties((prev) =>
+          prev.map((p) => (p._id === item._id ? { ...p, keyHandover: updatedVal, rawKeyHandover: updatedVal } : p))
+        );
+        if (selectedItem?._id === item._id) {
+          setSelectedItem((prev) => (prev ? { ...prev, keyHandover: updatedVal, rawKeyHandover: updatedVal } : prev));
+        }
+        setDrawerEditForm((prev) => (prev ? { ...prev, keyHandover: updatedVal } : prev));
+        showToast(
+          `Key handover updated to ${updatedVal ? 'Ready for Handover' : 'Not Ready'}`,
+          updatedVal ? 'success' : 'info'
+        );
+      } else {
+        showToast(res.data?.message || 'Failed to update key handover status.', 'error');
+      }
+    } catch (err) {
+      showToast(err?.response?.data?.message || 'Error updating key handover status.', 'error');
+    } finally {
+      setTogglingKeyHandoverId(null);
+    }
+  };
 
   // --- Status Update Actions ---
   const handleUpdateStatus = async (item, newStatus, reason = null) => {
@@ -1277,6 +1319,7 @@ export default function PropertyVerification() {
       reraNumber: item.rawReraNumber || item.reraNumber || '',
       ocReceived: item.rawOcReceived ?? item.ocReceived ?? false,
       ccReceived: item.rawCcReceived ?? item.ccReceived ?? false,
+      keyHandover: item.rawKeyHandover ?? item.keyHandover ?? false,
       description: item.rawDescription || item.description || '',
       adminNote: item.rawAdminNote || item.adminNote || '',
       amenities: Array.isArray(item.rawAmenities)
@@ -1356,6 +1399,7 @@ export default function PropertyVerification() {
             reraNumber: editFormData.reraNumber,
             ocReceived: Boolean(editFormData.ocReceived),
             ccReceived: Boolean(editFormData.ccReceived),
+            keyHandover: Boolean(editFormData.keyHandover),
             description: editFormData.description,
             adminNote: editFormData.adminNote,
             amenities: editFormData.amenities
@@ -1433,6 +1477,7 @@ export default function PropertyVerification() {
       reraNumber: item.rawReraNumber || item.reraNumber || '',
       ocReceived: item.rawOcReceived ?? item.ocReceived ?? false,
       ccReceived: item.rawCcReceived ?? item.ccReceived ?? false,
+      keyHandover: item.rawKeyHandover ?? item.keyHandover ?? false,
       description: item.rawDescription || item.description || '',
       adminNote: item.rawAdminNote || item.adminNote || '',
       amenities: Array.isArray(item.rawAmenities)
@@ -1665,6 +1710,7 @@ export default function PropertyVerification() {
             reraNumber: drawerEditForm.reraNumber,
             ocReceived: Boolean(drawerEditForm.ocReceived),
             ccReceived: Boolean(drawerEditForm.ccReceived),
+            keyHandover: Boolean(drawerEditForm.keyHandover),
             description: drawerEditForm.description,
             adminNote: drawerEditForm.adminNote,
             amenities: drawerEditForm.amenities
@@ -2192,7 +2238,7 @@ export default function PropertyVerification() {
           )}
         </div>
 
-        {/* Category Pills */}
+        {/* Category & Key Handover Pills */}
         <div className="flex items-center gap-1.5 sm:gap-2 overflow-x-auto no-scrollbar py-0.5">
           {['ALL', 'Residential', 'Commercial', 'Land'].map((cat) => (
             <button
@@ -2208,6 +2254,21 @@ export default function PropertyVerification() {
               {cat === 'ALL' ? 'All Types' : cat}
             </button>
           ))}
+          {activePipeline === 'properties' && (
+            <button
+              type="button"
+              onClick={() => setKeyHandoverFilter((prev) => !prev)}
+              className={`px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-all cursor-pointer inline-flex items-center gap-1.5 border ${
+                keyHandoverFilter
+                  ? 'bg-emerald-600 text-white border-emerald-600 shadow-2xs'
+                  : 'bg-[var(--bg-muted)]/70 text-[var(--text-muted)] border-transparent hover:text-[var(--text-primary)]'
+              }`}
+              title="Filter properties with Key Handover Ready"
+            >
+              <Key size={12} />
+              <span>Key Handover</span>
+            </button>
+          )}
         </div>
       </div>
 
@@ -2242,10 +2303,10 @@ export default function PropertyVerification() {
               ? 'There are no pending listings awaiting audit right now.'
               : 'Try clearing your search query or changing the status filter.'}
           </p>
-          {(searchQuery || statusFilter !== 'All' || categoryFilter !== 'ALL') && (
+          {(searchQuery || statusFilter !== 'All' || categoryFilter !== 'ALL' || keyHandoverFilter) && (
             <button
               type="button"
-              onClick={() => { setSearchQuery(''); setStatusFilter('All'); setCategoryFilter('ALL'); }}
+              onClick={() => { setSearchQuery(''); setStatusFilter('All'); setCategoryFilter('ALL'); setKeyHandoverFilter(false); }}
               className="mt-4 px-4 py-2 bg-brand/10 text-brand hover:bg-brand/15 rounded-xl text-xs font-bold cursor-pointer transition-colors"
             >
               Clear All Filters
@@ -2281,6 +2342,11 @@ export default function PropertyVerification() {
                         size="xs"
                         className="font-medium text-[9.5px] h-[19px] tracking-tight shadow-none"
                       />
+                      {item.itemType === 'property' && item.keyHandover && (
+                        <span className="inline-flex items-center gap-1 px-1.5 h-[19px] rounded-md text-[9.5px] font-bold bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/25">
+                          <Key size={9} /> Key Ready
+                        </span>
+                      )}
                     </div>
                     <div className="shrink-0">
                       {getStatusBadge(item.status, 'xs')}
@@ -2481,6 +2547,14 @@ export default function PropertyVerification() {
                               >
                                 + Score
                               </button>
+                            )}
+                            {item.itemType === 'property' && item.keyHandover && (
+                              <span
+                                className="inline-flex items-center gap-0.5 text-[9px] font-bold px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/25 font-sans"
+                                title="Ready for Key Handover"
+                              >
+                                <Key size={8} /> Key Ready
+                              </span>
                             )}
                           </div>
                         </div>
@@ -3502,7 +3576,7 @@ export default function PropertyVerification() {
                       </div>
                     </div>
 
-                    {/* Statutory Approvals (OC & CC Status Separated) */}
+                    {/* Statutory Approvals (OC & CC Status Separated) + Key Handover */}
                     <div className="flex flex-wrap items-center gap-2 mt-2.5">
                       <span
                         className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold border ${
@@ -3525,6 +3599,29 @@ export default function PropertyVerification() {
                         <span className={`w-1.5 h-1.5 rounded-full ${selectedItem.ccReceived ? 'bg-blue-500' : 'bg-gray-400'}`} />
                         {selectedItem.ccReceived ? 'CC Received' : 'CC Pending'}
                       </span>
+
+                      {selectedItem.itemType === 'property' && (
+                        <button
+                          type="button"
+                          onClick={(e) => handleToggleKeyHandover(selectedItem, e)}
+                          disabled={togglingKeyHandoverId === selectedItem._id}
+                          className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold border transition-all cursor-pointer disabled:opacity-60 ${
+                            selectedItem.keyHandover
+                              ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/30 hover:bg-emerald-600 hover:text-white'
+                              : 'bg-amber-500/10 text-amber-700 dark:text-amber-300 border-amber-500/25 hover:bg-emerald-600 hover:text-white hover:border-emerald-600'
+                          }`}
+                          title="Click to toggle Key Handover status"
+                        >
+                          <Key size={12} />
+                          <span>
+                            {togglingKeyHandoverId === selectedItem._id
+                              ? 'Updating...'
+                              : selectedItem.keyHandover
+                                ? 'Key Handover: Ready'
+                                : 'Key Handover: Not Ready'}
+                          </span>
+                        </button>
+                      )}
                     </div>
                   </div>
 
@@ -3977,6 +4074,23 @@ export default function PropertyVerification() {
                             </span>
                             <span className="text-[10px] text-[var(--text-muted)]">
                               Certifies structural completion of building.
+                            </span>
+                          </div>
+                        </label>
+
+                        <label className="flex items-center gap-2.5 cursor-pointer select-none pt-2 border-t border-[var(--border)]/60">
+                          <input
+                            type="checkbox"
+                            checked={Boolean(drawerEditForm.keyHandover)}
+                            onChange={(e) => setDrawerEditForm({ ...drawerEditForm, keyHandover: e.target.checked })}
+                            className="w-4 h-4 rounded text-emerald-600 focus:ring-emerald-600 accent-emerald-600 cursor-pointer"
+                          />
+                          <div>
+                            <span className="text-xs font-semibold text-[var(--text-primary)] block">
+                              Ready for Key Handover
+                            </span>
+                            <span className="text-[10px] text-[var(--text-muted)]">
+                              Immediate physical key handover available for verified buyer/tenant.
                             </span>
                           </div>
                         </label>
@@ -5576,6 +5690,23 @@ export default function PropertyVerification() {
                         </span>
                         <span className="text-[10.5px] text-[var(--text-muted)]">
                           Certifies entire structural build conforms to approved architectural blueprint.
+                        </span>
+                      </div>
+                    </label>
+
+                    <label className="flex items-center gap-2.5 cursor-pointer select-none pt-2 border-t border-[var(--border)]/60">
+                      <input
+                        type="checkbox"
+                        checked={Boolean(editFormData.keyHandover)}
+                        onChange={(e) => setEditFormData({ ...editFormData, keyHandover: e.target.checked })}
+                        className="w-4 h-4 rounded text-emerald-600 focus:ring-emerald-600 accent-emerald-600 cursor-pointer"
+                      />
+                      <div>
+                        <span className="text-xs font-semibold text-[var(--text-primary)] block">
+                          Ready for Key Handover
+                        </span>
+                        <span className="text-[10.5px] text-[var(--text-muted)]">
+                          Marks property as ready for immediate physical key handover.
                         </span>
                       </div>
                     </label>

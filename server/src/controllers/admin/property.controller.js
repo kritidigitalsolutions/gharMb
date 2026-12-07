@@ -11,6 +11,21 @@ const VisitRequest = require('../../models/visit-request.model');
 const PropertyEnquiry = require('../../models/property-enquiry.model');
 const Favorite = require('../../models/favorite.model');
 const Notification = require('../../models/notification.model');
+const { resolveCoordinatesAsync } = require('../../utils/geocoder.helper');
+const firebaseStorageService = require('../../services/firebaseStorage.service');
+
+const resolvePropertyMediaUrl = async (req, file, folder = 'properties') => {
+  if (firebaseStorageService.isConfigured()) {
+    try {
+      const url = await firebaseStorageService.resolveFileUrl(req, file, folder);
+      if (url) return url;
+    } catch (_) {}
+  }
+  const protocol = req.headers['x-forwarded-proto'] || req.protocol || 'http';
+  const host = req.get('host') || 'localhost:5001';
+  const filename = file.filename || file;
+  return `${protocol}://${host}/uploads/${filename}`;
+};
 
 /**
  * Normalizes possession date to Month & Year only (e.g. "June 2028", "Dec 2026")
@@ -529,6 +544,292 @@ exports.deleteProperty = async (req, res, next) => {
   }
 };
 
+// @desc    Create a new property listing (for a Builder / Owner) by Admin
+// @route   POST /api/admin/properties
+// @access  Private (Admin only)
+exports.createProperty = async (req, res, next) => {
+  try {
+    const {
+      title,
+      owner,
+      developer,
+      builderId,
+      category,
+      listingFor,
+      propertyType,
+      city,
+      locality,
+      fullAddress,
+      pincode,
+      price,
+      bedrooms,
+      carpetArea,
+      builtUpArea,
+      totalFloors,
+      furnishing,
+      facingDirection,
+      parking,
+      possessionDate,
+      reraNumber,
+      description,
+      adminNote,
+      approvalStatus,
+      amenities,
+      ocReceived,
+      ccReceived,
+      keyHandover,
+      allowInstallments,
+    } = req.body;
+
+    const ownerId = owner || developer || builderId;
+    if (!ownerId || !mongoose.Types.ObjectId.isValid(String(ownerId))) {
+      return res.status(400).json({
+        status: 'fail',
+        message: 'A valid Builder / User ID is required to create a property listing.',
+      });
+    }
+
+    const ownerUser = await User.findById(ownerId);
+    if (!ownerUser) {
+      return res.status(404).json({
+        status: 'fail',
+        message: 'Selected builder / user account was not found.',
+      });
+    }
+
+    if (!title || !String(title).trim() || !city || !String(city).trim() || !locality || !String(locality).trim()) {
+      return res.status(400).json({
+        status: 'fail',
+        message: 'Property Title, City, and Locality are required.',
+      });
+    }
+
+    // Parse Multiple RERA Numbers
+    let rawRera = req.body.reraNumbers !== undefined ? req.body.reraNumbers : (reraNumber || ownerUser.reraNumber || '');
+    let parsedRera = [];
+    if (typeof rawRera === 'string') {
+      try {
+        const parsed = JSON.parse(rawRera);
+        if (Array.isArray(parsed)) parsedRera = parsed;
+        else if (parsed && typeof parsed === 'object') parsedRera = [parsed];
+        else if (parsed) parsedRera = [{ reraNumber: String(parsed) }];
+      } catch {
+        parsedRera = rawRera.includes(',')
+          ? rawRera.split(',').map((r) => ({ reraNumber: r }))
+          : (rawRera.trim() ? [{ reraNumber: rawRera }] : []);
+      }
+    } else if (Array.isArray(rawRera)) {
+      parsedRera = rawRera;
+    }
+    const reraNumbers = parsedRera
+      .map((item, idx) => {
+        if (typeof item === 'string') {
+          const trimmed = item.trim();
+          return trimmed ? { name: `Phase ${idx + 1}`, reraNumber: trimmed } : null;
+        }
+        const num = String(item?.reraNumber || item?.number || '').trim();
+        if (!num) return null;
+        return { name: String(item?.name || `Phase ${idx + 1}`).trim(), reraNumber: num };
+      })
+      .filter(Boolean);
+    const reraVal = reraNumbers[0]?.reraNumber || '';
+
+    // Route uploaded files (property images, videos, per-BHK floor plans)
+    const uploadedFiles = Array.isArray(req.files) ? req.files : [];
+    const uploadedImages = [];
+    const uploadedVideos = [];
+    const bhkPlanUrls = {};
+    for (const file of uploadedFiles) {
+      const field = String(file.fieldname || '');
+      if (field.startsWith('bhkPlan_')) {
+        const idxKey = field.replace('bhkPlan_', '');
+        bhkPlanUrls[idxKey] = await resolvePropertyMediaUrl(req, file, 'properties/plans');
+      } else if (field.toLowerCase().includes('video') || (file.mimetype && file.mimetype.startsWith('video/'))) {
+        uploadedVideos.push(await resolvePropertyMediaUrl(req, file, 'properties/videos'));
+      } else {
+        uploadedImages.push(await resolvePropertyMediaUrl(req, file, 'properties'));
+      }
+    }
+
+    // Parse Multiple BHK configurations (for Developer/Builder Properties)
+    let rawBhk = req.body.bhkConfigurations;
+    if (typeof rawBhk === 'string') {
+      try { rawBhk = JSON.parse(rawBhk); } catch { rawBhk = []; }
+    }
+    const normalizedBhkConfigs = Array.isArray(rawBhk)
+      ? rawBhk
+          .map((item, idx) => {
+            const bhkLabel = String(item?.bhk || item?.bhkType || '').trim();
+            const bhkPrice = Number(item?.price) || 0;
+            if (!bhkLabel || bhkPrice <= 0) return null;
+            return {
+              bhk: bhkLabel,
+              bhkType: bhkLabel,
+              price: bhkPrice,
+              carpetArea: item?.carpetArea !== '' && item?.carpetArea !== undefined && !isNaN(Number(item.carpetArea)) ? Number(item.carpetArea) : null,
+              planImage: bhkPlanUrls[String(idx)] || (item?.planImage ? String(item.planImage).trim() : null),
+            };
+          })
+          .filter(Boolean)
+      : [];
+
+    let numericPrice = Number(price) || 0;
+    if (normalizedBhkConfigs.length > 0 && numericPrice <= 0) {
+      numericPrice = Math.min(...normalizedBhkConfigs.map((b) => b.price));
+    }
+    if (isNaN(numericPrice) || numericPrice <= 0) {
+      return res.status(400).json({
+        status: 'fail',
+        message: 'Valid Property Price greater than 0 (or BHK Configuration pricing) is required.',
+      });
+    }
+
+    const effectiveCategory = ['Residential', 'Commercial'].includes(category) ? category : 'Residential';
+    const effectiveListingFor = ['Sale', 'Rent', 'Lease', 'PG', 'Resale'].includes(listingFor) ? listingFor : 'Sale';
+    const effectivePropertyType = String(propertyType || (effectiveCategory === 'Commercial' ? 'Shop / Retail' : 'Apartment')).trim();
+
+    const isBuilderAccount =
+      String(ownerUser.role || '').toLowerCase() === 'builder' ||
+      String(ownerUser.role || '').toLowerCase() === 'developer';
+
+    const bodyImages = Array.isArray(req.body.images) ? req.body.images.filter(Boolean) : [];
+    const bodyVideos = Array.isArray(req.body.videos) ? req.body.videos.filter(Boolean) : [];
+
+    let rawAmenities = amenities;
+    if (typeof rawAmenities === 'string' && rawAmenities.trim().startsWith('[')) {
+      try { rawAmenities = JSON.parse(rawAmenities); } catch (_) {}
+    }
+    const normalizedAmenities = Array.isArray(rawAmenities)
+      ? rawAmenities.map((a) => String(a).trim()).filter(Boolean)
+      : (typeof rawAmenities === 'string' && rawAmenities.trim()
+          ? rawAmenities.split(',').map((a) => a.trim()).filter(Boolean)
+          : []);
+
+    const resolvedCoords = await resolveCoordinatesAsync({
+      city,
+      locality,
+      fullAddress,
+      pincode,
+      ...req.body,
+    });
+
+    const effectiveStatus = ['pending', 'approved', 'rejected'].includes(approvalStatus)
+      ? approvalStatus
+      : 'approved';
+
+    const submissionId = `PRP-${Date.now().toString().slice(-6)}`;
+
+    const propertyPayload = {
+      submissionId,
+      owner: ownerUser._id,
+      listingAs: isBuilderAccount ? 'Developer / Builder' : 'Owner',
+      userRole: isBuilderAccount ? 'builder' : (ownerUser.role || 'owner'),
+      postedByRole: isBuilderAccount ? 'Builder' : 'Owner',
+      category: effectiveCategory,
+      listingFor: effectiveListingFor,
+      propertyType: effectivePropertyType,
+      title: String(title).trim(),
+      city: String(city).trim(),
+      locality: String(locality).trim(),
+      fullAddress: String(fullAddress || `${locality}, ${city}`).trim(),
+      pincode: String(pincode || '122001').trim(),
+      price: numericPrice,
+      bhkConfigurations: normalizedBhkConfigs,
+      description: String(description || '').trim(),
+      adminNote: String(adminNote || '').trim(),
+      possessionDate: normalizePossessionDate(possessionDate || ''),
+      reraNumber: reraVal,
+      reraNumbers,
+      amenities: normalizedAmenities,
+      ocReceived: ocReceived === true || ocReceived === 'true',
+      ccReceived: ccReceived === true || ccReceived === 'true',
+      keyHandover: keyHandover === true || keyHandover === 'true',
+      images: [...bodyImages, ...uploadedImages],
+      videos: [...bodyVideos, ...uploadedVideos],
+      propertyVideos: [...bodyVideos, ...uploadedVideos],
+      location: {
+        type: 'Point',
+        coordinates: resolvedCoords,
+      },
+      approvalStatus: effectiveStatus,
+      isLive: effectiveStatus === 'approved',
+      isSold: false,
+      saleStatus: 'available',
+    };
+
+    if (bedrooms !== undefined && bedrooms !== '') {
+      propertyPayload.bedrooms = String(bedrooms).trim();
+    } else if (normalizedBhkConfigs[0]?.bhk) {
+      propertyPayload.bedrooms = normalizedBhkConfigs[0].bhk;
+    }
+    if (carpetArea !== undefined && carpetArea !== '' && !isNaN(Number(carpetArea))) {
+      propertyPayload.carpetArea = Number(carpetArea);
+    }
+    if (builtUpArea !== undefined && builtUpArea !== '' && !isNaN(Number(builtUpArea))) {
+      propertyPayload.builtUpArea = Number(builtUpArea);
+    }
+    if (totalFloors) propertyPayload.totalFloors = String(totalFloors).trim();
+    if (furnishing) propertyPayload.furnishing = String(furnishing).trim();
+    if (facingDirection) propertyPayload.facingDirection = String(facingDirection).trim();
+    if (parking) propertyPayload.parking = String(parking).trim();
+
+    if (allowInstallments === true || allowInstallments === 'true') {
+      let inst = req.body.installmentDetails || {};
+      if (typeof inst === 'string') {
+        try { inst = JSON.parse(inst); } catch { inst = {}; }
+      }
+      let downPaymentAmount = Number(inst.downPaymentAmount) || 0;
+      let downPaymentPercentage = Number(inst.downPaymentPercentage) || 0;
+      if (downPaymentPercentage > 0 && downPaymentAmount === 0 && numericPrice > 0) {
+        downPaymentAmount = Math.round((numericPrice * downPaymentPercentage) / 100);
+      } else if (downPaymentAmount > 0 && numericPrice > 0 && downPaymentPercentage === 0) {
+        downPaymentPercentage = Math.round((downPaymentAmount / numericPrice) * 100);
+      }
+      const numberOfInstallments = Number(inst.numberOfInstallments) || 0;
+      let installmentAmount = Number(inst.installmentAmount) || 0;
+      if (installmentAmount === 0 && numberOfInstallments > 0 && numericPrice > 0) {
+        installmentAmount = Math.round(Math.max(0, numericPrice - downPaymentAmount) / numberOfInstallments);
+      }
+      propertyPayload.allowInstallments = true;
+      propertyPayload.installmentDetails = {
+        downPaymentAmount,
+        downPaymentPercentage,
+        numberOfInstallments,
+        installmentFrequency: inst.installmentFrequency || 'Monthly',
+        installmentAmount,
+        interestRate: Number(inst.interestRate) || 0,
+        termsAndConditions: String(inst.termsAndConditions || '').trim(),
+      };
+    }
+
+    if (isBuilderAccount) {
+      propertyPayload.adminCommission = { type: 'percentage', rate: 0, amount: 0 };
+      propertyPayload.commissionDiscount = {
+        enabled: false,
+        discountType: 'percentage',
+        discountValue: 0,
+        discountAmount: 0,
+        netCommission: 0,
+        discountOnCommissionOnly: true,
+        notes: 'Developer / Builder listings carry 0% platform commission.',
+      };
+    }
+
+    const newProperty = await Property.create(propertyPayload);
+    await newProperty.populate('owner', 'name email phone role isVerified companyName reraNumber builderVerificationStatus agentVerificationStatus');
+
+    res.status(201).json({
+      status: 'success',
+      message: 'Builder property listing created successfully.',
+      data: {
+        property: newProperty,
+      },
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
 // @desc    Update property listing details by Admin (including installment options & pricing)
 // @route   PUT /api/admin/properties/:id OR PATCH /api/admin/properties/:id
 // @access  Private (Admin only)
@@ -589,8 +890,27 @@ exports.updateProperty = async (req, res, next) => {
       updateFields.adminNote = String(rawNote || '').trim();
     }
 
-    // Normalize RERA number & registration array
-    if (updateFields.reraNumber !== undefined) {
+    // Normalize RERA number & registration array (single or multi-phase)
+    if (updateFields.reraNumbers !== undefined) {
+      let rawRera = updateFields.reraNumbers;
+      if (typeof rawRera === 'string') {
+        try { rawRera = JSON.parse(rawRera); } catch { rawRera = rawRera ? [{ reraNumber: rawRera }] : []; }
+      }
+      const normReras = Array.isArray(rawRera)
+        ? rawRera
+            .map((item, idx) => {
+              if (typeof item === 'string') {
+                const t = item.trim();
+                return t ? { name: `Phase ${idx + 1}`, reraNumber: t } : null;
+              }
+              const num = String(item?.reraNumber || item?.number || '').trim();
+              return num ? { name: String(item?.name || `Phase ${idx + 1}`).trim(), reraNumber: num } : null;
+            })
+            .filter(Boolean)
+        : [];
+      updateFields.reraNumbers = normReras;
+      updateFields.reraNumber = normReras[0]?.reraNumber || '';
+    } else if (updateFields.reraNumber !== undefined) {
       const rNum = String(updateFields.reraNumber || '').trim();
       updateFields.reraNumber = rNum;
       if (rNum) {
@@ -598,21 +918,102 @@ exports.updateProperty = async (req, res, next) => {
       }
     }
 
-    // Normalize amenities
+    // Normalize amenities (JSON array or comma-separated)
     if (typeof updateFields.amenities === 'string') {
-      updateFields.amenities = updateFields.amenities
-        .split(',')
-        .map((a) => a.trim())
-        .filter(Boolean);
+      if (updateFields.amenities.trim().startsWith('[')) {
+        try {
+          updateFields.amenities = JSON.parse(updateFields.amenities);
+        } catch {
+          updateFields.amenities = [];
+        }
+      } else {
+        updateFields.amenities = updateFields.amenities
+          .split(',')
+          .map((a) => a.trim())
+          .filter(Boolean);
+      }
+    }
+    if (Array.isArray(updateFields.amenities)) {
+      updateFields.amenities = updateFields.amenities.map((a) => String(a).trim()).filter(Boolean);
     }
 
-    // Normalize media files (photos & videos)
-    if (updateFields.images !== undefined) {
-      updateFields.images = Array.isArray(updateFields.images) ? updateFields.images.filter(Boolean) : [];
+    // Statutory & handover booleans
+    if (updateFields.ocReceived !== undefined) {
+      updateFields.ocReceived = updateFields.ocReceived === true || updateFields.ocReceived === 'true';
     }
-    if (updateFields.videos !== undefined) {
-      updateFields.videos = Array.isArray(updateFields.videos) ? updateFields.videos.filter(Boolean) : [];
-      updateFields.propertyVideos = updateFields.videos;
+    if (updateFields.ccReceived !== undefined) {
+      updateFields.ccReceived = updateFields.ccReceived === true || updateFields.ccReceived === 'true';
+    }
+    if (updateFields.keyHandover !== undefined) {
+      updateFields.keyHandover = updateFields.keyHandover === true || updateFields.keyHandover === 'true';
+    }
+
+    // Multipart uploads (images, videos, per-BHK floor plans) + existing retained URLs
+    const uploadedFiles = Array.isArray(req.files) ? req.files : [];
+    const newUploadedImages = [];
+    const newUploadedVideos = [];
+    const bhkPlanUrls = {};
+    for (const file of uploadedFiles) {
+      const field = String(file.fieldname || '');
+      if (field.startsWith('bhkPlan_')) {
+        const idxKey = field.replace('bhkPlan_', '');
+        bhkPlanUrls[idxKey] = await resolvePropertyMediaUrl(req, file, 'properties/plans');
+      } else if (field.toLowerCase().includes('video') || (file.mimetype && file.mimetype.startsWith('video/'))) {
+        newUploadedVideos.push(await resolvePropertyMediaUrl(req, file, 'properties/videos'));
+      } else {
+        newUploadedImages.push(await resolvePropertyMediaUrl(req, file, 'properties'));
+      }
+    }
+
+    if (updateFields.existingImages !== undefined) {
+      let keptImgs = [];
+      try { keptImgs = JSON.parse(updateFields.existingImages); } catch { keptImgs = []; }
+      updateFields.images = [...(Array.isArray(keptImgs) ? keptImgs.filter(Boolean) : []), ...newUploadedImages];
+      delete updateFields.existingImages;
+    } else if (updateFields.images !== undefined) {
+      const base = Array.isArray(updateFields.images) ? updateFields.images.filter(Boolean) : [];
+      updateFields.images = [...base, ...newUploadedImages];
+    } else if (newUploadedImages.length > 0) {
+      updateFields.images = [...(property.images || []), ...newUploadedImages];
+    }
+
+    if (updateFields.existingVideos !== undefined) {
+      let keptVids = [];
+      try { keptVids = JSON.parse(updateFields.existingVideos); } catch { keptVids = []; }
+      const mergedVids = [...(Array.isArray(keptVids) ? keptVids.filter(Boolean) : []), ...newUploadedVideos];
+      updateFields.videos = mergedVids;
+      updateFields.propertyVideos = mergedVids;
+      delete updateFields.existingVideos;
+    } else if (updateFields.videos !== undefined) {
+      const baseVids = Array.isArray(updateFields.videos) ? updateFields.videos.filter(Boolean) : [];
+      const mergedVids = [...baseVids, ...newUploadedVideos];
+      updateFields.videos = mergedVids;
+      updateFields.propertyVideos = mergedVids;
+    } else if (newUploadedVideos.length > 0) {
+      const mergedVids = [...(property.videos || []), ...newUploadedVideos];
+      updateFields.videos = mergedVids;
+      updateFields.propertyVideos = mergedVids;
+    }
+
+    if (
+      updateFields.latitude !== undefined ||
+      updateFields.longitude !== undefined ||
+      updateFields.city !== undefined ||
+      updateFields.locality !== undefined ||
+      updateFields.fullAddress !== undefined
+    ) {
+      const mergedLoc = { ...property.toObject(), ...updateFields };
+      const resolvedCoords = await resolveCoordinatesAsync(mergedLoc);
+      updateFields.location = {
+        type: 'Point',
+        coordinates: resolvedCoords,
+      };
+      delete updateFields.latitude;
+      delete updateFields.longitude;
+    }
+
+    if (updateFields.owner && mongoose.Types.ObjectId.isValid(String(updateFields.owner))) {
+      updateFields.owner = updateFields.owner;
     }
 
     // Number sanitization
@@ -708,8 +1109,10 @@ exports.updateProperty = async (req, res, next) => {
       }
       if (Array.isArray(configs)) {
         updateFields.bhkConfigurations = configs
-          .map((item) => {
-            const plan = item.planImage ? String(item.planImage).trim() : (item.planImageUrl ? String(item.planImageUrl).trim() : (item.floorPlan ? String(item.floorPlan).trim() : (item.floorPlanUrl ? String(item.floorPlanUrl).trim() : (item.pdfUrl ? String(item.pdfUrl).trim() : (item.planPdf ? String(item.planPdf).trim() : null)))));
+          .map((item, idx) => {
+            const plan =
+              bhkPlanUrls[String(idx)] ||
+              (item.planImage ? String(item.planImage).trim() : (item.planImageUrl ? String(item.planImageUrl).trim() : (item.floorPlan ? String(item.floorPlan).trim() : (item.floorPlanUrl ? String(item.floorPlanUrl).trim() : (item.pdfUrl ? String(item.pdfUrl).trim() : (item.planPdf ? String(item.planPdf).trim() : null))))));
             return {
               bhk: item.bhk || item.bhkType || '',
               bhkType: item.bhk || item.bhkType || '',
@@ -724,6 +1127,13 @@ exports.updateProperty = async (req, res, next) => {
       } else {
         updateFields.bhkConfigurations = [];
       }
+      if (Array.isArray(updateFields.bhkConfigurations) && updateFields.bhkConfigurations.length > 0 && (!updateFields.price || Number(updateFields.price) <= 0)) {
+        updateFields.price = Math.min(...updateFields.bhkConfigurations.map((b) => b.price));
+      }
+    }
+
+    if (updateFields.approvalStatus && ['approved', 'pending', 'rejected'].includes(updateFields.approvalStatus)) {
+      updateFields.isLive = updateFields.approvalStatus === 'approved';
     }
 
     // Handle Admin Commission and Commission Discount updates
@@ -1207,6 +1617,40 @@ exports.toggleSoldStatus = async (req, res, next) => {
         property,
         isSold: property.isSold,
         saleStatus: property.saleStatus,
+      },
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// @desc    Toggle or set Key Handover status for a property by Admin
+// @route   PATCH /api/admin/properties/:id/key-handover
+// @access  Private (Admin only)
+exports.toggleKeyHandover = async (req, res, next) => {
+  try {
+    const property = await Property.findById(req.params.id).populate('owner', 'name email phone');
+    if (!property) {
+      return res.status(404).json({
+        status: 'fail',
+        message: 'No property found with that ID.',
+      });
+    }
+
+    const nextStatus =
+      req.body?.keyHandover !== undefined
+        ? (req.body.keyHandover === true || req.body.keyHandover === 'true')
+        : !property.keyHandover;
+
+    property.keyHandover = nextStatus;
+    await property.save();
+
+    res.status(200).json({
+      status: 'success',
+      message: `Key handover status updated to ${nextStatus ? 'Ready for Handover' : 'Not Ready'}.`,
+      data: {
+        property,
+        keyHandover: property.keyHandover,
       },
     });
   } catch (error) {

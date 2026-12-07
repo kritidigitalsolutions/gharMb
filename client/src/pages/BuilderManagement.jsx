@@ -45,8 +45,130 @@ import {
   ChevronRight,
   SlidersHorizontal,
   Home,
-  CheckCheck
+  CheckCheck,
+  Plus,
+  Upload,
+  ChevronLeft,
+  User,
+  Pencil,
+  Key
 } from 'lucide-react';
+
+const INITIAL_ADD_BUILDER_FORM = {
+  name: '',
+  phone: '',
+  email: '',
+  companyName: '',
+  reraNumber: '',
+  gstNumber: '',
+  yearsInBusiness: '5-10 yrs',
+  cityOfOperation: '',
+  reraCertificateFile: null,
+  reraCertificatePreview: '',
+  panCardFile: null,
+  panCardPreview: '',
+  companyLogoFile: null,
+  companyLogoPreview: '',
+  unitsDelivered: '0',
+  bio: '',
+  isIsoCertified: false,
+  builderVerificationStatus: 'approved',
+  adminNote: '',
+};
+
+const YEARS_IN_BUSINESS_OPTIONS = ['< 2 yrs', '2-5 yrs', '5-10 yrs', '10+ yrs'];
+
+const LISTING_AMENITY_PRESETS = [
+  'Clubhouse',
+  'Swimming Pool',
+  'Gymnasium',
+  '24x7 Security',
+  'Power Backup',
+  'Lift',
+  'Covered Parking',
+  'Children Play Area',
+  'Landscaped Garden',
+  'CCTV Surveillance',
+  'Intercom',
+  'Rainwater Harvesting',
+  'Solar Panels',
+  'Jogging Track',
+  'EV Charging',
+  'Multipurpose Hall',
+  'Senior Citizen Sitout',
+  'Indoor Games',
+];
+
+const INITIAL_ADD_LISTING_FORM = {
+  developerId: '',
+  itemType: 'project', // 'project' | 'property'
+  // Step 1: Basic Info, Multiple RERA & Location
+  title: '',
+  category: 'Residential',
+  propertyType: 'Apartment',
+  listingFor: 'Sale',
+  projectStatus: 'Under Construction',
+  projectTagline: '',
+  projectWebsite: '',
+  launchDate: '',
+  reraExpiryDate: '',
+  reraList: [{ name: 'Phase 1', reraNumber: '' }],
+  city: '',
+  locality: '',
+  fullAddress: '',
+  pincode: '',
+  latitude: '',
+  longitude: '',
+  possessionDate: 'Dec 2026',
+  ocReceived: false,
+  ccReceived: false,
+  keyHandover: false,
+  // Step 2: Highlights, BHK Configs, Specs & Installments
+  totalUnits: '',
+  openSpacePercentage: '',
+  towers: '1',
+  floors: '',
+  price: '',
+  bedrooms: '',
+  carpetArea: '',
+  builtUpArea: '',
+  totalFloors: '',
+  furnishing: 'Unfurnished',
+  facingDirection: '',
+  parking: '1 covered',
+  bhkConfigurations: [
+    { bhkType: '2 BHK', carpetArea: '', minPrice: '', maxPrice: '', priceRangeText: '', availableUnits: '', planFile: null },
+  ],
+  allowInstallments: false,
+  installmentDetails: {
+    downPaymentPercentage: '20',
+    downPaymentAmount: '',
+    numberOfInstallments: '12',
+    installmentFrequency: 'Monthly',
+    interestRate: '0',
+    termsAndConditions: '',
+  },
+  // Step 3: Amenities, Nearby Landmarks & Description
+  amenities: ['24x7 Security', 'Lift', 'Power Backup'],
+  customAmenityInput: '',
+  nearbyLandmarks: [{ locationName: '', distance: '' }],
+  vastuCompliant: false,
+  description: '',
+  // Step 4: Photos, Short Videos & Plans
+  mediaFiles: [], // [{ file, preview }]
+  videoFiles: [], // [{ file, name, size }]
+  masterPlanFile: null,
+  floorPlanFile: null,
+  brochureFile: null,
+  existingMediaUrls: [], // retained URLs when editing
+  existingVideoUrls: [], // retained video URLs when editing
+  existingMasterPlanUrl: '',
+  existingFloorPlanUrl: '',
+  existingBrochureUrl: '',
+  // Step 5: Publish Status & Admin Note
+  approvalStatus: 'approved',
+  adminNote: '',
+};
 
 const PRESET_REJECT_REASONS = [
   'RERA License documents verification incomplete, expired, or mismatch with state authority',
@@ -145,6 +267,23 @@ export default function BuilderManagement() {
   const [lightboxDoc, setLightboxDoc] = useState(null); // { url, title, type }
   const [zoomLevel, setZoomLevel] = useState(1);
   const [rotation, setRotation] = useState(0);
+
+  // Add / Edit Builder 3-Step Modal (Mirrors Mobile App Developer Flow)
+  const [isAddBuilderOpen, setIsAddBuilderOpen] = useState(false);
+  const [editingBuilderId, setEditingBuilderId] = useState(null);
+  const [addBuilderStep, setAddBuilderStep] = useState(1);
+  const [addBuilderForm, setAddBuilderForm] = useState(INITIAL_ADD_BUILDER_FORM);
+  const [isCreatingBuilder, setIsCreatingBuilder] = useState(false);
+
+  // Add / Edit Property or Project 5-Step Mobile-Parity Wizard Modal
+  const [isAddListingOpen, setIsAddListingOpen] = useState(false);
+  const [editingListingId, setEditingListingId] = useState(null);
+  const [addListingStep, setAddListingStep] = useState(1);
+  const [addListingForm, setAddListingForm] = useState(INITIAL_ADD_LISTING_FORM);
+  const [isCreatingListing, setIsCreatingListing] = useState(false);
+
+  // Edit Target Chooser Modal (Builder Profile vs Builder's Projects / Properties)
+  const [editTargetBuilder, setEditTargetBuilder] = useState(null);
 
   // Toast feedback
   const [toast, setToast] = useState(null);
@@ -267,6 +406,12 @@ export default function BuilderManagement() {
             accountManager: 'Executive Admin',
             internalNotes: u.builderRejectionReason ? `Audit Note: ${u.builderRejectionReason}` : 'Company profile submitted for platform verification.',
             adminNote: u.adminNote || '',
+            rawEmail: u.email || '',
+            rawPhone: u.phone || '',
+            rawReraNumber: u.reraNumber || '',
+            rawGstNumber: u.gstNumber || '',
+            rawYearsInBusiness: u.yearsInBusiness || '5-10 yrs',
+            rawUnitsDelivered: u.unitsDelivered !== undefined && u.unitsDelivered !== null ? String(u.unitsDelivered) : '0',
             createdAt: u.createdAt,
             updatedAt: u.updatedAt
           };
@@ -354,6 +499,12 @@ export default function BuilderManagement() {
             developerPhone: p.developer?.phone || '',
             location: `${p.locality ? p.locality + ', ' : ''}${p.city || 'India'}`,
             city: p.city || 'India',
+            locality: p.locality || '',
+            fullAddress: p.fullAddress || '',
+            pincode: p.pincode || '',
+            towers: p.towers ?? '',
+            floors: p.floors ?? '',
+            adminNote: p.adminNote || '',
             score: invScore.overall || (p.approvalStatus === 'approved' ? 9.2 : 7.0),
             investmentScore: invScore,
             status,
@@ -376,7 +527,22 @@ export default function BuilderManagement() {
             itemType: 'project',
             photos: photos.map(getDocumentUrl),
             videos: videos.map(getDocumentUrl),
+            rawPhotos: photos,
+            rawVideos: videos,
             gallery,
+            projectTagline: p.projectTagline || '',
+            projectWebsite: p.projectWebsite || '',
+            launchDate: p.launchDate || '',
+            reraExpiryDate: p.reraExpiryDate || '',
+            openSpacePercentage: p.openSpacePercentage ?? '',
+            bhkConfigurations: Array.isArray(p.bhkConfigurations) ? p.bhkConfigurations : [],
+            amenities: Array.isArray(p.amenities) ? p.amenities : [],
+            nearbyLandmarks: Array.isArray(p.nearbyLandmarks) ? p.nearbyLandmarks : [],
+            vastuCompliant: Boolean(p.vastuCompliant),
+            masterPlanUrl: p.masterPlanUrl || '',
+            floorPlanUrl: p.floorPlanUrl || '',
+            brochureUrl: p.brochureUrl || '',
+            locationCoords: Array.isArray(p.location?.coordinates) ? p.location.coordinates : null,
             createdAt: p.createdAt,
             updatedAt: p.updatedAt,
             rejectionReason: p.rejectionReason || '',
@@ -420,6 +586,15 @@ export default function BuilderManagement() {
             developerPhone: p.owner?.phone || '',
             location: `${p.locality ? p.locality + ', ' : ''}${p.city || 'India'}`,
             city: p.city || 'India',
+            locality: p.locality || '',
+            fullAddress: p.fullAddress || '',
+            pincode: p.pincode || '',
+            listingFor: p.listingFor || 'Sale',
+            bedrooms: p.bedrooms ?? '',
+            carpetArea: p.carpetArea ?? '',
+            builtUpArea: p.builtUpArea ?? '',
+            possessionDate: p.possessionDate || '',
+            adminNote: p.adminNote || '',
             score: p.investmentScore?.overall || 7.0,
             investmentScore: p.investmentScore || { overall: 7.0, grade: 'B', metrics: {} },
             status,
@@ -434,12 +609,27 @@ export default function BuilderManagement() {
             itemType: 'property',
             photos: pureImages.map(getDocumentUrl),
             videos: allVideos.map(getDocumentUrl),
+            rawPhotos: pureImages,
+            rawVideos: allVideos,
             gallery,
             description: p.description || '',
             userRole: p.userRole || p.owner?.role || '',
             postedByRole: p.postedByRole || '',
             listingAs: p.listingAs || '',
             reraNumber: p.reraNumber || '',
+            reraNumbers: Array.isArray(p.reraNumbers) ? p.reraNumbers : [],
+            bhkConfigurations: Array.isArray(p.bhkConfigurations) ? p.bhkConfigurations : [],
+            amenities: Array.isArray(p.amenities) ? p.amenities : [],
+            ocReceived: Boolean(p.ocReceived),
+            ccReceived: Boolean(p.ccReceived),
+            totalFloors: p.totalFloors || '',
+            furnishing: p.furnishing || 'Unfurnished',
+            facingDirection: p.facingDirection || '',
+            parking: p.parking || '1 covered',
+            allowInstallments: Boolean(p.allowInstallments),
+            installmentDetails: p.installmentDetails || null,
+            keyHandover: Boolean(p.keyHandover),
+            locationCoords: Array.isArray(p.location?.coordinates) ? p.location.coordinates : null,
             createdAt: p.createdAt,
             updatedAt: p.updatedAt,
             rejectionReason: p.rejectionReason || '',
@@ -1081,6 +1271,753 @@ export default function BuilderManagement() {
     navigate(`/admin/verification?id=${encodeURIComponent(targetId)}&search=${encodeURIComponent(query)}&pipeline=${pipeline}`);
   };
 
+  // ── 14.5 Add Builder 3-Step Modal Handlers (Mirrors Mobile App Flow) ───────
+  const revokeBuilderPreviews = (formState) => {
+    ['reraCertificatePreview', 'panCardPreview', 'companyLogoPreview'].forEach((key) => {
+      if (formState?.[key]?.startsWith('blob:')) {
+        URL.revokeObjectURL(formState[key]);
+      }
+    });
+  };
+
+  const openAddBuilderModal = () => {
+    revokeBuilderPreviews(addBuilderForm);
+    setEditingBuilderId(null);
+    setAddBuilderForm({ ...INITIAL_ADD_BUILDER_FORM });
+    setAddBuilderStep(1);
+    setIsAddBuilderOpen(true);
+  };
+
+  const openEditBuilderModal = (builder) => {
+    if (!builder) return;
+    revokeBuilderPreviews(addBuilderForm);
+    setEditingBuilderId(builder._id);
+    setAddBuilderForm({
+      name: builder.applicantName || builder.name || '',
+      phone: builder.rawPhone || (builder.phone !== 'N/A' ? builder.phone : '') || '',
+      email: builder.rawEmail || (builder.email !== 'N/A' ? builder.email : '') || '',
+      companyName: builder.companyName || builder.name || '',
+      reraNumber: builder.rawReraNumber || (builder.rera !== 'Pending Check' ? builder.rera : '') || '',
+      gstNumber: builder.rawGstNumber || (builder.gstin !== 'Pending Submission' ? builder.gstin : '') || '',
+      yearsInBusiness: YEARS_IN_BUSINESS_OPTIONS.includes(builder.rawYearsInBusiness)
+        ? builder.rawYearsInBusiness
+        : '5-10 yrs',
+      cityOfOperation: builder.cityOfOperation || '',
+      reraCertificateFile: null,
+      reraCertificatePreview: builder.builderDocs?.reraCertificate || '',
+      panCardFile: null,
+      panCardPreview: builder.builderDocs?.panCard || '',
+      companyLogoFile: null,
+      companyLogoPreview: builder.builderDocs?.companyLogo || '',
+      unitsDelivered: builder.rawUnitsDelivered ?? String(builder.delivered ?? '0'),
+      bio: builder.bio || '',
+      isIsoCertified: Boolean(builder.isIsoCertified),
+      builderVerificationStatus:
+        builder.builderVerificationStatus === 'pending'
+          ? 'pending'
+          : (builder.builderVerificationStatus === 'rejected' ? 'rejected' : 'approved'),
+      adminNote: builder.adminNote || '',
+    });
+    setAddBuilderStep(1);
+    setIsAddBuilderOpen(true);
+  };
+
+  const closeAddBuilderModal = () => {
+    if (isCreatingBuilder) return;
+    revokeBuilderPreviews(addBuilderForm);
+    setEditingBuilderId(null);
+    setAddBuilderForm({ ...INITIAL_ADD_BUILDER_FORM });
+    setIsAddBuilderOpen(false);
+    setAddBuilderStep(1);
+  };
+
+  const handleBuilderDocSelect = (fieldKey, file) => {
+    if (!file) return;
+    const previewKey = `${fieldKey}Preview`;
+    const fileKey = `${fieldKey}File`;
+    if (addBuilderForm[previewKey]?.startsWith('blob:')) {
+      URL.revokeObjectURL(addBuilderForm[previewKey]);
+    }
+    const isImage = file.type?.startsWith('image/');
+    const previewUrl = isImage ? URL.createObjectURL(file) : file.name;
+    setAddBuilderForm((prev) => ({
+      ...prev,
+      [fileKey]: file,
+      [previewKey]: previewUrl,
+    }));
+  };
+
+  const clearBuilderDoc = (fieldKey) => {
+    const previewKey = `${fieldKey}Preview`;
+    const fileKey = `${fieldKey}File`;
+    if (addBuilderForm[previewKey]?.startsWith('blob:')) {
+      URL.revokeObjectURL(addBuilderForm[previewKey]);
+    }
+    setAddBuilderForm((prev) => ({
+      ...prev,
+      [fileKey]: null,
+      [previewKey]: '',
+    }));
+  };
+
+  const validateBuilderStep = (step) => {
+    if (step === 1) {
+      if (!addBuilderForm.name.trim()) {
+        showToast('Please enter applicant / contact person name.', 'error');
+        return false;
+      }
+      const digits = addBuilderForm.phone.replace(/\D/g, '');
+      if (digits.length < 10) {
+        showToast('Please enter a valid 10-digit mobile number.', 'error');
+        return false;
+      }
+      if (addBuilderForm.email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(addBuilderForm.email.trim())) {
+        showToast('Please enter a valid email address.', 'error');
+        return false;
+      }
+      if (!addBuilderForm.companyName.trim()) {
+        showToast('Please enter registered company / builder name.', 'error');
+        return false;
+      }
+      if (!addBuilderForm.reraNumber.trim()) {
+        showToast('Please enter company RERA registration number.', 'error');
+        return false;
+      }
+      if (!addBuilderForm.cityOfOperation.trim()) {
+        showToast('Please enter city of operation.', 'error');
+        return false;
+      }
+    }
+
+    if (step === 2) {
+      if (!addBuilderForm.reraCertificateFile && !addBuilderForm.reraCertificatePreview) {
+        showToast('RERA Certificate document is mandatory.', 'error');
+        return false;
+      }
+      if (!addBuilderForm.panCardFile && !addBuilderForm.panCardPreview) {
+        showToast('Company / Developer PAN Card document is mandatory.', 'error');
+        return false;
+      }
+    }
+
+    return true;
+  };
+
+  const handleNextBuilderStep = () => {
+    if (!validateBuilderStep(addBuilderStep)) return;
+    setAddBuilderStep((prev) => Math.min(3, prev + 1));
+  };
+
+  const handleCreateBuilderSubmit = async (e) => {
+    e.preventDefault();
+    if (addBuilderStep < 3) {
+      handleNextBuilderStep();
+      return;
+    }
+    if (!validateBuilderStep(1) || !validateBuilderStep(2)) return;
+
+    setIsCreatingBuilder(true);
+    try {
+      const formData = new FormData();
+      formData.append('name', addBuilderForm.name.trim());
+      formData.append('phone', addBuilderForm.phone.trim());
+      formData.append('email', addBuilderForm.email.trim());
+      formData.append('companyName', addBuilderForm.companyName.trim());
+      formData.append('reraNumber', addBuilderForm.reraNumber.trim());
+      formData.append('gstNumber', addBuilderForm.gstNumber.trim().toUpperCase());
+      if (addBuilderForm.yearsInBusiness) {
+        formData.append('yearsInBusiness', addBuilderForm.yearsInBusiness);
+      }
+      formData.append('cityOfOperation', addBuilderForm.cityOfOperation.trim());
+      formData.append('unitsDelivered', (addBuilderForm.unitsDelivered || '0').trim() || '0');
+      formData.append('bio', addBuilderForm.bio.trim());
+      formData.append('isIsoCertified', String(Boolean(addBuilderForm.isIsoCertified)));
+      formData.append('builderVerificationStatus', addBuilderForm.builderVerificationStatus || 'approved');
+      formData.append('isLive', String(addBuilderForm.builderVerificationStatus === 'approved'));
+      formData.append('adminNote', addBuilderForm.adminNote.trim());
+
+      // Mandatory & optional verification documents (File upload OR preserved existing URL in Edit Mode)
+      if (addBuilderForm.reraCertificateFile) {
+        formData.append('reraCertificate', addBuilderForm.reraCertificateFile);
+      } else {
+        formData.append('reraCertificate', addBuilderForm.reraCertificatePreview || '');
+      }
+
+      if (addBuilderForm.panCardFile) {
+        formData.append('panCard', addBuilderForm.panCardFile);
+      } else {
+        formData.append('panCard', addBuilderForm.panCardPreview || '');
+      }
+
+      if (addBuilderForm.companyLogoFile) {
+        formData.append('companyLogo', addBuilderForm.companyLogoFile);
+      } else if (editingBuilderId) {
+        formData.append('companyLogo', addBuilderForm.companyLogoPreview || '');
+      }
+
+      const isEditMode = Boolean(editingBuilderId);
+      const endpoint = isEditMode
+        ? `/admin/users/builders/${editingBuilderId}`
+        : '/admin/users/builders';
+
+      const res = isEditMode
+        ? await API.patch(endpoint, formData, { headers: { 'Content-Type': 'multipart/form-data' } })
+        : await API.post(endpoint, formData, { headers: { 'Content-Type': 'multipart/form-data' } });
+
+      if (res.data?.status === 'success') {
+        const isLiveApproved = addBuilderForm.builderVerificationStatus === 'approved';
+        showToast(
+          res.data.message ||
+            (isEditMode
+              ? `${addBuilderForm.companyName.trim()} updated successfully!`
+              : isLiveApproved
+                ? `${addBuilderForm.companyName.trim()} added, verified & published live!`
+                : `${addBuilderForm.companyName.trim()} added to pending audit queue!`),
+          'success'
+        );
+        revokeBuilderPreviews(addBuilderForm);
+        setEditingBuilderId(null);
+        setAddBuilderForm({ ...INITIAL_ADD_BUILDER_FORM });
+        setIsAddBuilderOpen(false);
+        setAddBuilderStep(1);
+        if (!isEditMode) {
+          setActiveTab('builders');
+          setStatusFilter('All');
+        }
+        await fetchBuilders();
+        if (isEditMode && selectedBuilder?._id === editingBuilderId && res.data?.data?.user) {
+          const u = res.data.data.user;
+          setSelectedBuilder((prev) =>
+            prev
+              ? {
+                  ...prev,
+                  name: u.companyName || u.name,
+                  companyName: u.companyName || u.name,
+                  applicantName: u.name,
+                  rera: u.reraNumber || 'Pending Check',
+                  rawReraNumber: u.reraNumber || '',
+                  gstin: u.gstNumber || 'Pending Submission',
+                  rawGstNumber: u.gstNumber || '',
+                  email: u.email || 'N/A',
+                  rawEmail: u.email || '',
+                  phone: u.phone || 'N/A',
+                  rawPhone: u.phone || '',
+                  cityOfOperation: u.cityOfOperation || prev.cityOfOperation,
+                  bio: u.bio || '',
+                  isIsoCertified: Boolean(u.isIsoCertified),
+                  isLive: Boolean(u.isLive),
+                  builderVerificationStatus: u.builderVerificationStatus,
+                  status: u.builderVerificationStatus === 'approved' ? 'Approved' : u.builderVerificationStatus === 'rejected' ? 'Rejected' : 'Pending',
+                  adminNote: u.adminNote || '',
+                  builderDocs: {
+                    reraCertificate: getDocumentUrl(u.builderDocs?.reraCertificate),
+                    panCard: getDocumentUrl(u.builderDocs?.panCard),
+                    companyLogo: getDocumentUrl(u.builderDocs?.companyLogo || u.profilePicture),
+                  },
+                }
+              : prev
+          );
+        }
+        window.dispatchEvent(new CustomEvent('admin-data-sync'));
+      } else {
+        showToast(res.data?.message || `Failed to ${isEditMode ? 'update' : 'add'} builder.`, 'error');
+      }
+    } catch (err) {
+      console.error('Save builder error:', err);
+      showToast(err?.response?.data?.message || 'Error saving builder profile.', 'error');
+    } finally {
+      setIsCreatingBuilder(false);
+    }
+  };
+
+  // ── 14.6 Edit Property / Project Handler (Uses 5-Step Mobile-Parity Wizard) ──
+  const openEditInventoryModal = (item) => {
+    if (!item) return;
+    revokeListingPreviews(addListingForm.mediaFiles);
+
+    const matchedBuilder =
+      builders.find((b) => String(b._id) === String(item.developerId || '')) ||
+      builders.find((b) => String(b.companyName || b.name || '').trim().toLowerCase() === String(item.builder || '').trim().toLowerCase()) ||
+      builders[0] ||
+      null;
+
+    const mappedReras =
+      Array.isArray(item.reraNumbers) && item.reraNumbers.length > 0
+        ? item.reraNumbers.map((r, idx) =>
+            typeof r === 'string'
+              ? { name: `Phase ${idx + 1}`, reraNumber: r }
+              : { name: r.name || `Phase ${idx + 1}`, reraNumber: r.reraNumber || '' }
+          )
+        : [{ name: 'Phase 1', reraNumber: item.reraNumber && item.reraNumber !== 'Pending' ? item.reraNumber : '' }];
+
+    const mappedBhks =
+      Array.isArray(item.bhkConfigurations) && item.bhkConfigurations.length > 0
+        ? item.bhkConfigurations.map((b) => ({
+            bhkType: b.bhkType || b.bhk || '',
+            carpetArea: b.carpetArea !== undefined && b.carpetArea !== null ? String(b.carpetArea) : '',
+            minPrice: b.minPrice !== undefined && b.minPrice !== null ? String(b.minPrice) : (b.price !== undefined && b.price !== null ? String(b.price) : ''),
+            maxPrice: b.maxPrice !== undefined && b.maxPrice !== null ? String(b.maxPrice) : '',
+            priceRangeText: b.priceRangeText || '',
+            availableUnits: b.availableUnits !== undefined && b.availableUnits !== null ? String(b.availableUnits) : '',
+            planFile: null,
+            existingPlanImage: b.planImage || b.floorPlanUrl || b.floorPlan || '',
+          }))
+        : [
+            { bhkType: '2 BHK', carpetArea: '', minPrice: '', maxPrice: '', priceRangeText: '', availableUnits: '', planFile: null },
+          ];
+
+    const mappedLandmarks =
+      Array.isArray(item.nearbyLandmarks) && item.nearbyLandmarks.length > 0
+        ? item.nearbyLandmarks.map((lm) => ({
+            locationName: lm.locationName || lm.name || '',
+            distance: lm.distance || '',
+          }))
+        : [{ locationName: '', distance: '' }];
+
+    const coords = Array.isArray(item.locationCoords) && item.locationCoords.length >= 2 ? item.locationCoords : null;
+
+    setEditingListingId(item._id);
+    setAddListingForm({
+      ...INITIAL_ADD_LISTING_FORM,
+      developerId: matchedBuilder ? String(matchedBuilder._id) : '',
+      itemType: item.itemType === 'property' ? 'property' : 'project',
+      title: item.title || '',
+      category: item.category || 'Residential',
+      propertyType: item.propertyType || 'Apartment',
+      listingFor: item.listingFor || 'Sale',
+      projectStatus: item.stage || 'Under Construction',
+      projectTagline: item.projectTagline || '',
+      projectWebsite: item.projectWebsite || '',
+      launchDate: item.launchDate || '',
+      reraExpiryDate: item.reraExpiryDate || '',
+      reraList: mappedReras,
+      city: item.city && item.city !== 'India' ? item.city : '',
+      locality: item.locality || '',
+      fullAddress: item.fullAddress || '',
+      pincode: item.pincode || '',
+      latitude: coords ? String(coords[1] ?? '') : '',
+      longitude: coords ? String(coords[0] ?? '') : '',
+      possessionDate: item.possessionDate || '',
+      ocReceived: Boolean(item.ocReceived),
+      ccReceived: Boolean(item.ccReceived),
+      keyHandover: Boolean(item.keyHandover),
+      totalUnits: item.totalUnits ? String(item.totalUnits) : '',
+      openSpacePercentage: item.openSpacePercentage !== undefined && item.openSpacePercentage !== '' ? String(item.openSpacePercentage) : '',
+      towers: item.towers !== undefined && item.towers !== '' ? String(item.towers) : '1',
+      floors: item.floors !== undefined && item.floors !== '' ? String(item.floors) : '',
+      price: item.price ? String(item.price) : '',
+      bedrooms: item.bedrooms !== undefined && item.bedrooms !== '' ? String(item.bedrooms) : '',
+      carpetArea: item.carpetArea !== undefined && item.carpetArea !== '' ? String(item.carpetArea) : '',
+      builtUpArea: item.builtUpArea !== undefined && item.builtUpArea !== '' ? String(item.builtUpArea) : '',
+      totalFloors: item.totalFloors || '',
+      furnishing: item.furnishing || 'Unfurnished',
+      facingDirection: item.facingDirection || '',
+      parking: item.parking || '1 covered',
+      bhkConfigurations: mappedBhks,
+      allowInstallments: Boolean(item.allowInstallments),
+      installmentDetails: {
+        downPaymentPercentage: item.installmentDetails?.downPaymentPercentage !== undefined ? String(item.installmentDetails.downPaymentPercentage) : '20',
+        downPaymentAmount: item.installmentDetails?.downPaymentAmount !== undefined ? String(item.installmentDetails.downPaymentAmount) : '',
+        numberOfInstallments: item.installmentDetails?.numberOfInstallments !== undefined ? String(item.installmentDetails.numberOfInstallments) : '12',
+        installmentFrequency: item.installmentDetails?.installmentFrequency || 'Monthly',
+        interestRate: item.installmentDetails?.interestRate !== undefined ? String(item.installmentDetails.interestRate) : '0',
+        termsAndConditions: item.installmentDetails?.termsAndConditions || '',
+      },
+      amenities: Array.isArray(item.amenities) ? item.amenities : [],
+      customAmenityInput: '',
+      nearbyLandmarks: mappedLandmarks,
+      vastuCompliant: Boolean(item.vastuCompliant),
+      description: item.description || '',
+      mediaFiles: [],
+      videoFiles: [],
+      masterPlanFile: null,
+      floorPlanFile: null,
+      brochureFile: null,
+      existingMediaUrls: Array.isArray(item.rawPhotos) ? item.rawPhotos : [],
+      existingVideoUrls: Array.isArray(item.rawVideos) ? item.rawVideos : [],
+      existingMasterPlanUrl: item.masterPlanUrl || '',
+      existingFloorPlanUrl: item.floorPlanUrl || '',
+      existingBrochureUrl: item.brochureUrl || '',
+      approvalStatus: item.approvalStatus || 'approved',
+      adminNote: item.adminNote || '',
+    });
+    setAddListingStep(1);
+    setIsAddListingOpen(true);
+  };
+
+  // ── 14.7 Add / Edit Property & Project 5-Step Mobile-Parity Handlers ───────
+  const revokeListingPreviews = (mediaList = []) => {
+    mediaList.forEach((m) => {
+      if (m?.preview && String(m.preview).startsWith('blob:')) {
+        try {
+          URL.revokeObjectURL(m.preview);
+        } catch {
+          // ignore
+        }
+      }
+    });
+  };
+
+  const openAddListingModal = (builderObj = null, defaultType = 'project') => {
+    const resolvedBuilder =
+      builderObj ||
+      (selectedBuilderFilter !== 'ALL'
+        ? builders.find((b) => String(b._id) === String(selectedBuilderFilter))
+        : null) ||
+      builders[0] ||
+      null;
+
+    if (!resolvedBuilder) {
+      showToast('Please add or select a builder first before creating a listing.', 'error');
+      return;
+    }
+
+    revokeListingPreviews(addListingForm.mediaFiles);
+    const defaultCity =
+      resolvedBuilder.cityOfOperation && resolvedBuilder.cityOfOperation !== 'India'
+        ? resolvedBuilder.cityOfOperation
+        : '';
+    const defaultRera =
+      resolvedBuilder.rawReraNumber ||
+      (resolvedBuilder.rera && resolvedBuilder.rera !== 'Pending Check' ? resolvedBuilder.rera : '');
+
+    setEditingListingId(null);
+    setAddListingForm({
+      ...INITIAL_ADD_LISTING_FORM,
+      developerId: String(resolvedBuilder._id),
+      itemType: defaultType,
+      city: defaultCity,
+      reraList: [{ name: 'Phase 1', reraNumber: defaultRera }],
+      bhkConfigurations: [
+        { bhkType: '2 BHK', carpetArea: '', minPrice: '', maxPrice: '', priceRangeText: '', availableUnits: '', planFile: null },
+      ],
+      nearbyLandmarks: [{ locationName: '', distance: '' }],
+      amenities: ['24x7 Security', 'Lift', 'Power Backup'],
+      installmentDetails: { ...INITIAL_ADD_LISTING_FORM.installmentDetails },
+      mediaFiles: [],
+      videoFiles: [],
+    });
+    setAddListingStep(1);
+    setIsAddListingOpen(true);
+  };
+
+  const closeAddListingModal = () => {
+    if (isCreatingListing) return;
+    revokeListingPreviews(addListingForm.mediaFiles);
+    setEditingListingId(null);
+    setIsAddListingOpen(false);
+    setAddListingStep(1);
+    setAddListingForm({ ...INITIAL_ADD_LISTING_FORM });
+  };
+
+  const handleAddListingFiles = (filesList) => {
+    const incoming = Array.from(filesList || []).filter((f) => f && f.type?.startsWith('image/'));
+    if (incoming.length === 0) return;
+
+    setAddListingForm((prev) => {
+      const remainingSlots = Math.max(0, 10 - prev.mediaFiles.length);
+      const selected = incoming.slice(0, remainingSlots).map((file) => ({
+        file,
+        preview: URL.createObjectURL(file),
+      }));
+      if (incoming.length > remainingSlots) {
+        showToast('Maximum 10 photos allowed per listing.', 'info');
+      }
+      return {
+        ...prev,
+        mediaFiles: [...prev.mediaFiles, ...selected],
+      };
+    });
+  };
+
+  const removeAddListingPhoto = (idx) => {
+    setAddListingForm((prev) => {
+      const target = prev.mediaFiles[idx];
+      if (target?.preview && String(target.preview).startsWith('blob:')) {
+        try {
+          URL.revokeObjectURL(target.preview);
+        } catch {
+          // ignore
+        }
+      }
+      return {
+        ...prev,
+        mediaFiles: prev.mediaFiles.filter((_, i) => i !== idx),
+      };
+    });
+  };
+
+  const handleAddListingVideos = (filesList) => {
+    const incoming = Array.from(filesList || []).filter((f) => f && f.type?.startsWith('video/'));
+    if (incoming.length === 0) return;
+    setAddListingForm((prev) => {
+      const remaining = Math.max(0, 3 - prev.videoFiles.length);
+      const selected = incoming.slice(0, remaining).map((file) => ({
+        file,
+        name: file.name,
+        size: file.size,
+      }));
+      if (incoming.length > remaining) {
+        showToast('Maximum 3 walkthrough/short videos allowed.', 'info');
+      }
+      return { ...prev, videoFiles: [...prev.videoFiles, ...selected] };
+    });
+  };
+
+  const validateAddListingStep = (step) => {
+    const isProject = addListingForm.itemType === 'project';
+    if (step === 1) {
+      if (!addListingForm.developerId) {
+        showToast('Please select a Builder for this listing.', 'error');
+        return false;
+      }
+      if (!addListingForm.title.trim()) {
+        showToast(`Please enter ${isProject ? 'Project Name' : 'Property Title'}.`, 'error');
+        return false;
+      }
+      const validReras = (addListingForm.reraList || []).filter((r) => String(r.reraNumber || '').trim());
+      if (isProject && validReras.length === 0) {
+        showToast('At least one RERA Registration Number is required for Developer Projects.', 'error');
+        return false;
+      }
+      if (!addListingForm.city.trim() || !addListingForm.locality.trim()) {
+        showToast('City and Locality are required.', 'error');
+        return false;
+      }
+    } else if (step === 2) {
+      if (!isProject) {
+        const hasBasePrice = Number(addListingForm.price) > 0;
+        const hasValidBhk = (addListingForm.bhkConfigurations || []).some(
+          (b) => String(b.bhkType || '').trim() && Number(b.minPrice) > 0
+        );
+        if (!hasBasePrice && !hasValidBhk) {
+          showToast('Enter a valid Property Price (₹) or at least one BHK configuration with price.', 'error');
+          return false;
+        }
+      }
+    }
+    return true;
+  };
+
+  const handleNextListingStep = () => {
+    if (!validateAddListingStep(addListingStep)) return;
+    setAddListingStep((prev) => Math.min(5, prev + 1));
+  };
+
+  const toggleListingAmenity = (amenity) => {
+    setAddListingForm((prev) => {
+      const current = Array.isArray(prev.amenities) ? prev.amenities : [];
+      const exists = current.includes(amenity);
+      return {
+        ...prev,
+        amenities: exists ? current.filter((a) => a !== amenity) : [...current, amenity],
+      };
+    });
+  };
+
+  const handleAddCustomAmenity = () => {
+    const val = (addListingForm.customAmenityInput || '').trim();
+    if (!val) return;
+    setAddListingForm((prev) => {
+      const current = Array.isArray(prev.amenities) ? prev.amenities : [];
+      if (current.includes(val)) return { ...prev, customAmenityInput: '' };
+      return { ...prev, amenities: [...current, val], customAmenityInput: '' };
+    });
+  };
+
+  const handleCreateListingSubmit = async (e) => {
+    e.preventDefault();
+    if (addListingStep < 5) {
+      handleNextListingStep();
+      return;
+    }
+    if (!validateAddListingStep(1) || !validateAddListingStep(2)) return;
+
+    const targetBuilder = builders.find((b) => String(b._id) === String(addListingForm.developerId));
+    const isProject = addListingForm.itemType === 'project';
+
+    const cleanReras = (addListingForm.reraList || [])
+      .map((r, idx) => ({
+        name: String(r.name || `Phase ${idx + 1}`).trim(),
+        reraNumber: String(r.reraNumber || '').trim(),
+      }))
+      .filter((r) => r.reraNumber);
+
+    const cleanLandmarks = (addListingForm.nearbyLandmarks || [])
+      .map((lm) => ({
+        locationName: String(lm.locationName || '').trim(),
+        distance: String(lm.distance || '').trim(),
+      }))
+      .filter((lm) => lm.locationName);
+
+    setIsCreatingListing(true);
+    try {
+      const formData = new FormData();
+      if (isProject) {
+        formData.append('projectName', addListingForm.title.trim());
+        formData.append('developer', addListingForm.developerId);
+        formData.append('developerName', targetBuilder?.companyName || targetBuilder?.name || '');
+        formData.append('projectType', addListingForm.category);
+        formData.append('projectStatus', addListingForm.projectStatus);
+        formData.append('projectTagline', addListingForm.projectTagline.trim());
+        formData.append('projectWebsite', addListingForm.projectWebsite.trim());
+        formData.append('launchDate', addListingForm.launchDate.trim());
+        formData.append('reraExpiryDate', addListingForm.reraExpiryDate.trim());
+        formData.append('reraNumbers', JSON.stringify(cleanReras));
+        formData.append('reraProjectNumber', cleanReras[0]?.reraNumber || '');
+        formData.append('city', addListingForm.city.trim());
+        formData.append('locality', addListingForm.locality.trim());
+        formData.append(
+          'fullAddress',
+          addListingForm.fullAddress.trim() || `${addListingForm.locality.trim()}, ${addListingForm.city.trim()}`
+        );
+        formData.append('pincode', addListingForm.pincode.trim() || '122001');
+        if (addListingForm.latitude) formData.append('latitude', addListingForm.latitude.trim());
+        if (addListingForm.longitude) formData.append('longitude', addListingForm.longitude.trim());
+        formData.append('possessionDate', addListingForm.possessionDate.trim() || 'Dec 2026');
+        formData.append('totalUnits', String(Number(addListingForm.totalUnits) || 0));
+        formData.append('openSpacePercentage', String(Number(addListingForm.openSpacePercentage) || 0));
+        formData.append('towers', String(Number(addListingForm.towers) || 1));
+        if (addListingForm.floors.trim()) formData.append('floors', addListingForm.floors.trim());
+
+        const cleanBhk = (addListingForm.bhkConfigurations || [])
+          .filter((b) => String(b.bhkType || '').trim())
+          .map((b) => ({
+            bhkType: String(b.bhkType).trim(),
+            carpetArea: b.carpetArea !== '' ? Number(b.carpetArea) : undefined,
+            minPrice: Number(b.minPrice) || 0,
+            maxPrice: Number(b.maxPrice) || Number(b.minPrice) || 0,
+            priceRangeText: String(b.priceRangeText || '').trim(),
+            availableUnits: Number(b.availableUnits) || 0,
+          }));
+        formData.append('bhkConfigurations', JSON.stringify(cleanBhk));
+        formData.append('amenities', JSON.stringify(addListingForm.amenities || []));
+        formData.append('nearbyLandmarks', JSON.stringify(cleanLandmarks));
+        formData.append('vastuCompliant', String(Boolean(addListingForm.vastuCompliant)));
+        formData.append('description', addListingForm.description.trim());
+        formData.append('shortDescription', addListingForm.description.trim());
+        formData.append('approvalStatus', addListingForm.approvalStatus || 'approved');
+        formData.append('adminNote', addListingForm.adminNote.trim());
+
+        addListingForm.mediaFiles.forEach((m) => {
+          if (m?.file) formData.append('projectPhotos', m.file);
+        });
+        addListingForm.videoFiles.forEach((v) => {
+          if (v?.file) formData.append('projectVideos', v.file);
+        });
+        if (addListingForm.masterPlanFile) formData.append('masterPlan', addListingForm.masterPlanFile);
+        if (addListingForm.floorPlanFile) formData.append('floorPlan', addListingForm.floorPlanFile);
+        if (addListingForm.brochureFile) formData.append('brochure', addListingForm.brochureFile);
+        if (editingListingId) {
+          formData.append('existingPhotos', JSON.stringify(addListingForm.existingMediaUrls || []));
+          formData.append('existingVideos', JSON.stringify(addListingForm.existingVideoUrls || []));
+          if (!addListingForm.masterPlanFile) formData.append('masterPlanUrl', addListingForm.existingMasterPlanUrl || '');
+          if (!addListingForm.floorPlanFile) formData.append('floorPlanUrl', addListingForm.existingFloorPlanUrl || '');
+          if (!addListingForm.brochureFile) formData.append('brochureUrl', addListingForm.existingBrochureUrl || '');
+        }
+      } else {
+        formData.append('owner', addListingForm.developerId);
+        formData.append('title', addListingForm.title.trim());
+        formData.append('category', addListingForm.category === 'Commercial' ? 'Commercial' : 'Residential');
+        formData.append('propertyType', addListingForm.propertyType || 'Apartment');
+        formData.append('listingFor', addListingForm.listingFor || 'Sale');
+        formData.append('reraNumbers', JSON.stringify(cleanReras));
+        formData.append('reraNumber', cleanReras[0]?.reraNumber || '');
+        formData.append('city', addListingForm.city.trim());
+        formData.append('locality', addListingForm.locality.trim());
+        formData.append(
+          'fullAddress',
+          addListingForm.fullAddress.trim() || `${addListingForm.locality.trim()}, ${addListingForm.city.trim()}`
+        );
+        formData.append('pincode', addListingForm.pincode.trim() || '122001');
+        if (addListingForm.latitude) formData.append('latitude', addListingForm.latitude.trim());
+        if (addListingForm.longitude) formData.append('longitude', addListingForm.longitude.trim());
+        formData.append('possessionDate', addListingForm.possessionDate.trim());
+        formData.append('ocReceived', String(Boolean(addListingForm.ocReceived)));
+        formData.append('ccReceived', String(Boolean(addListingForm.ccReceived)));
+        formData.append('keyHandover', String(Boolean(addListingForm.keyHandover)));
+        if (addListingForm.price !== '') formData.append('price', String(Number(addListingForm.price) || 0));
+        if (addListingForm.bedrooms !== '') formData.append('bedrooms', addListingForm.bedrooms.trim());
+        if (addListingForm.carpetArea !== '') formData.append('carpetArea', addListingForm.carpetArea.trim());
+        if (addListingForm.builtUpArea !== '') formData.append('builtUpArea', addListingForm.builtUpArea.trim());
+        if (addListingForm.totalFloors !== '') formData.append('totalFloors', addListingForm.totalFloors.trim());
+        if (addListingForm.furnishing) formData.append('furnishing', addListingForm.furnishing);
+        if (addListingForm.facingDirection) formData.append('facingDirection', addListingForm.facingDirection);
+        if (addListingForm.parking) formData.append('parking', addListingForm.parking);
+
+        const cleanPropBhk = [];
+        (addListingForm.bhkConfigurations || []).forEach((b) => {
+          if (String(b.bhkType || '').trim() && Number(b.minPrice) > 0) {
+            const idx = cleanPropBhk.length;
+            cleanPropBhk.push({
+              bhk: String(b.bhkType).trim(),
+              bhkType: String(b.bhkType).trim(),
+              price: Number(b.minPrice),
+              carpetArea: b.carpetArea !== '' ? Number(b.carpetArea) : null,
+              planImage: b.existingPlanImage || null,
+            });
+            if (b.planFile) {
+              formData.append(`bhkPlan_${idx}`, b.planFile);
+            }
+          }
+        });
+        formData.append('bhkConfigurations', JSON.stringify(cleanPropBhk));
+        formData.append('allowInstallments', String(Boolean(addListingForm.allowInstallments)));
+        if (addListingForm.allowInstallments) {
+          formData.append('installmentDetails', JSON.stringify(addListingForm.installmentDetails || {}));
+        }
+
+        formData.append('amenities', JSON.stringify(addListingForm.amenities || []));
+        formData.append('description', addListingForm.description.trim());
+        formData.append('approvalStatus', addListingForm.approvalStatus || 'approved');
+        formData.append('adminNote', addListingForm.adminNote.trim());
+
+        addListingForm.mediaFiles.forEach((m) => {
+          if (m?.file) formData.append('images', m.file);
+        });
+        addListingForm.videoFiles.forEach((v) => {
+          if (v?.file) formData.append('videos', v.file);
+        });
+        if (editingListingId) {
+          formData.append('existingImages', JSON.stringify(addListingForm.existingMediaUrls || []));
+          formData.append('existingVideos', JSON.stringify(addListingForm.existingVideoUrls || []));
+        }
+      }
+
+      const isEditMode = Boolean(editingListingId);
+      const endpoint = isEditMode
+        ? (isProject ? `/admin/projects/${editingListingId}` : `/admin/properties/${editingListingId}`)
+        : (isProject ? '/admin/projects' : '/admin/properties');
+
+      const res = isEditMode
+        ? await API.patch(endpoint, formData, { headers: { 'Content-Type': 'multipart/form-data' } })
+        : await API.post(endpoint, formData, { headers: { 'Content-Type': 'multipart/form-data' } });
+
+      if (res.data?.status === 'success') {
+        showToast(
+          `${isProject ? 'Project' : 'Property'} "${addListingForm.title.trim()}" ${
+            isEditMode ? 'updated' : `added under ${targetBuilder?.companyName || targetBuilder?.name || 'Builder'}`
+          }!`,
+          'success'
+        );
+        revokeListingPreviews(addListingForm.mediaFiles);
+        setEditingListingId(null);
+        setIsAddListingOpen(false);
+        setAddListingStep(1);
+        setAddListingForm({ ...INITIAL_ADD_LISTING_FORM });
+        await fetchInventory();
+        window.dispatchEvent(new CustomEvent('admin-data-sync'));
+      } else {
+        showToast(res.data?.message || `Failed to ${isEditMode ? 'update' : 'add'} listing.`, 'error');
+      }
+    } catch (err) {
+      console.error('Create builder listing error:', err);
+      showToast(err?.response?.data?.message || 'Error creating builder listing.', 'error');
+    } finally {
+      setIsCreatingListing(false);
+    }
+  };
+
   // ── 15. Semantic Badge Helpers (BADGES_UI_DESIGN_SYSTEM.md Spec) ───────────
   const getBuilderStatusBadge = (status, size = 'xs') => {
     switch (status) {
@@ -1160,8 +2097,8 @@ export default function BuilderManagement() {
           </p>
         </div>
 
-        {/* Pipeline Toggle (Builders vs Builder Projects Sliding Switch) */}
-        <div className="flex items-center gap-2.5 self-start sm:self-auto">
+        {/* Pipeline Toggle (Builders vs Builder Projects Sliding Switch) + Add Builder */}
+        <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
           <div className="relative inline-flex items-center p-1 bg-[var(--bg-muted)]/80 rounded-full border border-[var(--border)] text-xs font-semibold select-none shadow-inner-xs">
             {/* Sliding Pill Indicator */}
             <span
@@ -1230,6 +2167,28 @@ export default function BuilderManagement() {
               </span>
             </button>
           </div>
+
+          {activeTab === 'projects' && builders.length > 0 && (
+            <button
+              type="button"
+              onClick={() => openAddListingModal(null, inventoryTypeFilter === 'PROPERTIES' ? 'property' : 'project')}
+              className="h-8 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs transition-all flex items-center gap-1.5 cursor-pointer active:scale-95 whitespace-nowrap"
+              title="Add new property or project for a builder"
+            >
+              <Plus size={14} strokeWidth={2.5} />
+              <span>Add Listing</span>
+            </button>
+          )}
+
+          <button
+            type="button"
+            onClick={openAddBuilderModal}
+            className="h-8 px-3 rounded-xl bg-brand hover:bg-brand-dark text-white text-xs font-bold shadow-xs transition-all flex items-center gap-1.5 cursor-pointer active:scale-95 whitespace-nowrap"
+            title="Add new builder / developer partner"
+          >
+            <Plus size={14} strokeWidth={2.5} />
+            <span>Add Builder</span>
+          </button>
 
           <button
             type="button"
@@ -1792,20 +2751,30 @@ export default function BuilderManagement() {
                         type="button"
                         onClick={() => { setSelectedBuilder(b); setBuilderDrawerTab('overview'); }}
                         className="h-8 px-2 rounded-lg text-xs font-semibold bg-[var(--bg-muted)] hover:bg-brand hover:text-white text-[var(--text-secondary)] border border-[var(--border)] transition-all cursor-pointer flex items-center justify-center gap-1.5 shadow-2xs active:scale-95"
-                        title="Review Details"
+                        title="View Builder & Projects"
                       >
                         <Eye size={12} />
-                        <span>Review Details</span>
+                        <span>View ({totalCount})</span>
                       </button>
 
                       <button
                         type="button"
-                        onClick={() => { setSelectedBuilder(b); setBuilderDrawerTab('properties'); }}
-                        className="h-8 px-2 rounded-lg text-xs font-semibold bg-blue-500/10 hover:bg-blue-600 text-blue-700 dark:text-blue-400 hover:text-white border border-blue-500/20 transition-all cursor-pointer flex items-center justify-center gap-1.5 shadow-2xs active:scale-95"
-                        title="View Listings"
+                        onClick={() => openAddListingModal(b)}
+                        className="h-8 px-2 rounded-lg text-xs font-semibold bg-emerald-500/10 hover:bg-emerald-600 text-emerald-700 dark:text-emerald-400 hover:text-white border border-emerald-500/20 transition-all cursor-pointer flex items-center justify-center gap-1.5 shadow-2xs active:scale-95"
+                        title="Add Property or Project for this Builder"
                       >
-                        <Building2 size={12} />
-                        <span>Listings ({totalCount})</span>
+                        <Plus size={12} strokeWidth={2.5} />
+                        <span>Add Listing</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => setEditTargetBuilder(b)}
+                        className="h-8 px-2 rounded-lg text-xs font-semibold bg-amber-500/10 hover:bg-amber-600 text-amber-700 dark:text-amber-400 hover:text-white border border-amber-500/20 transition-all cursor-pointer flex items-center justify-center gap-1.5 shadow-2xs active:scale-95"
+                        title="Edit Builder or Projects / Properties"
+                      >
+                        <Pencil size={12} />
+                        <span>Edit</span>
                       </button>
 
                       {b.status !== 'Approved' && (
@@ -1827,7 +2796,7 @@ export default function BuilderManagement() {
                           onClick={() => setRejectPrompt({ item: b, type: 'builder' })}
                           disabled={isSubmittingAction}
                           className={`h-8 px-2 rounded-lg text-xs font-semibold bg-rose-500/10 hover:bg-rose-600 text-rose-700 dark:text-rose-400 hover:text-white border border-rose-500/20 transition-all cursor-pointer flex items-center justify-center gap-1.5 shadow-2xs active:scale-95 disabled:opacity-50 ${
-                            b.status !== 'Approved' ? '' : 'col-span-2'
+                            b.status !== 'Approved' ? 'col-span-2' : ''
                           }`}
                           title="Suspend License"
                         >
@@ -1843,17 +2812,17 @@ export default function BuilderManagement() {
 
             {/* ── DESKTOP DATA TABLE: (Hidden on Mobile < md, Visible on Desktop >= md) ── */}
             <div className="hidden md:block w-full overflow-x-auto custom-scrollbar">
-              <table className="w-full text-left border-collapse table-fixed min-w-[860px]">
+              <table className="w-full text-left border-collapse table-fixed min-w-[1140px]">
                 <colgroup>
-                  <col className="w-[20%]" />
-                  <col className="w-[12%]" />
-                  <col className="w-[13%]" />
-                  <col className="w-[12%]" />
+                  <col className="w-[17%]" />
+                  <col className="w-[10%]" />
+                  <col className="w-[11%]" />
+                  <col className="w-[11%]" />
+                  <col className="w-[8%]" />
+                  <col className="w-[8%]" />
                   <col className="w-[10%]" />
                   <col className="w-[9%]" />
-                  <col className="w-[9%]" />
-                  <col className="w-[8%]" />
-                  <col className="w-[7%]" />
+                  <col className="w-[16%]" />
                 </colgroup>
                 <thead className="bg-[var(--bg-muted)]/40 text-[var(--text-muted)] uppercase text-[9.5px] font-bold tracking-wider border-b border-[var(--border)] select-none whitespace-nowrap">
                   <tr>
@@ -2051,8 +3020,8 @@ export default function BuilderManagement() {
                       </td>
 
                       {/* Column 8: App Priority / Rank */}
-                      <td className="py-2.5 px-2 align-middle text-center whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
-                        <div className="inline-flex items-center gap-1.5 justify-center">
+                      <td className="py-2.5 px-2 align-middle text-center whitespace-nowrap overflow-hidden" onClick={(e) => e.stopPropagation()}>
+                        <div className="inline-flex items-center gap-1 justify-center">
                           <input
                             type="number"
                             min="0"
@@ -2071,11 +3040,11 @@ export default function BuilderManagement() {
                               }
                             }}
                             disabled={savingPriorityId === b._id}
-                            className="w-12 h-6 text-center font-bold text-xs rounded-md border border-[var(--border)] bg-[var(--bg-surface)] text-[var(--text-primary)] focus:border-brand focus:ring-1 focus:ring-brand shadow-2xs"
+                            className="w-11 h-6 text-center font-bold text-xs rounded-md border border-[var(--border)] bg-[var(--bg-surface)] text-[var(--text-primary)] focus:border-brand focus:ring-1 focus:ring-brand shadow-2xs shrink-0"
                             title="Set Priority Rank on App (1 = Top position on mobile app screen)"
                           />
                           {b.priority > 0 && (
-                            <span className="text-[9px] font-black px-1.5 py-0.5 rounded-md bg-amber-500/15 text-amber-700 dark:text-amber-400 border border-amber-500/25">
+                            <span className="text-[9px] font-black px-1.5 py-0.5 rounded-md bg-amber-500/15 text-amber-700 dark:text-amber-400 border border-amber-500/25 shrink-0">
                               #{b.priority}
                             </span>
                           )}
@@ -2083,24 +3052,33 @@ export default function BuilderManagement() {
                       </td>
 
                       {/* Column 9: Actions */}
-                      <td className="py-2.5 pl-2 pr-3.5 align-middle text-right whitespace-nowrap">
+                      <td className="py-2.5 pl-3 pr-3.5 align-middle text-right whitespace-nowrap">
                         <div className="inline-flex items-center justify-end gap-1.5" onClick={(e) => e.stopPropagation()}>
                           <button
                             type="button"
                             onClick={() => { setSelectedBuilder(b); setBuilderDrawerTab('overview'); }}
                             className="w-7 h-7 rounded-lg flex items-center justify-center bg-[var(--bg-muted)]/70 hover:bg-brand hover:text-white text-[var(--text-secondary)] border border-[var(--border)] transition-all cursor-pointer shadow-2xs hover:shadow-xs active:scale-95"
-                            title="Inspect & Review Details"
+                            title="View Builder & Projects"
                           >
                             <Eye size={12} />
                           </button>
 
                           <button
                             type="button"
-                            onClick={() => { setSelectedBuilder(b); setBuilderDrawerTab('properties'); }}
-                            className="w-7 h-7 rounded-lg flex items-center justify-center bg-blue-500/10 hover:bg-blue-600 text-blue-700 dark:text-blue-400 hover:text-white border border-blue-500/20 transition-all cursor-pointer shadow-2xs hover:shadow-xs active:scale-95"
-                            title="View Builder's Properties & Projects"
+                            onClick={() => openAddListingModal(b)}
+                            className="w-7 h-7 rounded-lg flex items-center justify-center bg-emerald-500/10 hover:bg-emerald-600 text-emerald-700 dark:text-emerald-400 hover:text-white border border-emerald-500/20 transition-all cursor-pointer shadow-2xs hover:shadow-xs active:scale-95"
+                            title="Add Property / Project for this Builder"
                           >
-                            <Building2 size={12} />
+                            <Plus size={12} strokeWidth={2.5} />
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={() => setEditTargetBuilder(b)}
+                            className="w-7 h-7 rounded-lg flex items-center justify-center bg-amber-500/10 hover:bg-amber-600 text-amber-700 dark:text-amber-400 hover:text-white border border-amber-500/20 transition-all cursor-pointer shadow-2xs hover:shadow-xs active:scale-95"
+                            title="Edit Builder or Projects / Properties"
+                          >
+                            <Pencil size={12} />
                           </button>
 
                           {b.status !== 'Approved' && (
@@ -2258,6 +3236,22 @@ export default function BuilderManagement() {
                   >
                     <Eye size={12} /> Inspect
                   </button>
+                  <button
+                    type="button"
+                    onClick={() => openAddListingModal(b)}
+                    className="py-1.5 px-2.5 bg-emerald-500/10 hover:bg-emerald-600 text-emerald-700 dark:text-emerald-400 hover:text-white border border-emerald-500/20 rounded-xl text-[11px] font-semibold transition-all flex items-center justify-center gap-1 cursor-pointer"
+                    title="Add Property / Project for this Builder"
+                  >
+                    <Plus size={11} strokeWidth={2.5} /> Add Listing
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setEditTargetBuilder(b)}
+                    className="py-1.5 px-2.5 bg-amber-500/10 hover:bg-amber-600 text-amber-700 dark:text-amber-400 hover:text-white border border-amber-500/20 rounded-xl text-[11px] font-semibold transition-all flex items-center justify-center gap-1 cursor-pointer"
+                    title="Edit Builder or Projects / Properties"
+                  >
+                    <Pencil size={11} /> Edit
+                  </button>
                   {b.status === 'Pending' && (
                     <button
                       type="button"
@@ -2411,6 +3405,16 @@ export default function BuilderManagement() {
                         <span>Inspect Details</span>
                       </button>
 
+                      <button
+                        type="button"
+                        onClick={() => openEditInventoryModal(p)}
+                        className="h-8 px-2 rounded-lg text-xs font-semibold bg-amber-500/10 hover:bg-amber-600 text-amber-700 dark:text-amber-400 hover:text-white border border-amber-500/20 transition-all cursor-pointer flex items-center justify-center gap-1.5 shadow-2xs active:scale-95"
+                        title="Edit Property / Project"
+                      >
+                        <Pencil size={12} />
+                        <span>Edit</span>
+                      </button>
+
                       {/* Sold Out / Relist Actions */}
                       {p.status === 'Published' && !p.isSold && (
                         <button
@@ -2473,14 +3477,14 @@ export default function BuilderManagement() {
 
             {/* ── DESKTOP DATA TABLE: (Hidden on Mobile < md, Visible on Desktop >= md) ── */}
             <div className="hidden md:block w-full overflow-x-auto custom-scrollbar">
-              <table className="w-full text-left border-collapse table-fixed min-w-[850px]">
+              <table className="w-full text-left border-collapse table-fixed min-w-[1000px]">
                 <colgroup>
-                  <col className="w-[28%]" />
+                  <col className="w-[25%]" />
+                  <col className="w-[16%]" />
+                  <col className="w-[13%]" />
+                  <col className="w-[17%]" />
+                  <col className="w-[11%]" />
                   <col className="w-[18%]" />
-                  <col className="w-[14%]" />
-                  <col className="w-[18%]" />
-                  <col className="w-[12%]" />
-                  <col className="w-[10%]" />
                 </colgroup>
                 <thead className="bg-[var(--bg-muted)]/40 text-[var(--text-muted)] uppercase text-[9.5px] font-bold tracking-wider border-b border-[var(--border)] select-none whitespace-nowrap">
                   <tr>
@@ -2529,6 +3533,11 @@ export default function BuilderManagement() {
                                 <span className="text-brand font-semibold">{p.id}</span>
                                 <span className="text-[var(--border)] font-sans">•</span>
                                 <span className="font-sans truncate text-[var(--text-muted)]">{p.builder}</span>
+                                {p.itemType === 'property' && p.keyHandover && (
+                                  <span className="inline-flex items-center gap-0.5 font-sans font-bold text-[9px] px-1.5 py-0.2 rounded bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/25 shrink-0">
+                                    <Key size={8} /> Key Ready
+                                  </span>
+                                )}
                               </div>
                             </div>
                           </div>
@@ -2585,6 +3594,15 @@ export default function BuilderManagement() {
                               title="Inspect Project"
                             >
                               <Eye size={12} />
+                            </button>
+
+                            <button
+                              type="button"
+                              onClick={() => openEditInventoryModal(p)}
+                              className="w-7 h-7 rounded-lg flex items-center justify-center bg-amber-500/10 hover:bg-amber-600 text-amber-700 dark:text-amber-400 hover:text-white border border-amber-500/20 transition-all cursor-pointer shadow-2xs hover:shadow-xs active:scale-95"
+                              title="Edit Listing / Project Details"
+                            >
+                              <Pencil size={12} />
                             </button>
 
                             <button
@@ -2720,13 +3738,23 @@ export default function BuilderManagement() {
                     >
                       <Sparkles size={11} /> Score ({p.score})
                     </button>
-                    <button
-                      type="button"
-                      onClick={() => { setSelectedProject(p); setProjectDrawerTab('overview'); }}
-                      className="px-2.5 py-1 bg-[var(--bg-surface)] hover:bg-[var(--bg-muted)] border border-[var(--border)] text-[var(--text-primary)] rounded-lg text-[10.5px] font-semibold transition-all cursor-pointer"
-                    >
-                      Moderate
-                    </button>
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => openEditInventoryModal(p)}
+                        className="px-2.5 py-1 bg-amber-500/10 hover:bg-amber-600 text-amber-700 dark:text-amber-400 hover:text-white border border-amber-500/20 rounded-lg text-[10.5px] font-semibold transition-all cursor-pointer inline-flex items-center gap-1"
+                        title="Edit Property / Project"
+                      >
+                        <Pencil size={10} /> Edit
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => { setSelectedProject(p); setProjectDrawerTab('overview'); }}
+                        className="px-2.5 py-1 bg-[var(--bg-surface)] hover:bg-[var(--bg-muted)] border border-[var(--border)] text-[var(--text-primary)] rounded-lg text-[10.5px] font-semibold transition-all cursor-pointer"
+                      >
+                        Moderate
+                      </button>
+                    </div>
                   </div>
                 </div>
               );
@@ -2781,14 +3809,34 @@ export default function BuilderManagement() {
                 </div>
               </div>
 
-              <button
-                type="button"
-                onClick={() => setSelectedBuilder(null)}
-                className="p-1.5 rounded-xl bg-[var(--bg-muted)] hover:bg-[var(--border)] text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-all cursor-pointer shrink-0"
-                title="Close Drawer"
-              >
-                <X size={16} />
-              </button>
+              <div className="flex items-center gap-1.5 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => openAddListingModal(selectedBuilder)}
+                  className="px-2.5 py-1.5 rounded-xl bg-emerald-500/10 hover:bg-emerald-600 text-emerald-700 dark:text-emerald-400 hover:text-white border border-emerald-500/25 text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer"
+                  title="Add Property / Project under this Builder"
+                >
+                  <Plus size={13} strokeWidth={2.5} />
+                  <span>Add Listing</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => openEditBuilderModal(selectedBuilder)}
+                  className="px-2.5 py-1.5 rounded-xl bg-amber-500/10 hover:bg-amber-600 text-amber-700 dark:text-amber-400 hover:text-white border border-amber-500/25 text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer"
+                  title="Edit Builder Profile"
+                >
+                  <Pencil size={13} />
+                  <span>Edit Builder</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setSelectedBuilder(null)}
+                  className="p-1.5 rounded-xl bg-[var(--bg-muted)] hover:bg-[var(--border)] text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-all cursor-pointer"
+                  title="Close Drawer"
+                >
+                  <X size={16} />
+                </button>
+              </div>
             </div>
 
             {/* Drawer Tabs */}
@@ -3103,9 +4151,19 @@ export default function BuilderManagement() {
                       ))}
                     </div>
 
-                    <span className="text-[11px] text-[var(--text-muted)] font-medium">
-                      Showing {displayedDrawerListings.length} items
-                    </span>
+                    <div className="flex items-center gap-2">
+                      <span className="text-[11px] text-[var(--text-muted)] font-medium">
+                        Showing {displayedDrawerListings.length} items
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => openAddListingModal(selectedBuilder, drawerInventoryType === 'PROPERTIES' ? 'property' : 'project')}
+                        className="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold flex items-center gap-1 cursor-pointer shadow-2xs transition-all active:scale-95"
+                      >
+                        <Plus size={12} strokeWidth={2.5} />
+                        <span>Add Listing</span>
+                      </button>
+                    </div>
                   </div>
 
                   {/* Listings List or Empty State */}
@@ -3118,6 +4176,14 @@ export default function BuilderManagement() {
                       <p className="text-xs text-[var(--text-muted)] mt-1 max-w-xs mx-auto">
                         This builder has not submitted any properties or developer projects matching this filter.
                       </p>
+                      <button
+                        type="button"
+                        onClick={() => openAddListingModal(selectedBuilder, drawerInventoryType === 'PROPERTIES' ? 'property' : 'project')}
+                        className="mt-4 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer shadow-xs transition-all active:scale-95"
+                      >
+                        <Plus size={14} strokeWidth={2.5} />
+                        <span>Add Property / Project</span>
+                      </button>
                     </div>
                   ) : (
                     <div className="space-y-3">
@@ -3174,15 +4240,20 @@ export default function BuilderManagement() {
                                 <MapPin size={11} className="text-brand shrink-0" />
                                 <span className="truncate">{item.location}</span>
                               </div>
-                              <div className="flex items-center gap-2 mt-1.5">
-                                <span className="text-xs font-bold text-emerald-600 dark:text-emerald-400">
-                                  {item.priceDisplay || (item.price ? formatCurrency(item.price) : 'Price on Request')}
-                                </span>
-                                <span className="text-[10px] text-[var(--text-muted)]">• {item.units}</span>
-                                {item.stage && (
-                                  <span className="text-[10px] text-[var(--text-muted)] truncate">• {item.stage}</span>
-                                )}
-                              </div>
+                                <div className="flex items-center gap-2 mt-1.5 flex-wrap">
+                                  <span className="text-xs font-bold text-emerald-600 dark:text-emerald-400">
+                                    {item.priceDisplay || (item.price ? formatCurrency(item.price) : 'Price on Request')}
+                                  </span>
+                                  <span className="text-[10px] text-[var(--text-muted)]">• {item.units}</span>
+                                  {item.stage && (
+                                    <span className="text-[10px] text-[var(--text-muted)] truncate">• {item.stage}</span>
+                                  )}
+                                  {item.itemType === 'property' && item.keyHandover && (
+                                    <span className="inline-flex items-center gap-0.5 text-[9.5px] font-bold px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/25">
+                                      <Key size={9} /> Key Handover Ready
+                                    </span>
+                                  )}
+                                </div>
                             </div>
                           </div>
 
@@ -3191,7 +4262,16 @@ export default function BuilderManagement() {
                             <span className="text-[10px] text-[var(--text-muted)]">
                               {item.category} • {item.propertyType || 'Residential'}
                             </span>
-                            <div className="flex items-center gap-2" onClick={(e) => e.stopPropagation()}>
+                            <div className="flex flex-wrap items-center gap-1.5" onClick={(e) => e.stopPropagation()}>
+                              <button
+                                type="button"
+                                onClick={() => openEditInventoryModal(item)}
+                                className="px-2.5 py-1 rounded-lg bg-amber-500/10 hover:bg-amber-600 text-amber-700 dark:text-amber-400 hover:text-white border border-amber-500/20 text-[11px] font-bold transition-colors flex items-center gap-1 cursor-pointer"
+                                title={`Edit ${item.itemType === 'project' ? 'Project' : 'Property'}`}
+                              >
+                                <Pencil size={11} />
+                                <span>Edit</span>
+                              </button>
                               <button
                                 type="button"
                                 onClick={() => handleOpenListing(item)}
@@ -3487,14 +4567,25 @@ export default function BuilderManagement() {
                 </p>
               </div>
 
-              <button
-                type="button"
-                onClick={() => setSelectedProject(null)}
-                className="p-1.5 rounded-xl bg-[var(--bg-muted)] hover:bg-[var(--border)] text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-all cursor-pointer shrink-0"
-                title="Close Drawer"
-              >
-                <X size={16} />
-              </button>
+              <div className="flex items-center gap-1.5 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => openEditInventoryModal(selectedProject)}
+                  className="px-2.5 py-1.5 rounded-xl bg-amber-500/10 hover:bg-amber-600 text-amber-700 dark:text-amber-400 hover:text-white border border-amber-500/25 text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer"
+                  title="Edit Project Details"
+                >
+                  <Pencil size={13} />
+                  <span>Edit</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setSelectedProject(null)}
+                  className="p-1.5 rounded-xl bg-[var(--bg-muted)] hover:bg-[var(--border)] text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-all cursor-pointer"
+                  title="Close Drawer"
+                >
+                  <X size={16} />
+                </button>
+              </div>
             </div>
 
             {/* Drawer Tabs */}
@@ -4171,6 +5262,1968 @@ export default function BuilderManagement() {
           </div>
         </div>
       )}
+
+      {/* ── 14. ADD BUILDER 3-STEP WIZARD MODAL (MOBILE APP PARITY) ── */}
+      {isAddBuilderOpen && (
+        <div
+          onClick={(e) => { if (e.target === e.currentTarget) closeAddBuilderModal(); }}
+          className="fixed inset-0 z-50 bg-black/55 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 animate-in fade-in duration-150"
+        >
+          <div className="w-full max-w-xl bg-[var(--bg-surface)] border border-[var(--border)] rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[92vh]">
+            {/* Modal Header + 3-Step Indicator */}
+            <div className="p-4 sm:p-5 border-b border-[var(--border)] bg-[var(--bg-muted)]/30 space-y-3 shrink-0">
+              <div className="flex items-start justify-between gap-3">
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <div className="w-9 h-9 rounded-xl bg-brand/15 text-brand flex items-center justify-center shrink-0">
+                    <Building2 size={18} />
+                  </div>
+                  <div className="min-w-0">
+                    <h3 className="text-sm font-bold text-[var(--text-primary)] truncate">
+                      {editingBuilderId ? 'Edit Builder / Developer Partner' : 'Add Builder / Developer Partner'}
+                    </h3>
+                    <p className="text-[11px] text-[var(--text-muted)] truncate">
+                      Step {addBuilderStep} of 3 •{' '}
+                      {addBuilderStep === 1
+                        ? 'Company & Basic Details'
+                        : addBuilderStep === 2
+                          ? 'Mandatory Verification Documents'
+                          : 'Business Profile & Live Status'}
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={closeAddBuilderModal}
+                  disabled={isCreatingBuilder}
+                  className="p-1.5 rounded-lg text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-muted)] transition-colors cursor-pointer shrink-0 disabled:opacity-50"
+                  aria-label="Close modal"
+                >
+                  <X size={16} />
+                </button>
+              </div>
+
+              {/* 3-Step Progress Stepper */}
+              <div className="grid grid-cols-3 gap-2">
+                {[
+                  { step: 1, label: '1. Company Info' },
+                  { step: 2, label: '2. Documents' },
+                  { step: 3, label: '3. Profile & Live' },
+                ].map((s) => {
+                  const isCurrent = addBuilderStep === s.step;
+                  const isDone = addBuilderStep > s.step;
+                  return (
+                    <button
+                      key={s.step}
+                      type="button"
+                      onClick={() => {
+                        if (s.step < addBuilderStep) setAddBuilderStep(s.step);
+                      }}
+                      className={`py-1.5 px-2 rounded-lg text-[10.5px] font-bold border transition-all text-center truncate ${
+                        isCurrent
+                          ? 'bg-brand text-white border-brand shadow-2xs'
+                          : isDone
+                            ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 border-emerald-500/30 cursor-pointer'
+                            : 'bg-[var(--bg-surface)] text-[var(--text-muted)] border-[var(--border)] cursor-default'
+                      }`}
+                    >
+                      {isDone ? `✓ ${s.label}` : s.label}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Modal Form Body */}
+            <form onSubmit={handleCreateBuilderSubmit} className="flex flex-col flex-1 min-h-0">
+              <div className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-4 custom-scrollbar text-xs">
+                {/* STEP 1: COMPANY & BASIC DETAILS */}
+                {addBuilderStep === 1 && (
+                  <div className="space-y-3.5">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <div className="space-y-1">
+                        <label className="text-[11px] font-semibold text-[var(--text-primary)] block">
+                          Contact / Applicant Name <span className="text-rose-500">*</span>
+                        </label>
+                        <input
+                          type="text"
+                          value={addBuilderForm.name}
+                          onChange={(e) => setAddBuilderForm({ ...addBuilderForm, name: e.target.value })}
+                          placeholder="e.g. Rajesh Singhania"
+                          className="w-full px-3 py-2 rounded-xl bg-[var(--bg-muted)]/60 border border-[var(--border)] focus:border-brand focus:bg-[var(--bg-surface)] text-xs text-[var(--text-primary)] outline-none transition-all"
+                        />
+                      </div>
+
+                      <div className="space-y-1">
+                        <label className="text-[11px] font-semibold text-[var(--text-primary)] block">
+                          Mobile Number <span className="text-rose-500">*</span>
+                        </label>
+                        <input
+                          type="tel"
+                          value={addBuilderForm.phone}
+                          onChange={(e) => setAddBuilderForm({ ...addBuilderForm, phone: e.target.value })}
+                          placeholder="+91 98XXXXXXXX"
+                          className="w-full px-3 py-2 rounded-xl bg-[var(--bg-muted)]/60 border border-[var(--border)] focus:border-brand focus:bg-[var(--bg-surface)] text-xs text-[var(--text-primary)] outline-none transition-all font-mono"
+                        />
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <div className="space-y-1">
+                        <label className="text-[11px] font-semibold text-[var(--text-primary)] block">
+                          Company / Developer Name <span className="text-rose-500">*</span>
+                        </label>
+                        <input
+                          type="text"
+                          value={addBuilderForm.companyName}
+                          onChange={(e) => setAddBuilderForm({ ...addBuilderForm, companyName: e.target.value })}
+                          placeholder="e.g. Singhania Lifespaces & Infra"
+                          className="w-full px-3 py-2 rounded-xl bg-[var(--bg-muted)]/60 border border-[var(--border)] focus:border-brand focus:bg-[var(--bg-surface)] text-xs text-[var(--text-primary)] outline-none transition-all"
+                        />
+                      </div>
+
+                      <div className="space-y-1">
+                        <label className="text-[11px] font-semibold text-[var(--text-primary)] block">
+                          Email Address <span className="text-[var(--text-muted)] font-normal">(Optional)</span>
+                        </label>
+                        <input
+                          type="email"
+                          value={addBuilderForm.email}
+                          onChange={(e) => setAddBuilderForm({ ...addBuilderForm, email: e.target.value })}
+                          placeholder="builder@company.com"
+                          className="w-full px-3 py-2 rounded-xl bg-[var(--bg-muted)]/60 border border-[var(--border)] focus:border-brand focus:bg-[var(--bg-surface)] text-xs text-[var(--text-primary)] outline-none transition-all"
+                        />
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <div className="space-y-1">
+                        <label className="text-[11px] font-semibold text-[var(--text-primary)] block">
+                          RERA Registration No. <span className="text-rose-500">*</span>
+                        </label>
+                        <input
+                          type="text"
+                          value={addBuilderForm.reraNumber}
+                          onChange={(e) => setAddBuilderForm({ ...addBuilderForm, reraNumber: e.target.value })}
+                          placeholder="e.g. MAHRERA/P51800049281"
+                          className="w-full px-3 py-2 rounded-xl bg-[var(--bg-muted)]/60 border border-[var(--border)] focus:border-brand focus:bg-[var(--bg-surface)] text-xs text-[var(--text-primary)] outline-none transition-all font-mono"
+                        />
+                      </div>
+
+                      <div className="space-y-1">
+                        <label className="text-[11px] font-semibold text-[var(--text-primary)] block">
+                          GST Number <span className="text-[var(--text-muted)] font-normal">(Optional)</span>
+                        </label>
+                        <input
+                          type="text"
+                          value={addBuilderForm.gstNumber}
+                          onChange={(e) => setAddBuilderForm({ ...addBuilderForm, gstNumber: e.target.value.toUpperCase() })}
+                          placeholder="e.g. 27AAACS1234F1Z5"
+                          className="w-full px-3 py-2 rounded-xl bg-[var(--bg-muted)]/60 border border-[var(--border)] focus:border-brand focus:bg-[var(--bg-surface)] text-xs text-[var(--text-primary)] outline-none transition-all font-mono uppercase"
+                        />
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <div className="space-y-1">
+                        <label className="text-[11px] font-semibold text-[var(--text-primary)] block">
+                          City of Operation <span className="text-rose-500">*</span>
+                        </label>
+                        <input
+                          type="text"
+                          value={addBuilderForm.cityOfOperation}
+                          onChange={(e) => setAddBuilderForm({ ...addBuilderForm, cityOfOperation: e.target.value })}
+                          placeholder="e.g. Mumbai, Gurugram, Noida"
+                          className="w-full px-3 py-2 rounded-xl bg-[var(--bg-muted)]/60 border border-[var(--border)] focus:border-brand focus:bg-[var(--bg-surface)] text-xs text-[var(--text-primary)] outline-none transition-all"
+                        />
+                      </div>
+
+                      <div className="space-y-1">
+                        <label className="text-[11px] font-semibold text-[var(--text-primary)] block">
+                          Years in Business
+                        </label>
+                        <select
+                          value={addBuilderForm.yearsInBusiness}
+                          onChange={(e) => setAddBuilderForm({ ...addBuilderForm, yearsInBusiness: e.target.value })}
+                          className="w-full px-3 py-2 rounded-xl bg-[var(--bg-muted)]/60 border border-[var(--border)] focus:border-brand focus:bg-[var(--bg-surface)] text-xs text-[var(--text-primary)] outline-none cursor-pointer"
+                        >
+                          {YEARS_IN_BUSINESS_OPTIONS.map((yr) => (
+                            <option key={yr} value={yr}>{yr}</option>
+                          ))}
+                        </select>
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {/* STEP 2: MANDATORY VERIFICATION DOCUMENTS */}
+                {addBuilderStep === 2 && (
+                  <div className="space-y-3">
+                    <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/25 text-[11px] text-amber-800 dark:text-amber-300 flex items-start gap-2">
+                      <ShieldAlert size={14} className="shrink-0 mt-0.5 text-amber-600" />
+                      <span>
+                        Same as the mobile app flow, <strong>RERA Certificate</strong> and <strong>Company PAN Card</strong> are mandatory. Accepted formats: JPG, PNG, WEBP, or PDF.
+                      </span>
+                    </div>
+
+                    {[
+                      {
+                        key: 'reraCertificate',
+                        title: 'RERA Registration Certificate',
+                        subtitle: 'Valid state RERA license / builder registration certificate',
+                        required: true,
+                        accept: 'image/*,.pdf',
+                      },
+                      {
+                        key: 'panCard',
+                        title: 'Company / Developer PAN Card',
+                        subtitle: 'Clear scan of corporate or proprietor PAN document',
+                        required: true,
+                        accept: 'image/*,.pdf',
+                      },
+                      {
+                        key: 'companyLogo',
+                        title: 'Company Logo / Brand Mark',
+                        subtitle: 'Optional square logo shown on developer profile & projects',
+                        required: false,
+                        accept: 'image/*',
+                      },
+                    ].map((docCfg) => {
+                      const fileObj = addBuilderForm[`${docCfg.key}File`];
+                      const previewVal = addBuilderForm[`${docCfg.key}Preview`];
+                      const hasExistingUrl = !fileObj && Boolean(previewVal);
+                      const isPdfUrl = hasExistingUrl && /\.pdf(\?|$)/i.test(previewVal);
+                      const isImageFile = fileObj ? fileObj.type?.startsWith('image/') : (hasExistingUrl && !isPdfUrl);
+
+                      return (
+                        <div
+                          key={docCfg.key}
+                          className="p-3.5 rounded-xl border border-[var(--border)] bg-[var(--bg-muted)]/30 space-y-2.5"
+                        >
+                          <div className="flex items-start justify-between gap-2">
+                            <div>
+                              <span className="text-xs font-bold text-[var(--text-primary)] flex items-center gap-1.5">
+                                {docCfg.title}
+                                {docCfg.required ? (
+                                  <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-rose-500/10 text-rose-600 dark:text-rose-400">
+                                    Required
+                                  </span>
+                                ) : (
+                                  <span className="text-[10px] font-medium px-1.5 py-0.5 rounded bg-[var(--bg-muted)] text-[var(--text-muted)]">
+                                    Optional
+                                  </span>
+                                )}
+                              </span>
+                              <p className="text-[11px] text-[var(--text-muted)] mt-0.5">{docCfg.subtitle}</p>
+                            </div>
+                          </div>
+
+                          {(fileObj || hasExistingUrl) ? (
+                            <div className="flex items-center justify-between gap-3 p-2.5 rounded-xl bg-[var(--bg-surface)] border border-emerald-500/35">
+                              <div className="flex items-center gap-2.5 min-w-0">
+                                {isImageFile && previewVal ? (
+                                  <img
+                                    src={previewVal}
+                                    alt={docCfg.title}
+                                    className="w-11 h-11 rounded-lg object-cover border border-[var(--border)] shrink-0"
+                                  />
+                                ) : (
+                                  <div className="w-11 h-11 rounded-lg bg-brand/10 text-brand flex items-center justify-center shrink-0">
+                                    <FileText size={18} />
+                                  </div>
+                                )}
+                                <div className="min-w-0">
+                                  <p className="text-xs font-semibold text-[var(--text-primary)] truncate">
+                                    {fileObj ? fileObj.name : `${docCfg.title} (On File)`}
+                                  </p>
+                                  <p className="text-[10.5px] text-emerald-600 dark:text-emerald-400 font-medium">
+                                    {fileObj
+                                      ? `${(fileObj.size / 1024).toFixed(1)} KB • Ready to upload`
+                                      : 'Uploaded document • Keep or Replace'}
+                                  </p>
+                                </div>
+                              </div>
+
+                              <div className="flex items-center gap-1.5 shrink-0">
+                                <label className="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-[var(--bg-muted)] hover:bg-brand hover:text-white text-[var(--text-primary)] transition-colors cursor-pointer">
+                                  Replace
+                                  <input
+                                    type="file"
+                                    accept={docCfg.accept}
+                                    className="hidden"
+                                    onChange={(e) => {
+                                      const selected = e.target.files?.[0];
+                                      if (selected) handleBuilderDocSelect(docCfg.key, selected);
+                                      e.target.value = '';
+                                    }}
+                                  />
+                                </label>
+                                <button
+                                  type="button"
+                                  onClick={() => clearBuilderDoc(docCfg.key)}
+                                  className="px-2.5 py-1 rounded-lg text-[11px] font-semibold text-rose-600 hover:bg-rose-500/10 transition-colors cursor-pointer"
+                                >
+                                  Remove
+                                </button>
+                              </div>
+                            </div>
+                          ) : (
+                            <label className="flex items-center justify-center gap-2 py-3 px-4 rounded-xl border border-dashed border-[var(--border)] hover:border-brand bg-[var(--bg-surface)] hover:bg-brand/[0.03] text-xs font-semibold text-[var(--text-muted)] hover:text-brand transition-all cursor-pointer">
+                              <Upload size={14} />
+                              <span>Choose {docCfg.title}</span>
+                              <input
+                                type="file"
+                                accept={docCfg.accept}
+                                className="hidden"
+                                onChange={(e) => {
+                                  const selected = e.target.files?.[0];
+                                  if (selected) handleBuilderDocSelect(docCfg.key, selected);
+                                  e.target.value = '';
+                                }}
+                              />
+                            </label>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+
+                {/* STEP 3: BUSINESS PROFILE & LIVE STATUS */}
+                {addBuilderStep === 3 && (
+                  <div className="space-y-3.5">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <div className="space-y-1">
+                        <label className="text-[11px] font-semibold text-[var(--text-primary)] block">
+                          Units Delivered
+                        </label>
+                        <input
+                          type="number"
+                          min="0"
+                          value={addBuilderForm.unitsDelivered}
+                          onChange={(e) => setAddBuilderForm({ ...addBuilderForm, unitsDelivered: e.target.value })}
+                          placeholder="e.g. 480"
+                          className="w-full px-3 py-2 rounded-xl bg-[var(--bg-muted)]/60 border border-[var(--border)] focus:border-brand focus:bg-[var(--bg-surface)] text-xs text-[var(--text-primary)] outline-none transition-all"
+                        />
+                      </div>
+
+                      <div className="space-y-1">
+                        <label className="text-[11px] font-semibold text-[var(--text-primary)] block">
+                          ISO 9001 Certification
+                        </label>
+                        <button
+                          type="button"
+                          onClick={() => setAddBuilderForm({ ...addBuilderForm, isIsoCertified: !addBuilderForm.isIsoCertified })}
+                          className={`w-full px-3 py-2 rounded-xl border text-xs font-semibold flex items-center justify-between transition-all cursor-pointer ${
+                            addBuilderForm.isIsoCertified
+                              ? 'bg-emerald-500/10 border-emerald-500/40 text-emerald-700 dark:text-emerald-400'
+                              : 'bg-[var(--bg-muted)]/60 border-[var(--border)] text-[var(--text-muted)]'
+                          }`}
+                        >
+                          <span>{addBuilderForm.isIsoCertified ? 'ISO Certified Entity' : 'Not ISO Certified'}</span>
+                          <span className={`w-4 h-4 rounded-full flex items-center justify-center ${
+                            addBuilderForm.isIsoCertified ? 'bg-emerald-500 text-white' : 'bg-[var(--border)]'
+                          }`}>
+                            {addBuilderForm.isIsoCertified && <Check size={11} strokeWidth={3} />}
+                          </span>
+                        </button>
+                      </div>
+                    </div>
+
+                    <div className="space-y-1">
+                      <div className="flex items-center justify-between">
+                        <label className="text-[11px] font-semibold text-[var(--text-primary)]">
+                          Company Bio & Track Record
+                        </label>
+                        <span className="text-[10px] text-[var(--text-muted)]">
+                          {addBuilderForm.bio.length}/1000
+                        </span>
+                      </div>
+                      <textarea
+                        rows={3}
+                        maxLength={1000}
+                        value={addBuilderForm.bio}
+                        onChange={(e) => setAddBuilderForm({ ...addBuilderForm, bio: e.target.value })}
+                        placeholder="Brief company overview, flagship developments, and key locations..."
+                        className="w-full p-3 rounded-xl bg-[var(--bg-muted)]/60 border border-[var(--border)] focus:border-brand focus:bg-[var(--bg-surface)] text-xs text-[var(--text-primary)] outline-none transition-all resize-none"
+                      />
+                    </div>
+
+                    {/* Default Approved & Live Selector */}
+                    <div className="p-3.5 rounded-xl border border-emerald-500/25 bg-emerald-500/[0.05] space-y-2">
+                      <label className="text-[11px] font-bold text-[var(--text-primary)] block">
+                        Verification & Live Publishing Status
+                      </label>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        {[
+                          {
+                            val: 'approved',
+                            title: 'Approved & Live (Default)',
+                            desc: 'Immediately verified and visible on live platform',
+                          },
+                          {
+                            val: 'pending',
+                            title: 'Save as Pending Audit',
+                            desc: 'Keep in review queue before going live',
+                          },
+                        ].map((opt) => {
+                          const selected = addBuilderForm.builderVerificationStatus === opt.val;
+                          return (
+                            <button
+                              key={opt.val}
+                              type="button"
+                              onClick={() => setAddBuilderForm({ ...addBuilderForm, builderVerificationStatus: opt.val })}
+                              className={`p-2.5 rounded-xl border text-left transition-all cursor-pointer ${
+                                selected
+                                  ? opt.val === 'approved'
+                                    ? 'bg-emerald-500/15 border-emerald-500 text-emerald-800 dark:text-emerald-300 shadow-2xs'
+                                    : 'bg-amber-500/15 border-amber-500 text-amber-800 dark:text-amber-300 shadow-2xs'
+                                  : 'bg-[var(--bg-surface)] border-[var(--border)] text-[var(--text-muted)]'
+                              }`}
+                            >
+                              <div className="text-xs font-bold flex items-center justify-between">
+                                <span>{opt.title}</span>
+                                {selected && <CheckCircle2 size={13} />}
+                              </div>
+                              <p className="text-[10px] opacity-85 mt-0.5">{opt.desc}</p>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+
+                    <div className="space-y-1">
+                      <label className="text-[11px] font-semibold text-[var(--text-primary)] block">
+                        Internal Admin Note <span className="text-[var(--text-muted)] font-normal">(Optional)</span>
+                      </label>
+                      <input
+                        type="text"
+                        value={addBuilderForm.adminNote}
+                        onChange={(e) => setAddBuilderForm({ ...addBuilderForm, adminNote: e.target.value })}
+                        placeholder="Optional internal audit note..."
+                        className="w-full px-3 py-2 rounded-xl bg-[var(--bg-muted)]/60 border border-[var(--border)] focus:border-brand focus:bg-[var(--bg-surface)] text-xs text-[var(--text-primary)] outline-none transition-all"
+                      />
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              {/* Sticky Modal Footer */}
+              <div className="p-3.5 sm:p-4 border-t border-[var(--border)] bg-[var(--bg-muted)]/30 flex items-center justify-between gap-2 shrink-0">
+                {addBuilderStep > 1 ? (
+                  <button
+                    type="button"
+                    disabled={isCreatingBuilder}
+                    onClick={() => setAddBuilderStep((prev) => Math.max(1, prev - 1))}
+                    className="h-9 px-3.5 rounded-xl border border-[var(--border)] bg-[var(--bg-surface)] hover:bg-[var(--bg-muted)] text-xs font-semibold text-[var(--text-primary)] flex items-center gap-1.5 cursor-pointer transition-colors disabled:opacity-50"
+                  >
+                    <ChevronLeft size={14} />
+                    <span>Back</span>
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    disabled={isCreatingBuilder}
+                    onClick={closeAddBuilderModal}
+                    className="h-9 px-3.5 rounded-xl border border-[var(--border)] bg-[var(--bg-surface)] hover:bg-[var(--bg-muted)] text-xs font-semibold text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer transition-colors disabled:opacity-50"
+                  >
+                    Cancel
+                  </button>
+                )}
+
+                {addBuilderStep < 3 ? (
+                  <button
+                    key="builder-next-step"
+                    type="button"
+                    onClick={(e) => {
+                      e.preventDefault();
+                      handleNextBuilderStep();
+                    }}
+                    className="h-9 px-4 rounded-xl bg-brand hover:bg-brand-dark text-white text-xs font-bold shadow-xs flex items-center gap-1.5 cursor-pointer transition-all active:scale-95"
+                  >
+                    <span>Next Step</span>
+                    <ChevronRight size={14} />
+                  </button>
+                ) : (
+                  <button
+                    key="builder-submit-btn"
+                    type="submit"
+                    disabled={isCreatingBuilder}
+                    className="h-9 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs flex items-center gap-1.5 cursor-pointer transition-all active:scale-95 disabled:opacity-60"
+                  >
+                    <ShieldCheck size={14} />
+                    <span>
+                      {isCreatingBuilder
+                        ? (editingBuilderId ? 'Saving Changes...' : 'Creating Builder...')
+                        : editingBuilderId
+                          ? 'Save Builder Changes'
+                          : addBuilderForm.builderVerificationStatus === 'approved'
+                            ? 'Create & Publish Live'
+                            : 'Save to Pending Audit'}
+                    </span>
+                  </button>
+                )}
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* ── 15. ADD / EDIT PROPERTY & PROJECT 5-STEP MOBILE-PARITY WIZARD MODAL ── */}
+      {isAddListingOpen && (
+        <div
+          onClick={(e) => { if (e.target === e.currentTarget && !isCreatingListing) closeAddListingModal(); }}
+          className="fixed inset-0 z-50 bg-black/55 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 animate-in fade-in duration-150"
+        >
+          <div className="w-full max-w-3xl bg-[var(--bg-surface)] border border-[var(--border)] rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[92vh]">
+            {/* Modal Header */}
+            <div className="p-4 sm:p-5 border-b border-[var(--border)] bg-[var(--bg-muted)]/30 flex items-start justify-between gap-3 shrink-0">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <div className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${
+                  editingListingId
+                    ? 'bg-amber-500/15 text-amber-600 dark:text-amber-400'
+                    : 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400'
+                }`}>
+                  {editingListingId ? <Pencil size={17} /> : <Plus size={18} strokeWidth={2.5} />}
+                </div>
+                <div className="min-w-0">
+                  <h3 className="text-sm font-bold text-[var(--text-primary)] truncate">
+                    {editingListingId ? 'Edit' : 'Add'} {addListingForm.itemType === 'project' ? 'Developer Project' : 'Builder Property'} (Step {addListingStep} of 5)
+                  </h3>
+                  <p className="text-[11px] text-[var(--text-muted)] truncate">
+                    {editingListingId
+                      ? 'Full 5-step mobile-parity editor • Update specs, BHK pricing, landmarks & media'
+                      : 'Mobile-app 5-step developer submission flow • Publishes directly under selected builder'}
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                disabled={isCreatingListing}
+                onClick={closeAddListingModal}
+                className="p-1.5 rounded-lg text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-muted)] transition-colors cursor-pointer shrink-0 disabled:opacity-50"
+              >
+                <X size={16} />
+              </button>
+            </div>
+
+            {/* 5-Step Progress Indicator Bar */}
+            <div className="px-4 sm:px-5 py-2.5 border-b border-[var(--border)] bg-[var(--bg-muted)]/15 flex items-center gap-1.5 overflow-x-auto custom-scrollbar shrink-0">
+              {[
+                { num: 1, label: 'Basic & RERA' },
+                { num: 2, label: 'BHK & Specs' },
+                { num: 3, label: 'Amenities & Nearby' },
+                { num: 4, label: 'Media & Plans' },
+                { num: 5, label: 'Publish Review' },
+              ].map((s, idx) => {
+                const isDone = addListingStep > s.num;
+                const isActive = addListingStep === s.num;
+                return (
+                  <React.Fragment key={s.num}>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (s.num < addListingStep) setAddListingStep(s.num);
+                        else if (s.num > addListingStep && validateAddListingStep(addListingStep)) setAddListingStep(s.num);
+                      }}
+                      className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-bold whitespace-nowrap transition-all cursor-pointer ${
+                        isActive
+                          ? 'bg-brand text-white shadow-2xs'
+                          : isDone
+                            ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/25'
+                            : 'bg-[var(--bg-muted)] text-[var(--text-muted)]'
+                      }`}
+                    >
+                      <span className={`w-4 h-4 rounded-full text-[10px] flex items-center justify-center font-extrabold ${
+                        isActive ? 'bg-white text-brand' : isDone ? 'bg-emerald-600 text-white' : 'bg-[var(--bg-surface)]'
+                      }`}>
+                        {isDone ? '✓' : s.num}
+                      </span>
+                      <span>{s.label}</span>
+                    </button>
+                    {idx < 4 && <ChevronRight size={12} className="text-[var(--text-muted)] shrink-0" />}
+                  </React.Fragment>
+                );
+              })}
+            </div>
+
+            <form onSubmit={handleCreateListingSubmit} className="flex flex-col flex-1 min-h-0">
+              <div className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-4 custom-scrollbar text-xs">
+                {/* ──────── STEP 1: BASIC INFO, MULTIPLE RERA & LOCATION ──────── */}
+                {addListingStep === 1 && (
+                  <>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-3 rounded-xl bg-[var(--bg-muted)]/40 border border-[var(--border)]">
+                      <div className="space-y-1">
+                        <label className="text-[11px] font-semibold text-[var(--text-primary)] block">
+                          Target Builder <span className="text-rose-500">*</span>
+                        </label>
+                        <select
+                          value={addListingForm.developerId}
+                          onChange={(e) => {
+                            const chosen = builders.find((b) => String(b._id) === String(e.target.value));
+                            const chosenRera = chosen?.rawReraNumber || (chosen?.rera && chosen.rera !== 'Pending Check' ? chosen.rera : '');
+                            setAddListingForm((prev) => ({
+                              ...prev,
+                              developerId: e.target.value,
+                              reraList: prev.reraList?.[0]?.reraNumber
+                                ? prev.reraList
+                                : [{ name: 'Phase 1', reraNumber: chosenRera }],
+                              city:
+                                prev.city ||
+                                (chosen?.cityOfOperation && chosen.cityOfOperation !== 'India'
+                                  ? chosen.cityOfOperation
+                                  : ''),
+                            }));
+                          }}
+                          className="w-full px-3 py-2 rounded-xl bg-[var(--bg-surface)] border border-[var(--border)] focus:border-brand text-xs text-[var(--text-primary)] outline-none cursor-pointer font-semibold"
+                        >
+                          {builders.map((b) => (
+                            <option key={b._id} value={b._id}>
+                              {b.companyName || b.name} ({b.cityOfOperation})
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+
+                      <div className="space-y-1">
+                        <label className="text-[11px] font-semibold text-[var(--text-primary)] block">
+                          Listing Type <span className="text-rose-500">*</span>
+                        </label>
+                        <div className="grid grid-cols-2 p-0.5 rounded-xl bg-[var(--bg-surface)] border border-[var(--border)]">
+                          {[
+                            { key: 'project', label: 'Developer Project' },
+                            { key: 'property', label: 'Builder Property' },
+                          ].map((t) => (
+                            <button
+                              key={t.key}
+                              type="button"
+                              disabled={Boolean(editingListingId)}
+                              onClick={() => setAddListingForm((prev) => ({ ...prev, itemType: t.key }))}
+                              className={`py-1.5 px-2 rounded-lg text-[11px] font-bold transition-all ${
+                                editingListingId ? 'cursor-not-allowed opacity-80' : 'cursor-pointer'
+                              } ${
+                                addListingForm.itemType === t.key
+                                  ? 'bg-brand text-white shadow-2xs'
+                                  : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+                              }`}
+                            >
+                              {t.label}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                      <div className="sm:col-span-2 space-y-1">
+                        <label className="text-[11px] font-semibold text-[var(--text-primary)] block">
+                          {addListingForm.itemType === 'project' ? 'Project Name' : 'Property Title'} <span className="text-rose-500">*</span>
+                        </label>
+                        <input
+                          type="text"
+                          value={addListingForm.title}
+                          onChange={(e) => setAddListingForm({ ...addListingForm, title: e.target.value })}
+                          placeholder={addListingForm.itemType === 'project' ? 'e.g. Skyline Grandeur' : 'e.g. 3 BHK Luxury Sky Villa'}
+                          className="w-full px-3 py-2 rounded-xl bg-[var(--bg-muted)]/60 border border-[var(--border)] focus:border-brand focus:bg-[var(--bg-surface)] text-xs text-[var(--text-primary)] outline-none"
+                        />
+                      </div>
+                      <div className="space-y-1">
+                        <label className="text-[11px] font-semibold text-[var(--text-primary)] block">Category</label>
+                        <select
+                          value={addListingForm.category}
+                          onChange={(e) => setAddListingForm({ ...addListingForm, category: e.target.value })}
+                          className="w-full px-3 py-2 rounded-xl bg-[var(--bg-muted)]/60 border border-[var(--border)] text-xs text-[var(--text-primary)] outline-none cursor-pointer"
+                        >
+                          <option value="Residential">Residential</option>
+                          <option value="Commercial">Commercial</option>
+                          {addListingForm.itemType === 'project' && <option value="Mixed use">Mixed use</option>}
+                        </select>
+                      </div>
+                    </div>
+
+                    {addListingForm.itemType === 'project' ? (
+                      <>
+                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                          <div className="space-y-1">
+                            <label className="text-[11px] font-semibold text-[var(--text-primary)] block">Project Stage</label>
+                            <select
+                              value={addListingForm.projectStatus}
+                              onChange={(e) => setAddListingForm({ ...addListingForm, projectStatus: e.target.value })}
+                              className="w-full px-3 py-2 rounded-xl bg-[var(--bg-muted)]/60 border border-[var(--border)] text-xs text-[var(--text-primary)] outline-none cursor-pointer"
+                            >
+                              <option value="Under Construction">Under Construction</option>
+                              <option value="Ready to Move">Ready to Move</option>
+                              <option value="New Launch">New Launch</option>
+                            </select>
+                          </div>
+                          <div className="space-y-1">
+                            <label className="text-[11px] font-semibold text-[var(--text-primary)] block">Launch Date</label>
+                            <input
+                              type="text"
+                              value={addListingForm.launchDate}
+                              onChange={(e) => setAddListingForm({ ...addListingForm, launchDate: e.target.value })}
+                              placeholder="e.g. Jan 2025"
+                              className="w-full px-3 py-2 rounded-xl bg-[var(--bg-muted)]/60 border border-[var(--border)] text-xs text-[var(--text-primary)] outline-none"
+                            />
+                          </div>
+                          <div className="space-y-1">
+                            <label className="text-[11px] font-semibold text-[var(--text-primary)] block">Possession Date</label>
+                            <input
+                              type="text"
+                              value={addListingForm.possessionDate}
+                              onChange={(e) => setAddListingForm({ ...addListingForm, possessionDate: e.target.value })}
+                              placeholder="e.g. Dec 2026"
+                              className="w-full px-3 py-2 rounded-xl bg-[var(--bg-muted)]/60 border border-[var(--border)] text-xs text-[var(--text-primary)] outline-none"
+                            />
+                          </div>
+                        </div>
+
+                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                          <div className="space-y-1">
+                            <label className="text-[11px] font-semibold text-[var(--text-primary)] block">Project Tagline</label>
+                            <input
+                              type="text"
+                              value={addListingForm.projectTagline}
+                              onChange={(e) => setAddListingForm({ ...addListingForm, projectTagline: e.target.value })}
+                              placeholder="e.g. Ultra-luxury sky living"
+                              className="w-full px-3 py-2 rounded-xl bg-[var(--bg-muted)]/60 border border-[var(--border)] text-xs text-[var(--text-primary)] outline-none"
+                            />
+                          </div>
+                          <div className="space-y-1">
+                            <label className="text-[11px] font-semibold text-[var(--text-primary)] block">RERA Expiry Date</label>
+                            <input
+                              type="text"
+                              value={addListingForm.reraExpiryDate}
+                              onChange={(e) => setAddListingForm({ ...addListingForm, reraExpiryDate: e.target.value })}
+                              placeholder="e.g. 31/12/2028"
+                              className="w-full px-3 py-2 rounded-xl bg-[var(--bg-muted)]/60 border border-[var(--border)] text-xs text-[var(--text-primary)] outline-none"
+                            />
+                          </div>
+                          <div className="space-y-1">
+                            <label className="text-[11px] font-semibold text-[var(--text-primary)] block">Project Website</label>
+                            <input
+                              type="text"
+                              value={addListingForm.projectWebsite}
+                              onChange={(e) => setAddListingForm({ ...addListingForm, projectWebsite: e.target.value })}
+                              placeholder="https://..."
+                              className="w-full px-3 py-2 rounded-xl bg-[var(--bg-muted)]/60 border border-[var(--border)] text-xs text-[var(--text-primary)] outline-none"
+                            />
+                          </div>
+                        </div>
+                      </>
+                    ) : (
+                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                        <div className="space-y-1">
+                          <label className="text-[11px] font-semibold text-[var(--text-primary)] block">Property Type</label>
+                          <select
+                            value={addListingForm.propertyType}
+                            onChange={(e) => setAddListingForm({ ...addListingForm, propertyType: e.target.value })}
+                            className="w-full px-3 py-2 rounded-xl bg-[var(--bg-muted)]/60 border border-[var(--border)] text-xs text-[var(--text-primary)] outline-none cursor-pointer"
+                          >
+                            <option value="Apartment">Apartment</option>
+                            <option value="Villa">Villa</option>
+                            <option value="House">House</option>
+                            <option value="Studio">Studio</option>
+                            <option value="Plot">Plot</option>
+                            <option value="Shop / Retail">Shop / Retail</option>
+                            <option value="Office space">Office space</option>
+                            <option value="Showroom">Showroom</option>
+                          </select>
+                        </div>
+                        <div className="space-y-1">
+                          <label className="text-[11px] font-semibold text-[var(--text-primary)] block">Listing For</label>
+                          <select
+                            value={addListingForm.listingFor}
+                            onChange={(e) => setAddListingForm({ ...addListingForm, listingFor: e.target.value })}
+                            className="w-full px-3 py-2 rounded-xl bg-[var(--bg-muted)]/60 border border-[var(--border)] text-xs text-[var(--text-primary)] outline-none cursor-pointer"
+                          >
+                            <option value="Sale">Sale</option>
+                            <option value="Resale">Resale</option>
+                            <option value="Rent">Rent</option>
+                            <option value="Lease">Lease</option>
+                          </select>
+                        </div>
+                        <div className="space-y-1">
+                          <label className="text-[11px] font-semibold text-[var(--text-primary)] block">Possession</label>
+                          <input
+                            type="text"
+                            value={addListingForm.possessionDate}
+                            onChange={(e) => setAddListingForm({ ...addListingForm, possessionDate: e.target.value })}
+                            placeholder="e.g. Ready to Move / Dec 2026"
+                            className="w-full px-3 py-2 rounded-xl bg-[var(--bg-muted)]/60 border border-[var(--border)] text-xs text-[var(--text-primary)] outline-none"
+                          />
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Multiple RERA Phases */}
+                    <div className="p-3 rounded-xl bg-[var(--bg-muted)]/30 border border-[var(--border)] space-y-2.5">
+                      <div className="flex items-center justify-between">
+                        <label className="text-[11px] font-bold text-[var(--text-primary)]">
+                          RERA Registrations (Phase-wise) {addListingForm.itemType === 'project' && <span className="text-rose-500">*</span>}
+                        </label>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setAddListingForm((prev) => ({
+                              ...prev,
+                              reraList: [...prev.reraList, { name: `Phase ${prev.reraList.length + 1}`, reraNumber: '' }],
+                            }))
+                          }
+                          className="text-[10.5px] font-bold text-brand hover:underline flex items-center gap-1 cursor-pointer"
+                        >
+                          <Plus size={12} /> Add RERA Phase
+                        </button>
+                      </div>
+                      <div className="space-y-2">
+                        {addListingForm.reraList.map((r, idx) => (
+                          <div key={`rera-row-${idx}`} className="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center">
+                            <input
+                              type="text"
+                              value={r.name}
+                              onChange={(e) => {
+                                const val = e.target.value;
+                                setAddListingForm((prev) => ({
+                                  ...prev,
+                                  reraList: prev.reraList.map((item, i) => (i === idx ? { ...item, name: val } : item)),
+                                }));
+                              }}
+                              placeholder="Phase Name (e.g. Phase 1)"
+                              className="sm:col-span-4 px-2.5 py-1.5 rounded-lg bg-[var(--bg-surface)] border border-[var(--border)] text-xs text-[var(--text-primary)] outline-none"
+                            />
+                            <input
+                              type="text"
+                              value={r.reraNumber}
+                              onChange={(e) => {
+                                const val = e.target.value;
+                                setAddListingForm((prev) => ({
+                                  ...prev,
+                                  reraList: prev.reraList.map((item, i) => (i === idx ? { ...item, reraNumber: val } : item)),
+                                }));
+                              }}
+                              placeholder="RERA Registration Number (e.g. P51700012345)"
+                              className="sm:col-span-7 px-2.5 py-1.5 rounded-lg bg-[var(--bg-surface)] border border-[var(--border)] text-xs font-mono text-[var(--text-primary)] outline-none"
+                            />
+                            <div className="sm:col-span-1 flex justify-end">
+                              {addListingForm.reraList.length > 1 && (
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    setAddListingForm((prev) => ({
+                                      ...prev,
+                                      reraList: prev.reraList.filter((_, i) => i !== idx),
+                                    }))
+                                  }
+                                  className="p-1.5 rounded-lg text-rose-500 hover:bg-rose-500/10 cursor-pointer"
+                                  title="Remove phase"
+                                >
+                                  <Trash2 size={13} />
+                                </button>
+                              )}
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+
+                    {/* Location & GPS Coordinates */}
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                      <div className="space-y-1">
+                        <label className="text-[11px] font-semibold text-[var(--text-primary)] block">
+                          Locality / Sector <span className="text-rose-500">*</span>
+                        </label>
+                        <input
+                          type="text"
+                          value={addListingForm.locality}
+                          onChange={(e) => setAddListingForm({ ...addListingForm, locality: e.target.value })}
+                          placeholder="e.g. Sector 62 / Mira Road"
+                          className="w-full px-3 py-2 rounded-xl bg-[var(--bg-muted)]/60 border border-[var(--border)] focus:border-brand text-xs text-[var(--text-primary)] outline-none"
+                        />
+                      </div>
+                      <div className="space-y-1">
+                        <label className="text-[11px] font-semibold text-[var(--text-primary)] block">
+                          City <span className="text-rose-500">*</span>
+                        </label>
+                        <input
+                          type="text"
+                          value={addListingForm.city}
+                          onChange={(e) => setAddListingForm({ ...addListingForm, city: e.target.value })}
+                          placeholder="e.g. Mumbai / Gurugram"
+                          className="w-full px-3 py-2 rounded-xl bg-[var(--bg-muted)]/60 border border-[var(--border)] focus:border-brand text-xs text-[var(--text-primary)] outline-none"
+                        />
+                      </div>
+                      <div className="space-y-1">
+                        <label className="text-[11px] font-semibold text-[var(--text-primary)] block">Pincode</label>
+                        <input
+                          type="text"
+                          value={addListingForm.pincode}
+                          onChange={(e) => setAddListingForm({ ...addListingForm, pincode: e.target.value })}
+                          placeholder="e.g. 401107"
+                          className="w-full px-3 py-2 rounded-xl bg-[var(--bg-muted)]/60 border border-[var(--border)] text-xs text-[var(--text-primary)] outline-none font-mono"
+                        />
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
+                      <div className="sm:col-span-2 space-y-1">
+                        <label className="text-[11px] font-semibold text-[var(--text-primary)] block">Full Address</label>
+                        <input
+                          type="text"
+                          value={addListingForm.fullAddress}
+                          onChange={(e) => setAddListingForm({ ...addListingForm, fullAddress: e.target.value })}
+                          placeholder="Street, landmark (auto-fills if blank)"
+                          className="w-full px-3 py-2 rounded-xl bg-[var(--bg-muted)]/60 border border-[var(--border)] focus:border-brand text-xs text-[var(--text-primary)] outline-none"
+                        />
+                      </div>
+                      <div className="space-y-1">
+                        <label className="text-[11px] font-semibold text-[var(--text-primary)] block">Latitude (Opt.)</label>
+                        <input
+                          type="text"
+                          value={addListingForm.latitude}
+                          onChange={(e) => setAddListingForm({ ...addListingForm, latitude: e.target.value })}
+                          placeholder="19.2812"
+                          className="w-full px-3 py-2 rounded-xl bg-[var(--bg-muted)]/60 border border-[var(--border)] text-xs font-mono text-[var(--text-primary)] outline-none"
+                        />
+                      </div>
+                      <div className="space-y-1">
+                        <label className="text-[11px] font-semibold text-[var(--text-primary)] block">Longitude (Opt.)</label>
+                        <input
+                          type="text"
+                          value={addListingForm.longitude}
+                          onChange={(e) => setAddListingForm({ ...addListingForm, longitude: e.target.value })}
+                          placeholder="72.8561"
+                          className="w-full px-3 py-2 rounded-xl bg-[var(--bg-muted)]/60 border border-[var(--border)] text-xs font-mono text-[var(--text-primary)] outline-none"
+                        />
+                      </div>
+                    </div>
+
+                    {addListingForm.itemType === 'property' && (
+                      <div className="flex flex-wrap gap-4 pt-1">
+                        <label className="inline-flex items-center gap-2 cursor-pointer text-xs font-semibold text-[var(--text-primary)]">
+                          <input
+                            type="checkbox"
+                            checked={Boolean(addListingForm.ocReceived)}
+                            onChange={(e) => setAddListingForm({ ...addListingForm, ocReceived: e.target.checked })}
+                            className="rounded border-[var(--border)] text-brand focus:ring-brand"
+                          />
+                          <span>Occupancy Certificate (OC) Received</span>
+                        </label>
+                        <label className="inline-flex items-center gap-2 cursor-pointer text-xs font-semibold text-[var(--text-primary)]">
+                          <input
+                            type="checkbox"
+                            checked={Boolean(addListingForm.ccReceived)}
+                            onChange={(e) => setAddListingForm({ ...addListingForm, ccReceived: e.target.checked })}
+                            className="rounded border-[var(--border)] text-brand focus:ring-brand"
+                          />
+                          <span>Completion Certificate (CC) Received</span>
+                        </label>
+                        <label className="inline-flex items-center gap-2 cursor-pointer text-xs font-semibold text-emerald-700 dark:text-emerald-300">
+                          <input
+                            type="checkbox"
+                            checked={Boolean(addListingForm.keyHandover)}
+                            onChange={(e) => setAddListingForm({ ...addListingForm, keyHandover: e.target.checked })}
+                            className="rounded border-[var(--border)] text-emerald-600 focus:ring-emerald-600"
+                          />
+                          <span>Ready for Key Handover</span>
+                        </label>
+                      </div>
+                    )}
+                  </>
+                )}
+
+                {/* ──────── STEP 2: BHK CONFIGURATIONS & PROJECT HIGHLIGHTS / SPECS ──────── */}
+                {addListingStep === 2 && (
+                  <>
+                    {addListingForm.itemType === 'project' ? (
+                      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                        <div className="space-y-1">
+                          <label className="text-[11px] font-semibold text-[var(--text-primary)] block">Total Units</label>
+                          <input
+                            type="number"
+                            min="0"
+                            value={addListingForm.totalUnits}
+                            onChange={(e) => setAddListingForm({ ...addListingForm, totalUnits: e.target.value })}
+                            placeholder="e.g. 240"
+                            className="w-full px-3 py-2 rounded-xl bg-[var(--bg-muted)]/60 border border-[var(--border)] text-xs text-[var(--text-primary)] outline-none"
+                          />
+                        </div>
+                        <div className="space-y-1">
+                          <label className="text-[11px] font-semibold text-[var(--text-primary)] block">Open Space (%)</label>
+                          <input
+                            type="number"
+                            min="0"
+                            max="100"
+                            value={addListingForm.openSpacePercentage}
+                            onChange={(e) => setAddListingForm({ ...addListingForm, openSpacePercentage: e.target.value })}
+                            placeholder="e.g. 70"
+                            className="w-full px-3 py-2 rounded-xl bg-[var(--bg-muted)]/60 border border-[var(--border)] text-xs text-[var(--text-primary)] outline-none"
+                          />
+                        </div>
+                        <div className="space-y-1">
+                          <label className="text-[11px] font-semibold text-[var(--text-primary)] block">Towers</label>
+                          <input
+                            type="number"
+                            min="1"
+                            value={addListingForm.towers}
+                            onChange={(e) => setAddListingForm({ ...addListingForm, towers: e.target.value })}
+                            className="w-full px-3 py-2 rounded-xl bg-[var(--bg-muted)]/60 border border-[var(--border)] text-xs text-[var(--text-primary)] outline-none"
+                          />
+                        </div>
+                        <div className="space-y-1">
+                          <label className="text-[11px] font-semibold text-[var(--text-primary)] block">Floors</label>
+                          <input
+                            type="text"
+                            value={addListingForm.floors}
+                            onChange={(e) => setAddListingForm({ ...addListingForm, floors: e.target.value })}
+                            placeholder="e.g. G + 18"
+                            className="w-full px-3 py-2 rounded-xl bg-[var(--bg-muted)]/60 border border-[var(--border)] text-xs text-[var(--text-primary)] outline-none"
+                          />
+                        </div>
+                      </div>
+                    ) : (
+                      <>
+                        <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
+                          <div className="space-y-1">
+                            <label className="text-[11px] font-semibold text-[var(--text-primary)] block">
+                              Base Price (₹) <span className="text-rose-500">*</span>
+                            </label>
+                            <input
+                              type="number"
+                              min="0"
+                              value={addListingForm.price}
+                              onChange={(e) => setAddListingForm({ ...addListingForm, price: e.target.value })}
+                              placeholder="e.g. 8500000"
+                              className="w-full px-3 py-2 rounded-xl bg-[var(--bg-muted)]/60 border border-[var(--border)] focus:border-brand text-xs font-mono text-[var(--text-primary)] outline-none"
+                            />
+                          </div>
+                          <div className="space-y-1">
+                            <label className="text-[11px] font-semibold text-[var(--text-primary)] block">Bedrooms (BHK)</label>
+                            <input
+                              type="text"
+                              value={addListingForm.bedrooms}
+                              onChange={(e) => setAddListingForm({ ...addListingForm, bedrooms: e.target.value })}
+                              placeholder="e.g. 3"
+                              className="w-full px-3 py-2 rounded-xl bg-[var(--bg-muted)]/60 border border-[var(--border)] text-xs text-[var(--text-primary)] outline-none"
+                            />
+                          </div>
+                          <div className="space-y-1">
+                            <label className="text-[11px] font-semibold text-[var(--text-primary)] block">Carpet Area (sq.ft)</label>
+                            <input
+                              type="number"
+                              min="0"
+                              value={addListingForm.carpetArea}
+                              onChange={(e) => setAddListingForm({ ...addListingForm, carpetArea: e.target.value })}
+                              placeholder="e.g. 1250"
+                              className="w-full px-3 py-2 rounded-xl bg-[var(--bg-muted)]/60 border border-[var(--border)] text-xs text-[var(--text-primary)] outline-none"
+                            />
+                          </div>
+                          <div className="space-y-1">
+                            <label className="text-[11px] font-semibold text-[var(--text-primary)] block">Built-up (sq.ft)</label>
+                            <input
+                              type="number"
+                              min="0"
+                              value={addListingForm.builtUpArea}
+                              onChange={(e) => setAddListingForm({ ...addListingForm, builtUpArea: e.target.value })}
+                              placeholder="e.g. 1550"
+                              className="w-full px-3 py-2 rounded-xl bg-[var(--bg-muted)]/60 border border-[var(--border)] text-xs text-[var(--text-primary)] outline-none"
+                            />
+                          </div>
+                        </div>
+
+                        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                          <div className="space-y-1">
+                            <label className="text-[11px] font-semibold text-[var(--text-primary)] block">Total Floors</label>
+                            <input
+                              type="text"
+                              value={addListingForm.totalFloors}
+                              onChange={(e) => setAddListingForm({ ...addListingForm, totalFloors: e.target.value })}
+                              placeholder="e.g. 14"
+                              className="w-full px-3 py-2 rounded-xl bg-[var(--bg-muted)]/60 border border-[var(--border)] text-xs text-[var(--text-primary)] outline-none"
+                            />
+                          </div>
+                          <div className="space-y-1">
+                            <label className="text-[11px] font-semibold text-[var(--text-primary)] block">Furnishing</label>
+                            <select
+                              value={addListingForm.furnishing}
+                              onChange={(e) => setAddListingForm({ ...addListingForm, furnishing: e.target.value })}
+                              className="w-full px-3 py-2 rounded-xl bg-[var(--bg-muted)]/60 border border-[var(--border)] text-xs text-[var(--text-primary)] outline-none cursor-pointer"
+                            >
+                              <option value="Unfurnished">Unfurnished</option>
+                              <option value="Semi-furnished">Semi-furnished</option>
+                              <option value="Fully-furnished">Fully-furnished</option>
+                            </select>
+                          </div>
+                          <div className="space-y-1">
+                            <label className="text-[11px] font-semibold text-[var(--text-primary)] block">Facing</label>
+                            <select
+                              value={addListingForm.facingDirection}
+                              onChange={(e) => setAddListingForm({ ...addListingForm, facingDirection: e.target.value })}
+                              className="w-full px-3 py-2 rounded-xl bg-[var(--bg-muted)]/60 border border-[var(--border)] text-xs text-[var(--text-primary)] outline-none cursor-pointer"
+                            >
+                              <option value="">Any Facing</option>
+                              <option value="East">East</option>
+                              <option value="North">North</option>
+                              <option value="West">West</option>
+                              <option value="South">South</option>
+                              <option value="NE">North-East</option>
+                            </select>
+                          </div>
+                          <div className="space-y-1">
+                            <label className="text-[11px] font-semibold text-[var(--text-primary)] block">Parking</label>
+                            <select
+                              value={addListingForm.parking}
+                              onChange={(e) => setAddListingForm({ ...addListingForm, parking: e.target.value })}
+                              className="w-full px-3 py-2 rounded-xl bg-[var(--bg-muted)]/60 border border-[var(--border)] text-xs text-[var(--text-primary)] outline-none cursor-pointer"
+                            >
+                              <option value="1 covered">1 covered</option>
+                              <option value="2 covered">2 covered</option>
+                              <option value="Open">Open</option>
+                              <option value="None">None</option>
+                            </select>
+                          </div>
+                        </div>
+                      </>
+                    )}
+
+                    {/* Multiple BHK Configurations (Matches Mobile Step 2) */}
+                    <div className="p-3 rounded-xl bg-[var(--bg-muted)]/30 border border-[var(--border)] space-y-2.5">
+                      <div className="flex items-center justify-between">
+                        <div>
+                          <label className="text-[11px] font-bold text-[var(--text-primary)] block">
+                            BHK Configurations & Unit Pricing
+                          </label>
+                          <p className="text-[10px] text-[var(--text-muted)]">
+                            Add 1 BHK, 2 BHK, 3 BHK variants (auto-displays price range in mobile app)
+                          </p>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setAddListingForm((prev) => ({
+                              ...prev,
+                              bhkConfigurations: [
+                                ...prev.bhkConfigurations,
+                                { bhkType: '3 BHK', carpetArea: '', minPrice: '', maxPrice: '', priceRangeText: '', availableUnits: '', planFile: null },
+                              ],
+                            }))
+                          }
+                          className="text-[10.5px] font-bold text-brand hover:underline flex items-center gap-1 cursor-pointer shrink-0"
+                        >
+                          <Plus size={12} /> Add BHK Option
+                        </button>
+                      </div>
+
+                      <div className="space-y-2">
+                        {addListingForm.bhkConfigurations.map((bhk, idx) => (
+                          <div key={`bhk-row-${idx}`} className="p-2.5 rounded-xl bg-[var(--bg-surface)] border border-[var(--border)] space-y-2">
+                            <div className="grid grid-cols-2 sm:grid-cols-12 gap-2 items-center">
+                              <input
+                                type="text"
+                                value={bhk.bhkType}
+                                onChange={(e) => {
+                                  const val = e.target.value;
+                                  setAddListingForm((prev) => ({
+                                    ...prev,
+                                    bhkConfigurations: prev.bhkConfigurations.map((row, i) => (i === idx ? { ...row, bhkType: val } : row)),
+                                  }));
+                                }}
+                                placeholder="2 BHK"
+                                className="sm:col-span-2 px-2 py-1.5 rounded-lg bg-[var(--bg-muted)]/60 border border-[var(--border)] text-xs font-semibold text-[var(--text-primary)] outline-none"
+                              />
+                              <input
+                                type="number"
+                                min="0"
+                                value={bhk.carpetArea}
+                                onChange={(e) => {
+                                  const val = e.target.value;
+                                  setAddListingForm((prev) => ({
+                                    ...prev,
+                                    bhkConfigurations: prev.bhkConfigurations.map((row, i) => (i === idx ? { ...row, carpetArea: val } : row)),
+                                  }));
+                                }}
+                                placeholder="Sq.ft"
+                                className="sm:col-span-2 px-2 py-1.5 rounded-lg bg-[var(--bg-muted)]/60 border border-[var(--border)] text-xs text-[var(--text-primary)] outline-none"
+                              />
+                              <input
+                                type="number"
+                                min="0"
+                                value={bhk.minPrice}
+                                onChange={(e) => {
+                                  const val = e.target.value;
+                                  setAddListingForm((prev) => ({
+                                    ...prev,
+                                    bhkConfigurations: prev.bhkConfigurations.map((row, i) => (i === idx ? { ...row, minPrice: val } : row)),
+                                  }));
+                                }}
+                                placeholder={addListingForm.itemType === 'project' ? 'Min Price ₹' : 'Price ₹'}
+                                className="sm:col-span-3 px-2 py-1.5 rounded-lg bg-[var(--bg-muted)]/60 border border-[var(--border)] text-xs font-mono text-[var(--text-primary)] outline-none"
+                              />
+                              {addListingForm.itemType === 'project' ? (
+                                <>
+                                  <input
+                                    type="number"
+                                    min="0"
+                                    value={bhk.maxPrice}
+                                    onChange={(e) => {
+                                      const val = e.target.value;
+                                      setAddListingForm((prev) => ({
+                                        ...prev,
+                                        bhkConfigurations: prev.bhkConfigurations.map((row, i) => (i === idx ? { ...row, maxPrice: val } : row)),
+                                      }));
+                                    }}
+                                    placeholder="Max Price ₹"
+                                    className="sm:col-span-3 px-2 py-1.5 rounded-lg bg-[var(--bg-muted)]/60 border border-[var(--border)] text-xs font-mono text-[var(--text-primary)] outline-none"
+                                  />
+                                  <input
+                                    type="number"
+                                    min="0"
+                                    value={bhk.availableUnits}
+                                    onChange={(e) => {
+                                      const val = e.target.value;
+                                      setAddListingForm((prev) => ({
+                                        ...prev,
+                                        bhkConfigurations: prev.bhkConfigurations.map((row, i) => (i === idx ? { ...row, availableUnits: val } : row)),
+                                      }));
+                                    }}
+                                    placeholder="Units"
+                                    className="sm:col-span-1 px-2 py-1.5 rounded-lg bg-[var(--bg-muted)]/60 border border-[var(--border)] text-xs text-[var(--text-primary)] outline-none"
+                                  />
+                                </>
+                              ) : (
+                                <label className="sm:col-span-4 px-2 py-1.5 rounded-lg bg-[var(--bg-muted)]/60 border border-dashed border-[var(--border)] text-[10.5px] font-semibold text-brand cursor-pointer truncate flex items-center gap-1">
+                                  <Upload size={11} className="shrink-0" />
+                                  <span className="truncate">
+                                    {bhk.planFile ? bhk.planFile.name : bhk.existingPlanImage ? 'Saved Plan ✓ (Replace)' : 'Floor Plan'}
+                                  </span>
+                                  <input
+                                    type="file"
+                                    accept="image/*,.pdf"
+                                    className="hidden"
+                                    onChange={(e) => {
+                                      const f = e.target.files?.[0] || null;
+                                      setAddListingForm((prev) => ({
+                                        ...prev,
+                                        bhkConfigurations: prev.bhkConfigurations.map((row, i) => (i === idx ? { ...row, planFile: f } : row)),
+                                      }));
+                                    }}
+                                  />
+                                </label>
+                              )}
+                              <div className="sm:col-span-1 flex justify-end">
+                                {addListingForm.bhkConfigurations.length > 1 && (
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      setAddListingForm((prev) => ({
+                                        ...prev,
+                                        bhkConfigurations: prev.bhkConfigurations.filter((_, i) => i !== idx),
+                                      }))
+                                    }
+                                    className="p-1.5 rounded-lg text-rose-500 hover:bg-rose-500/10 cursor-pointer"
+                                    title="Remove BHK row"
+                                  >
+                                    <Trash2 size={13} />
+                                  </button>
+                                )}
+                              </div>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+
+                    {/* Installments Option for Builder Property */}
+                    {addListingForm.itemType === 'property' && (
+                      <div className="p-3 rounded-xl bg-[var(--bg-muted)]/30 border border-[var(--border)] space-y-2.5">
+                        <label className="inline-flex items-center gap-2 cursor-pointer text-xs font-bold text-[var(--text-primary)]">
+                          <input
+                            type="checkbox"
+                            checked={Boolean(addListingForm.allowInstallments)}
+                            onChange={(e) => setAddListingForm({ ...addListingForm, allowInstallments: e.target.checked })}
+                            className="rounded border-[var(--border)] text-brand"
+                          />
+                          <span>Enable Builder Installment / Payment Plan</span>
+                        </label>
+                        {addListingForm.allowInstallments && (
+                          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1">
+                            <input
+                              type="number"
+                              min="0"
+                              max="100"
+                              value={addListingForm.installmentDetails.downPaymentPercentage}
+                              onChange={(e) =>
+                                setAddListingForm((prev) => ({
+                                  ...prev,
+                                  installmentDetails: { ...prev.installmentDetails, downPaymentPercentage: e.target.value },
+                                }))
+                              }
+                              placeholder="Down Payment %"
+                              className="px-2.5 py-1.5 rounded-lg bg-[var(--bg-surface)] border border-[var(--border)] text-xs text-[var(--text-primary)] outline-none"
+                            />
+                            <input
+                              type="number"
+                              min="1"
+                              value={addListingForm.installmentDetails.numberOfInstallments}
+                              onChange={(e) =>
+                                setAddListingForm((prev) => ({
+                                  ...prev,
+                                  installmentDetails: { ...prev.installmentDetails, numberOfInstallments: e.target.value },
+                                }))
+                              }
+                              placeholder="Installments Count"
+                              className="px-2.5 py-1.5 rounded-lg bg-[var(--bg-surface)] border border-[var(--border)] text-xs text-[var(--text-primary)] outline-none"
+                            />
+                            <select
+                              value={addListingForm.installmentDetails.installmentFrequency}
+                              onChange={(e) =>
+                                setAddListingForm((prev) => ({
+                                  ...prev,
+                                  installmentDetails: { ...prev.installmentDetails, installmentFrequency: e.target.value },
+                                }))
+                              }
+                              className="px-2.5 py-1.5 rounded-lg bg-[var(--bg-surface)] border border-[var(--border)] text-xs text-[var(--text-primary)] outline-none cursor-pointer"
+                            >
+                              <option value="Monthly">Monthly</option>
+                              <option value="Quarterly">Quarterly</option>
+                              <option value="Milestone-based">Milestone-based</option>
+                              <option value="Yearly">Yearly</option>
+                            </select>
+                            <input
+                              type="number"
+                              min="0"
+                              step="0.1"
+                              value={addListingForm.installmentDetails.interestRate}
+                              onChange={(e) =>
+                                setAddListingForm((prev) => ({
+                                  ...prev,
+                                  installmentDetails: { ...prev.installmentDetails, interestRate: e.target.value },
+                                }))
+                              }
+                              placeholder="Interest % (0=Free)"
+                              className="px-2.5 py-1.5 rounded-lg bg-[var(--bg-surface)] border border-[var(--border)] text-xs text-[var(--text-primary)] outline-none"
+                            />
+                          </div>
+                        )}
+                      </div>
+                    )}
+                  </>
+                )}
+
+                {/* ──────── STEP 3: AMENITIES CHIPS, LANDMARKS & DESCRIPTION ──────── */}
+                {addListingStep === 3 && (
+                  <>
+                    <div className="space-y-2">
+                      <div className="flex items-center justify-between">
+                        <label className="text-[11px] font-bold text-[var(--text-primary)] block">
+                          Select Amenities ({addListingForm.amenities.length} selected)
+                        </label>
+                      </div>
+                      <div className="flex flex-wrap gap-1.5">
+                        {[...new Set([...LISTING_AMENITY_PRESETS, ...(addListingForm.amenities || [])])].map((am) => {
+                          const selected = addListingForm.amenities.includes(am);
+                          return (
+                            <button
+                              key={am}
+                              type="button"
+                              onClick={() => toggleListingAmenity(am)}
+                              className={`px-2.5 py-1 rounded-full text-[11px] font-semibold border transition-all cursor-pointer ${
+                                selected
+                                  ? 'bg-brand text-white border-brand shadow-2xs'
+                                  : 'bg-[var(--bg-muted)]/60 text-[var(--text-secondary)] border-[var(--border)] hover:border-brand/50'
+                              }`}
+                            >
+                              {selected ? '✓ ' : '+ '}
+                              {am}
+                            </button>
+                          );
+                        })}
+                      </div>
+                      <div className="flex gap-2 pt-1">
+                        <input
+                          type="text"
+                          value={addListingForm.customAmenityInput}
+                          onChange={(e) => setAddListingForm({ ...addListingForm, customAmenityInput: e.target.value })}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter') {
+                              e.preventDefault();
+                              handleAddCustomAmenity();
+                            }
+                          }}
+                          placeholder="Add custom amenity (e.g. Helipad, Amphitheatre)..."
+                          className="flex-1 px-3 py-1.5 rounded-xl bg-[var(--bg-muted)]/60 border border-[var(--border)] text-xs text-[var(--text-primary)] outline-none"
+                        />
+                        <button
+                          type="button"
+                          onClick={handleAddCustomAmenity}
+                          className="px-3 py-1.5 rounded-xl bg-[var(--bg-muted)] hover:bg-brand hover:text-white border border-[var(--border)] text-xs font-bold cursor-pointer transition-colors"
+                        >
+                          Add
+                        </button>
+                      </div>
+                    </div>
+
+                    {addListingForm.itemType === 'project' && (
+                      <>
+                        <div className="p-3 rounded-xl bg-[var(--bg-muted)]/30 border border-[var(--border)] space-y-2.5">
+                          <div className="flex items-center justify-between">
+                            <label className="text-[11px] font-bold text-[var(--text-primary)]">
+                              Nearby Landmarks & Connectivity
+                            </label>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setAddListingForm((prev) => ({
+                                  ...prev,
+                                  nearbyLandmarks: [...prev.nearbyLandmarks, { locationName: '', distance: '' }],
+                                }))
+                              }
+                              className="text-[10.5px] font-bold text-brand hover:underline flex items-center gap-1 cursor-pointer"
+                            >
+                              <Plus size={12} /> Add Landmark
+                            </button>
+                          </div>
+                          <div className="space-y-2">
+                            {addListingForm.nearbyLandmarks.map((lm, idx) => (
+                              <div key={`lm-row-${idx}`} className="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center">
+                                <input
+                                  type="text"
+                                  value={lm.locationName}
+                                  onChange={(e) => {
+                                    const val = e.target.value;
+                                    setAddListingForm((prev) => ({
+                                      ...prev,
+                                      nearbyLandmarks: prev.nearbyLandmarks.map((row, i) =>
+                                        i === idx ? { ...row, locationName: val } : row
+                                      ),
+                                    }));
+                                  }}
+                                  placeholder="Landmark Name (e.g. Metro Station / NH-58 / School)"
+                                  className="sm:col-span-7 px-2.5 py-1.5 rounded-lg bg-[var(--bg-surface)] border border-[var(--border)] text-xs text-[var(--text-primary)] outline-none"
+                                />
+                                <input
+                                  type="text"
+                                  value={lm.distance}
+                                  onChange={(e) => {
+                                    const val = e.target.value;
+                                    setAddListingForm((prev) => ({
+                                      ...prev,
+                                      nearbyLandmarks: prev.nearbyLandmarks.map((row, i) =>
+                                        i === idx ? { ...row, distance: val } : row
+                                      ),
+                                    }));
+                                  }}
+                                  placeholder="Distance (e.g. 1.2 km)"
+                                  className="sm:col-span-4 px-2.5 py-1.5 rounded-lg bg-[var(--bg-surface)] border border-[var(--border)] text-xs text-[var(--text-primary)] outline-none"
+                                />
+                                <div className="sm:col-span-1 flex justify-end">
+                                  {addListingForm.nearbyLandmarks.length > 1 && (
+                                    <button
+                                      type="button"
+                                      onClick={() =>
+                                        setAddListingForm((prev) => ({
+                                          ...prev,
+                                          nearbyLandmarks: prev.nearbyLandmarks.filter((_, i) => i !== idx),
+                                        }))
+                                      }
+                                      className="p-1.5 rounded-lg text-rose-500 hover:bg-rose-500/10 cursor-pointer"
+                                      title="Remove landmark"
+                                    >
+                                      <Trash2 size={13} />
+                                    </button>
+                                  )}
+                                </div>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+
+                        <label className="inline-flex items-center gap-2 cursor-pointer text-xs font-semibold text-[var(--text-primary)]">
+                          <input
+                            type="checkbox"
+                            checked={Boolean(addListingForm.vastuCompliant)}
+                            onChange={(e) => setAddListingForm({ ...addListingForm, vastuCompliant: e.target.checked })}
+                            className="rounded border-[var(--border)] text-brand"
+                          />
+                          <span>100% Vastu Compliant Project Layout</span>
+                        </label>
+                      </>
+                    )}
+
+                    <div className="space-y-1">
+                      <label className="text-[11px] font-semibold text-[var(--text-primary)] block">
+                        Project / Property Description
+                      </label>
+                      <textarea
+                        rows={4}
+                        value={addListingForm.description}
+                        onChange={(e) => setAddListingForm({ ...addListingForm, description: e.target.value })}
+                        placeholder="Highlight architectural specs, USPs, connectivity advantages, neighborhood lifestyle..."
+                        className="w-full p-3 rounded-xl bg-[var(--bg-muted)]/60 border border-[var(--border)] focus:border-brand text-xs text-[var(--text-primary)] outline-none resize-none"
+                      />
+                    </div>
+                  </>
+                )}
+
+                {/* ──────── STEP 4: PHOTOS, SHORT VIDEOS & STATUTORY PLANS ──────── */}
+                {addListingStep === 4 && (
+                  <>
+                    {/* Photos */}
+                    <div className="space-y-2">
+                      <div className="flex items-center justify-between">
+                        <label className="text-[11px] font-bold text-[var(--text-primary)] block">
+                          Project / Property Photos (max 10)
+                        </label>
+                        <span className="text-[10px] text-[var(--text-muted)]">
+                          {addListingForm.mediaFiles.length}/10 selected
+                        </span>
+                      </div>
+                      <label className="flex items-center justify-center gap-2 px-4 py-3 rounded-xl border border-dashed border-[var(--border)] hover:border-brand bg-[var(--bg-muted)]/30 hover:bg-brand/5 cursor-pointer transition-colors">
+                        <Upload size={14} className="text-brand" />
+                        <span className="text-xs font-semibold text-[var(--text-secondary)]">
+                          Upload exterior, interior & elevation photos
+                        </span>
+                        <input
+                          type="file"
+                          accept="image/*"
+                          multiple
+                          className="hidden"
+                          onChange={(e) => {
+                            handleAddListingFiles(e.target.files);
+                            e.target.value = '';
+                          }}
+                        />
+                      </label>
+                      {(addListingForm.existingMediaUrls?.length > 0 || addListingForm.mediaFiles.length > 0) && (
+                        <div className="flex flex-wrap gap-2">
+                          {(addListingForm.existingMediaUrls || []).map((url, idx) => (
+                            <div key={`existing-img-${idx}`} className="relative w-16 h-16 rounded-xl overflow-hidden border border-emerald-500/40 bg-[var(--bg-muted)]">
+                              <img src={getDocumentUrl(url)} alt="saved" className="w-full h-full object-cover" />
+                              <span className="absolute bottom-0 left-0 right-0 text-[8px] font-bold bg-black/65 text-white text-center">Saved</span>
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setAddListingForm((prev) => ({
+                                    ...prev,
+                                    existingMediaUrls: prev.existingMediaUrls.filter((_, i) => i !== idx),
+                                  }))
+                                }
+                                className="absolute top-0.5 right-0.5 w-4 h-4 rounded-full bg-black/70 text-white flex items-center justify-center hover:bg-rose-600 cursor-pointer"
+                                title="Remove saved photo"
+                              >
+                                <X size={10} />
+                              </button>
+                            </div>
+                          ))}
+                          {addListingForm.mediaFiles.map((item, idx) => (
+                            <div key={`${item.file?.name}-${idx}`} className="relative w-16 h-16 rounded-xl overflow-hidden border border-[var(--border)] bg-[var(--bg-muted)]">
+                              <img src={item.preview} alt="preview" className="w-full h-full object-cover" />
+                              <button
+                                type="button"
+                                onClick={() => removeAddListingPhoto(idx)}
+                                className="absolute top-0.5 right-0.5 w-4 h-4 rounded-full bg-black/70 text-white flex items-center justify-center hover:bg-rose-600 cursor-pointer"
+                                title="Remove photo"
+                              >
+                                <X size={10} />
+                              </button>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Short Videos */}
+                    <div className="space-y-2">
+                      <div className="flex items-center justify-between">
+                        <label className="text-[11px] font-bold text-[var(--text-primary)] block">
+                          Short Videos / Walkthroughs (max 3)
+                        </label>
+                        <span className="text-[10px] text-[var(--text-muted)]">
+                          {(addListingForm.existingVideoUrls?.length || 0) + addListingForm.videoFiles.length}/3 total
+                        </span>
+                      </div>
+                      <label className="flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border border-dashed border-[var(--border)] hover:border-brand bg-[var(--bg-muted)]/30 hover:bg-brand/5 cursor-pointer transition-colors">
+                        <Film size={14} className="text-brand" />
+                        <span className="text-xs font-semibold text-[var(--text-secondary)]">
+                          Upload MP4 / MOV walkthrough reels
+                        </span>
+                        <input
+                          type="file"
+                          accept="video/*"
+                          multiple
+                          className="hidden"
+                          onChange={(e) => {
+                            handleAddListingVideos(e.target.files);
+                            e.target.value = '';
+                          }}
+                        />
+                      </label>
+                      {(addListingForm.existingVideoUrls?.length > 0 || addListingForm.videoFiles.length > 0) && (
+                        <div className="space-y-1.5">
+                          {(addListingForm.existingVideoUrls || []).map((vUrl, idx) => (
+                            <div key={`existing-vid-${idx}`} className="flex items-center justify-between px-3 py-1.5 rounded-lg bg-emerald-500/10 border border-emerald-500/25 text-[11px]">
+                              <a href={getDocumentUrl(vUrl)} target="_blank" rel="noreferrer" className="truncate font-medium text-emerald-700 dark:text-emerald-300 hover:underline">
+                                Saved Video #{idx + 1}
+                              </a>
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setAddListingForm((prev) => ({
+                                    ...prev,
+                                    existingVideoUrls: prev.existingVideoUrls.filter((_, i) => i !== idx),
+                                  }))
+                                }
+                                className="text-rose-500 hover:text-rose-600 cursor-pointer ml-2"
+                                title="Remove saved video"
+                              >
+                                <X size={13} />
+                              </button>
+                            </div>
+                          ))}
+                          {addListingForm.videoFiles.map((v, idx) => (
+                            <div key={`${v.name}-${idx}`} className="flex items-center justify-between px-3 py-1.5 rounded-lg bg-[var(--bg-muted)]/60 border border-[var(--border)] text-[11px]">
+                              <span className="truncate font-medium text-[var(--text-primary)]">{v.name}</span>
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setAddListingForm((prev) => ({
+                                    ...prev,
+                                    videoFiles: prev.videoFiles.filter((_, i) => i !== idx),
+                                  }))
+                                }
+                                className="text-rose-500 hover:text-rose-600 cursor-pointer ml-2"
+                              >
+                                <X size={13} />
+                              </button>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Project Plans & Brochure */}
+                    {addListingForm.itemType === 'project' && (
+                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1">
+                        {[
+                          { key: 'masterPlanFile', existingKey: 'existingMasterPlanUrl', label: 'Master Plan (Img/PDF)', accept: 'image/*,.pdf' },
+                          { key: 'floorPlanFile', existingKey: 'existingFloorPlanUrl', label: 'Typical Floor Plan (Img/PDF)', accept: 'image/*,.pdf' },
+                          { key: 'brochureFile', existingKey: 'existingBrochureUrl', label: 'E-Brochure (PDF)', accept: '.pdf,image/*' },
+                        ].map((doc) => {
+                          const fileObj = addListingForm[doc.key];
+                          const savedUrl = addListingForm[doc.existingKey];
+                          return (
+                            <div key={doc.key} className="space-y-1">
+                              <div className="flex items-center justify-between gap-1">
+                                <label className="text-[11px] font-semibold text-[var(--text-primary)] block">{doc.label}</label>
+                                {savedUrl && !fileObj && (
+                                  <a
+                                    href={getDocumentUrl(savedUrl)}
+                                    target="_blank"
+                                    rel="noreferrer"
+                                    className="text-[10px] font-bold text-emerald-600 hover:underline"
+                                  >
+                                    Saved ✓
+                                  </a>
+                                )}
+                              </div>
+                              <label className="flex items-center justify-between gap-2 px-3 py-2 rounded-xl border border-dashed border-[var(--border)] hover:border-brand bg-[var(--bg-muted)]/30 cursor-pointer text-[11px]">
+                                <span className="truncate text-[var(--text-secondary)]">
+                                  {fileObj ? fileObj.name : savedUrl ? 'Replace saved file...' : 'Choose file...'}
+                                </span>
+                                <Upload size={12} className="text-brand shrink-0" />
+                                <input
+                                  type="file"
+                                  accept={doc.accept}
+                                  className="hidden"
+                                  onChange={(e) =>
+                                    setAddListingForm((prev) => ({
+                                      ...prev,
+                                      [doc.key]: e.target.files?.[0] || null,
+                                    }))
+                                  }
+                                />
+                              </label>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </>
+                )}
+
+                {/* ──────── STEP 5: PUBLISH STATUS, ADMIN NOTE & SUMMARY ──────── */}
+                {addListingStep === 5 && (
+                  <>
+                    <div className="p-3.5 rounded-xl bg-[var(--bg-muted)]/40 border border-[var(--border)] space-y-2">
+                      <div className="text-[11px] font-bold uppercase tracking-wider text-brand">
+                        Submission Review Summary
+                      </div>
+                      <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 text-[11px]">
+                        <div>
+                          <span className="text-[var(--text-muted)] block text-[10px]">Builder</span>
+                          <strong className="text-[var(--text-primary)]">
+                            {builders.find((b) => String(b._id) === String(addListingForm.developerId))?.companyName || 'Selected Builder'}
+                          </strong>
+                        </div>
+                        <div>
+                          <span className="text-[var(--text-muted)] block text-[10px]">Listing Type</span>
+                          <strong className="text-[var(--text-primary)]">
+                            {addListingForm.itemType === 'project' ? 'Developer Project' : 'Builder Property'}
+                          </strong>
+                        </div>
+                        <div>
+                          <span className="text-[var(--text-muted)] block text-[10px]">Title</span>
+                          <strong className="text-[var(--text-primary)]">{addListingForm.title}</strong>
+                        </div>
+                        <div>
+                          <span className="text-[var(--text-muted)] block text-[10px]">Location</span>
+                          <strong className="text-[var(--text-primary)]">
+                            {addListingForm.locality}, {addListingForm.city}
+                          </strong>
+                        </div>
+                        <div>
+                          <span className="text-[var(--text-muted)] block text-[10px]">RERA Phases</span>
+                          <strong className="text-[var(--text-primary)]">
+                            {addListingForm.reraList.filter((r) => r.reraNumber.trim()).length} added
+                          </strong>
+                        </div>
+                        <div>
+                          <span className="text-[var(--text-muted)] block text-[10px]">BHK & Media</span>
+                          <strong className="text-[var(--text-primary)]">
+                            {addListingForm.bhkConfigurations.filter((b) => b.bhkType.trim()).length} BHK • {(addListingForm.existingMediaUrls?.length || 0) + addListingForm.mediaFiles.length} Photos • {(addListingForm.existingVideoUrls?.length || 0) + addListingForm.videoFiles.length} Videos
+                          </strong>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <div className="space-y-1">
+                        <label className="text-[11px] font-semibold text-[var(--text-primary)] block">Publish Status</label>
+                        <select
+                          value={addListingForm.approvalStatus}
+                          onChange={(e) => setAddListingForm({ ...addListingForm, approvalStatus: e.target.value })}
+                          className="w-full px-3 py-2 rounded-xl bg-[var(--bg-muted)]/60 border border-[var(--border)] text-xs text-[var(--text-primary)] outline-none cursor-pointer font-semibold"
+                        >
+                          <option value="approved">Approved & Live Immediately</option>
+                          <option value="pending">Save to Pending Audit Queue</option>
+                          {editingListingId && <option value="rejected">Rejected / Archived</option>}
+                        </select>
+                      </div>
+                      <div className="space-y-1">
+                        <label className="text-[11px] font-semibold text-[var(--text-primary)] block">Admin Note (Internal Only)</label>
+                        <input
+                          type="text"
+                          value={addListingForm.adminNote}
+                          onChange={(e) => setAddListingForm({ ...addListingForm, adminNote: e.target.value })}
+                          placeholder="Optional internal audit note..."
+                          className="w-full px-3 py-2 rounded-xl bg-[var(--bg-muted)]/60 border border-[var(--border)] text-xs text-[var(--text-primary)] outline-none"
+                        />
+                      </div>
+                    </div>
+                  </>
+                )}
+              </div>
+
+              <div className="p-3.5 sm:p-4 border-t border-[var(--border)] bg-[var(--bg-muted)]/30 flex items-center justify-between gap-2 shrink-0">
+                <div>
+                  {addListingStep > 1 && (
+                    <button
+                      type="button"
+                      disabled={isCreatingListing}
+                      onClick={() => setAddListingStep((prev) => Math.max(1, prev - 1))}
+                      className="h-9 px-3.5 rounded-xl border border-[var(--border)] bg-[var(--bg-surface)] hover:bg-[var(--bg-muted)] text-xs font-semibold text-[var(--text-primary)] flex items-center gap-1 cursor-pointer transition-colors disabled:opacity-50"
+                    >
+                      <ChevronLeft size={14} />
+                      <span>Back</span>
+                    </button>
+                  )}
+                </div>
+
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    disabled={isCreatingListing}
+                    onClick={closeAddListingModal}
+                    className="h-9 px-3.5 rounded-xl border border-[var(--border)] bg-[var(--bg-surface)] hover:bg-[var(--bg-muted)] text-xs font-semibold text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer transition-colors disabled:opacity-50"
+                  >
+                    Cancel
+                  </button>
+
+                  {addListingStep < 5 ? (
+                    <button
+                      key="listing-next-step"
+                      type="button"
+                      onClick={(e) => {
+                        e.preventDefault();
+                        handleNextListingStep();
+                      }}
+                      className="h-9 px-4 rounded-xl bg-brand hover:bg-brand-dark text-white text-xs font-bold shadow-xs flex items-center gap-1.5 cursor-pointer transition-all active:scale-95"
+                    >
+                      <span>Next Step</span>
+                      <ChevronRight size={14} />
+                    </button>
+                  ) : (
+                    <button
+                      key="listing-submit-btn"
+                      type="submit"
+                      disabled={isCreatingListing}
+                      className="h-9 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs flex items-center gap-1.5 cursor-pointer transition-all active:scale-95 disabled:opacity-60"
+                    >
+                      <ShieldCheck size={14} />
+                      <span>
+                        {isCreatingListing
+                          ? (editingListingId ? 'Saving Changes...' : 'Uploading & Publishing...')
+                          : editingListingId
+                            ? `Save ${addListingForm.itemType === 'project' ? 'Project' : 'Property'} Changes`
+                            : addListingForm.approvalStatus === 'approved'
+                              ? `Create & Publish ${addListingForm.itemType === 'project' ? 'Project' : 'Property'}`
+                              : `Save ${addListingForm.itemType === 'project' ? 'Project' : 'Property'} Draft`}
+                      </span>
+                    </button>
+                  )}
+                </div>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+      {/* ── 17. EDIT TARGET CHOOSER MODAL (Builder vs Projects / Properties) ── */}
+      {editTargetBuilder && (() => {
+        const targetListings = getBuilderListings(editTargetBuilder);
+        return (
+          <div
+            onClick={(e) => { if (e.target === e.currentTarget) setEditTargetBuilder(null); }}
+            className="fixed inset-0 z-50 bg-black/55 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 animate-in fade-in duration-150"
+          >
+            <div className="w-full max-w-lg bg-[var(--bg-surface)] border border-[var(--border)] rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[85vh]">
+              <div className="p-4 border-b border-[var(--border)] bg-[var(--bg-muted)]/30 flex items-start justify-between gap-3 shrink-0">
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <div className="w-9 h-9 rounded-xl bg-amber-500/15 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
+                    <Pencil size={17} />
+                  </div>
+                  <div className="min-w-0">
+                    <h3 className="text-sm font-bold text-[var(--text-primary)] truncate">
+                      Edit — {editTargetBuilder.companyName || editTargetBuilder.name}
+                    </h3>
+                    <p className="text-[11px] text-[var(--text-muted)] truncate">
+                      Choose whether to edit Builder Profile or one of their Projects / Properties
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setEditTargetBuilder(null)}
+                  className="p-1.5 rounded-lg text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-muted)] transition-colors cursor-pointer shrink-0"
+                >
+                  <X size={16} />
+                </button>
+              </div>
+
+              <div className="p-4 space-y-4 overflow-y-auto custom-scrollbar text-xs">
+                {/* Option 1: Edit Builder Profile */}
+                <button
+                  type="button"
+                  onClick={() => {
+                    const target = editTargetBuilder;
+                    setEditTargetBuilder(null);
+                    openEditBuilderModal(target);
+                  }}
+                  className="w-full p-3.5 rounded-xl border border-amber-500/30 bg-amber-500/[0.06] hover:bg-amber-500/15 flex items-center justify-between gap-3 text-left transition-all cursor-pointer group"
+                >
+                  <div className="flex items-center gap-3 min-w-0">
+                    <div className="w-9 h-9 rounded-xl bg-amber-500/15 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
+                      <HardHat size={17} />
+                    </div>
+                    <div className="min-w-0">
+                      <div className="text-xs font-bold text-[var(--text-primary)] group-hover:text-amber-700 dark:group-hover:text-amber-300">
+                        Edit Builder Profile & Verification Docs
+                      </div>
+                      <div className="text-[11px] text-[var(--text-muted)] truncate">
+                        Company details, RERA/PAN/Logo, Bio & App Screen Live status
+                      </div>
+                    </div>
+                  </div>
+                  <ChevronRight size={15} className="text-amber-600 shrink-0 group-hover:translate-x-0.5 transition-transform" />
+                </button>
+
+                {/* Option 2: Edit Builder's Projects & Properties */}
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between">
+                    <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
+                      Edit Builder&apos;s Projects & Properties ({targetListings.all.length})
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const target = editTargetBuilder;
+                        setEditTargetBuilder(null);
+                        openAddListingModal(target);
+                      }}
+                      className="text-[11px] font-bold text-emerald-600 dark:text-emerald-400 hover:underline flex items-center gap-1 cursor-pointer"
+                    >
+                      <Plus size={12} /> Add New
+                    </button>
+                  </div>
+
+                  {targetListings.all.length === 0 ? (
+                    <div className="p-5 rounded-xl border border-dashed border-[var(--border)] bg-[var(--bg-muted)]/30 text-center space-y-2">
+                      <p className="text-xs text-[var(--text-muted)]">
+                        Is builder ke paas abhi koi Project ya Property listed nahi hai.
+                      </p>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const target = editTargetBuilder;
+                          setEditTargetBuilder(null);
+                          openAddListingModal(target);
+                        }}
+                        className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer"
+                      >
+                        <Plus size={12} /> Add Property / Project
+                      </button>
+                    </div>
+                  ) : (
+                    <div className="space-y-2 max-h-64 overflow-y-auto pr-1 custom-scrollbar">
+                      {targetListings.all.map((item) => (
+                        <button
+                          key={item._id || item.id}
+                          type="button"
+                          onClick={() => {
+                            setEditTargetBuilder(null);
+                            openEditInventoryModal(item);
+                          }}
+                          className="w-full p-2.5 rounded-xl border border-[var(--border)] bg-[var(--bg-muted)]/30 hover:border-brand/60 hover:bg-brand/[0.04] flex items-center justify-between gap-2.5 text-left transition-all cursor-pointer group"
+                        >
+                          <div className="flex items-center gap-2.5 min-w-0">
+                            <span
+                              className={`text-[9.5px] font-bold px-2 py-0.5 rounded-md uppercase shrink-0 ${
+                                item.itemType === 'project'
+                                  ? 'bg-purple-500/15 text-purple-700 dark:text-purple-300'
+                                  : 'bg-brand/15 text-brand'
+                              }`}
+                            >
+                              {item.itemType === 'project' ? 'Project' : 'Property'}
+                            </span>
+                            <div className="min-w-0">
+                              <div className="text-xs font-bold text-[var(--text-primary)] group-hover:text-brand truncate">
+                                {item.title}
+                              </div>
+                              <div className="text-[10.5px] text-[var(--text-muted)] truncate">
+                                {item.location} • {item.status}
+                              </div>
+                            </div>
+                          </div>
+                          <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-amber-700 dark:text-amber-400 shrink-0">
+                            <Pencil size={11} /> Edit
+                          </span>
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
     </div>
   );
 }

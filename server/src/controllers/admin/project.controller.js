@@ -7,6 +7,20 @@ const Project = require('../../models/project.model');
 const User = require('../../models/user.model');
 const DeveloperEnquiry = require('../../models/developer-enquiry.model');
 const { resolveCoordinatesAsync } = require('../../utils/geocoder.helper');
+const firebaseStorageService = require('../../services/firebaseStorage.service');
+
+const resolveProjectMediaUrl = async (req, file, folder = 'projects') => {
+  if (firebaseStorageService.isConfigured()) {
+    try {
+      const url = await firebaseStorageService.resolveFileUrl(req, file, folder);
+      if (url) return url;
+    } catch (_) {}
+  }
+  const protocol = req.headers['x-forwarded-proto'] || req.protocol || 'http';
+  const host = req.get('host') || 'localhost:5001';
+  const filename = file.filename || file;
+  return `${protocol}://${host}/uploads/${filename}`;
+};
 
 // @desc    Get all developer projects (with filters for status, projectType, approvalStatus)
 // @route   GET /api/admin/projects
@@ -166,10 +180,16 @@ exports.updateProjectStatus = async (req, res, next) => {
 exports.createProject = async (req, res, next) => {
   try {
     const {
-      projectName,
+      projectName: rawProjectName,
+      title,
       developer,
       developerName,
       reraProjectNumber,
+      reraNumber,
+      reraExpiryDate,
+      launchDate,
+      projectWebsite,
+      projectTagline,
       city,
       locality,
       fullAddress,
@@ -177,12 +197,22 @@ exports.createProject = async (req, res, next) => {
       projectType,
       projectStatus,
       totalUnits,
+      openSpacePercentage,
+      towers,
+      floors,
       possessionDate,
       shortDescription,
       approvalStatus,
+      adminNote,
+      amenities,
+      vastuCompliant,
     } = req.body;
 
-    let rawRera = req.body.reraNumbers !== undefined ? req.body.reraNumbers : req.body.reraProjectNumber;
+    const projectName = String(rawProjectName || title || '').trim();
+
+    let rawRera = req.body.reraNumbers !== undefined
+      ? req.body.reraNumbers
+      : (reraProjectNumber !== undefined ? reraProjectNumber : reraNumber);
     let parsedReraNumbers = [];
     if (typeof rawRera === 'string') {
       try {
@@ -262,17 +292,102 @@ exports.createProject = async (req, res, next) => {
       ...req.body,
     });
 
+    const uploadedFiles = Array.isArray(req.files) ? req.files : [];
+    const uploadedPhotoUrls = [];
+    const uploadedVideoUrls = [];
+    let uploadedMasterPlanUrl = req.body.masterPlanUrl ? String(req.body.masterPlanUrl).trim() : '';
+    let uploadedFloorPlanUrl = req.body.floorPlanUrl ? String(req.body.floorPlanUrl).trim() : '';
+    let uploadedBrochureUrl = req.body.brochureUrl ? String(req.body.brochureUrl).trim() : '';
+
+    for (const file of uploadedFiles) {
+      const field = String(file.fieldname || '').toLowerCase();
+      if (field === 'masterplan' || field === 'masterplanurl') {
+        uploadedMasterPlanUrl = await resolveProjectMediaUrl(req, file, 'projects/plans');
+      } else if (field === 'floorplan' || field === 'floorplanurl') {
+        uploadedFloorPlanUrl = await resolveProjectMediaUrl(req, file, 'projects/plans');
+      } else if (field === 'brochure' || field === 'brochureurl') {
+        uploadedBrochureUrl = await resolveProjectMediaUrl(req, file, 'projects/brochures');
+      } else if (field === 'projectvideos' || field === 'videos' || (file.mimetype && file.mimetype.startsWith('video/'))) {
+        uploadedVideoUrls.push(await resolveProjectMediaUrl(req, file, 'projects/videos'));
+      } else {
+        uploadedPhotoUrls.push(await resolveProjectMediaUrl(req, file, 'projects'));
+      }
+    }
+
+    const existingBodyPhotos = Array.isArray(req.body.projectPhotos)
+      ? req.body.projectPhotos
+      : (Array.isArray(req.body.images) ? req.body.images : []);
+    const existingBodyVideos = Array.isArray(req.body.projectVideos)
+      ? req.body.projectVideos
+      : (Array.isArray(req.body.videos) ? req.body.videos : []);
+
+    // Parse amenities (JSON array or comma-separated string)
+    let rawAmenities = amenities;
+    if (typeof rawAmenities === 'string' && rawAmenities.trim().startsWith('[')) {
+      try { rawAmenities = JSON.parse(rawAmenities); } catch (_) {}
+    }
+    const normalizedAmenities = Array.isArray(rawAmenities)
+      ? rawAmenities.map((a) => String(a).trim()).filter(Boolean)
+      : (typeof rawAmenities === 'string' && rawAmenities.trim()
+          ? rawAmenities.split(',').map((a) => a.trim()).filter(Boolean)
+          : []);
+
+    // Parse bhkConfigurations
+    let rawBhk = req.body.bhkConfigurations;
+    if (typeof rawBhk === 'string') {
+      try { rawBhk = JSON.parse(rawBhk); } catch { rawBhk = []; }
+    }
+    const normalizedBhkConfigs = Array.isArray(rawBhk)
+      ? rawBhk
+          .map((item) => {
+            const bhkType = String(item?.bhkType || item?.bhk || '').trim();
+            if (!bhkType) return null;
+            const minP = Number(item.minPrice) || 0;
+            const maxP = Number(item.maxPrice) || minP;
+            return {
+              bhkType,
+              carpetArea: item.carpetArea !== '' && item.carpetArea !== undefined ? Number(item.carpetArea) : undefined,
+              minPrice: minP,
+              maxPrice: maxP,
+              priceRangeText: String(item.priceRangeText || '').trim(),
+              availableUnits: Number(item.availableUnits) || 0,
+            };
+          })
+          .filter(Boolean)
+      : [];
+
+    // Parse nearbyLandmarks
+    let rawLandmarks = req.body.nearbyLandmarks;
+    if (typeof rawLandmarks === 'string') {
+      try { rawLandmarks = JSON.parse(rawLandmarks); } catch { rawLandmarks = []; }
+    }
+    const normalizedLandmarks = Array.isArray(rawLandmarks)
+      ? rawLandmarks
+          .map((lm) => {
+            const locationName = String(lm?.locationName || lm?.name || '').trim();
+            const distance = String(lm?.distance || '').trim();
+            return locationName ? { locationName, distance } : null;
+          })
+          .filter(Boolean)
+      : [];
+
+    const effectiveStatus = approvalStatus || 'approved';
+
     const newProject = await Project.create({
       submissionId,
       projectName,
       developer: devId,
       developerName: devName || 'Registered Developer',
       reraProjectNumber: effectiveReraNumber,
-      reraNumbers: parsedReraNumbers,
-      city,
-      locality,
-      fullAddress: fullAddress || `${locality}, ${city}`,
-      pincode: pincode || '122001',
+      reraNumbers: uniqueReraNumbers,
+      reraExpiryDate: reraExpiryDate ? String(reraExpiryDate).trim() : '',
+      launchDate: launchDate ? String(launchDate).trim() : '',
+      projectWebsite: projectWebsite ? String(projectWebsite).trim() : '',
+      projectTagline: projectTagline ? String(projectTagline).trim() : '',
+      city: String(city).trim(),
+      locality: String(locality).trim(),
+      fullAddress: String(fullAddress || `${locality}, ${city}`).trim(),
+      pincode: String(pincode || '122001').trim(),
       location: {
         type: 'Point',
         coordinates: resolvedCoords,
@@ -280,14 +395,27 @@ exports.createProject = async (req, res, next) => {
       projectType: projectType || 'Residential',
       projectStatus: projectStatus || 'Under Construction',
       totalUnits: Number(totalUnits) || 0,
-      possessionDate: possessionDate || 'Dec 2026',
-      shortDescription: shortDescription || req.body.description || '',
-      description: req.body.description || shortDescription || '',
-      projectPhotos: Array.isArray(req.body.projectPhotos) ? req.body.projectPhotos : (Array.isArray(req.body.images) ? req.body.images : []),
-      projectVideos: Array.isArray(req.body.projectVideos) ? req.body.projectVideos : (Array.isArray(req.body.videos) ? req.body.videos : []),
-      approvalStatus: approvalStatus || 'approved',
-      isLive: approvalStatus !== 'rejected' && approvalStatus !== 'pending',
+      openSpacePercentage: Number(openSpacePercentage) || 0,
+      towers: towers !== undefined && towers !== '' ? Number(towers) : 1,
+      floors: floors ? String(floors).trim() : '',
+      bhkConfigurations: normalizedBhkConfigs,
+      possessionDate: possessionDate ? String(possessionDate).trim() : 'Dec 2026',
+      shortDescription: String(shortDescription || req.body.description || '').trim(),
+      description: String(req.body.description || shortDescription || '').trim(),
+      adminNote: adminNote ? String(adminNote).trim() : '',
+      amenities: normalizedAmenities,
+      nearbyLandmarks: normalizedLandmarks,
+      vastuCompliant: vastuCompliant === true || vastuCompliant === 'true',
+      projectPhotos: [...existingBodyPhotos, ...uploadedPhotoUrls],
+      projectVideos: [...existingBodyVideos, ...uploadedVideoUrls],
+      masterPlanUrl: uploadedMasterPlanUrl || undefined,
+      floorPlanUrl: uploadedFloorPlanUrl || undefined,
+      brochureUrl: uploadedBrochureUrl || undefined,
+      approvalStatus: effectiveStatus,
+      isLive: effectiveStatus === 'approved',
     });
+
+    await newProject.populate('developer', 'name companyName email phone reraNumber builderDocs isVerified');
 
     res.status(201).json({
       status: 'success',
@@ -326,10 +454,12 @@ exports.updateProject = async (req, res, next) => {
       projectType,
       projectStatus,
       price,
+      developer,
       developerName,
       towers,
       floors,
       totalUnits,
+      openSpacePercentage,
       projectPhotos,
       projectVideos,
       images,
@@ -337,12 +467,29 @@ exports.updateProject = async (req, res, next) => {
       possessionDate,
       reraProjectNumber,
       reraNumber,
+      reraNumbers,
+      reraExpiryDate,
+      launchDate,
+      projectWebsite,
+      projectTagline,
+      bhkConfigurations,
+      nearbyLandmarks,
+      vastuCompliant,
       amenities,
+      adminNote,
+      approvalStatus,
       developerPhone,
       developerEmail,
     } = req.body;
 
     if (projectName || title) project.projectName = projectName || title;
+    if (developer) {
+      const devUser = await User.findById(developer);
+      if (devUser) {
+        project.developer = devUser._id;
+        project.developerName = devUser.companyName || devUser.name;
+      }
+    }
     if (description !== undefined) {
       project.description = String(description || '').trim();
       if (!project.shortDescription) project.shortDescription = project.description;
@@ -351,27 +498,116 @@ exports.updateProject = async (req, res, next) => {
       project.shortDescription = String(shortDescription || '').trim();
       if (!project.description) project.description = project.shortDescription;
     }
-    if (city !== undefined) project.city = city;
-    if (locality !== undefined) project.locality = locality;
-    if (fullAddress !== undefined) project.fullAddress = fullAddress;
-    if (pincode !== undefined) project.pincode = pincode;
+    if (city !== undefined) project.city = String(city).trim();
+    if (locality !== undefined) project.locality = String(locality).trim();
+    if (fullAddress !== undefined) project.fullAddress = String(fullAddress).trim();
+    if (pincode !== undefined) project.pincode = String(pincode).trim();
     if (projectType) project.projectType = projectType;
     if (possessionDate !== undefined) project.possessionDate = String(possessionDate).trim();
-    if (reraProjectNumber || reraNumber) {
-      const rNum = String(reraProjectNumber || reraNumber).trim();
-      project.reraProjectNumber = rNum;
-      if (rNum) {
-        project.reraNumbers = [{ name: 'Phase 1', reraNumber: rNum }];
+    if (reraExpiryDate !== undefined) project.reraExpiryDate = String(reraExpiryDate).trim();
+    if (launchDate !== undefined) project.launchDate = String(launchDate).trim();
+    if (projectWebsite !== undefined) project.projectWebsite = String(projectWebsite).trim();
+    if (projectTagline !== undefined) project.projectTagline = String(projectTagline).trim();
+    if (adminNote !== undefined) project.adminNote = String(adminNote || '').trim();
+    if (vastuCompliant !== undefined) {
+      project.vastuCompliant = vastuCompliant === true || vastuCompliant === 'true';
+    }
+    if (openSpacePercentage !== undefined && openSpacePercentage !== '') {
+      project.openSpacePercentage = Number(openSpacePercentage) || 0;
+    }
+
+    // Multiple RERA Numbers support
+    if (reraNumbers !== undefined || reraProjectNumber || reraNumber) {
+      let rawRera = reraNumbers !== undefined ? reraNumbers : (reraProjectNumber || reraNumber);
+      let parsedRera = [];
+      if (typeof rawRera === 'string') {
+        try {
+          const parsed = JSON.parse(rawRera);
+          if (Array.isArray(parsed)) parsedRera = parsed;
+          else if (parsed && typeof parsed === 'object') parsedRera = [parsed];
+          else if (parsed) parsedRera = [{ reraNumber: String(parsed) }];
+        } catch {
+          parsedRera = rawRera.includes(',')
+            ? rawRera.split(',').map((r) => ({ reraNumber: r }))
+            : [{ reraNumber: rawRera }];
+        }
+      } else if (Array.isArray(rawRera)) {
+        parsedRera = rawRera;
+      }
+      const normalizedReras = parsedRera
+        .map((item, idx) => {
+          if (typeof item === 'string') {
+            const t = item.trim();
+            return t ? { name: `Phase ${idx + 1}`, reraNumber: t } : null;
+          }
+          const num = String(item?.reraNumber || item?.number || '').trim();
+          if (!num) return null;
+          return { name: String(item?.name || `Phase ${idx + 1}`).trim(), reraNumber: num };
+        })
+        .filter(Boolean);
+      if (normalizedReras.length > 0) {
+        project.reraNumbers = normalizedReras;
+        project.reraProjectNumber = normalizedReras[0].reraNumber;
       }
     }
+
+    // Amenities (JSON array or comma-separated)
     if (amenities !== undefined) {
-      project.amenities = Array.isArray(amenities)
-        ? amenities
-        : String(amenities)
+      let rawAmenities = amenities;
+      if (typeof rawAmenities === 'string' && rawAmenities.trim().startsWith('[')) {
+        try { rawAmenities = JSON.parse(rawAmenities); } catch (_) {}
+      }
+      project.amenities = Array.isArray(rawAmenities)
+        ? rawAmenities.map((s) => String(s).trim()).filter(Boolean)
+        : String(rawAmenities || '')
             .split(',')
             .map((s) => s.trim())
             .filter(Boolean);
     }
+
+    // BHK Configurations
+    if (bhkConfigurations !== undefined) {
+      let rawBhk = bhkConfigurations;
+      if (typeof rawBhk === 'string') {
+        try { rawBhk = JSON.parse(rawBhk); } catch { rawBhk = []; }
+      }
+      if (Array.isArray(rawBhk)) {
+        project.bhkConfigurations = rawBhk
+          .map((item) => {
+            const bhkType = String(item?.bhkType || item?.bhk || '').trim();
+            if (!bhkType) return null;
+            const minP = Number(item.minPrice) || 0;
+            const maxP = Number(item.maxPrice) || minP;
+            return {
+              bhkType,
+              carpetArea: item.carpetArea !== '' && item.carpetArea !== undefined ? Number(item.carpetArea) : undefined,
+              minPrice: minP,
+              maxPrice: maxP,
+              priceRangeText: String(item.priceRangeText || '').trim(),
+              availableUnits: Number(item.availableUnits) || 0,
+            };
+          })
+          .filter(Boolean);
+      }
+    }
+
+    // Nearby Landmarks
+    if (nearbyLandmarks !== undefined) {
+      let rawLandmarks = nearbyLandmarks;
+      if (typeof rawLandmarks === 'string') {
+        try { rawLandmarks = JSON.parse(rawLandmarks); } catch { rawLandmarks = []; }
+      }
+      if (Array.isArray(rawLandmarks)) {
+        project.nearbyLandmarks = rawLandmarks
+          .map((lm) => {
+            const locationName = String(lm?.locationName || lm?.name || '').trim();
+            const distance = String(lm?.distance || '').trim();
+            return locationName ? { locationName, distance } : null;
+          })
+          .filter(Boolean);
+      }
+    }
+
     if (projectStatus) {
       const lower = String(projectStatus).toLowerCase().trim();
       if (lower === 'ready to move') project.projectStatus = 'Ready to Move';
@@ -379,9 +615,13 @@ exports.updateProject = async (req, res, next) => {
       else project.projectStatus = 'Under Construction';
     }
     if (developerName) project.developerName = developerName;
-    if (towers !== undefined) project.towers = Number(towers);
+    if (towers !== undefined && towers !== '') project.towers = Number(towers);
     if (floors !== undefined) project.floors = String(floors);
-    if (totalUnits !== undefined) project.totalUnits = Number(totalUnits);
+    if (totalUnits !== undefined && totalUnits !== '') project.totalUnits = Number(totalUnits);
+    if (approvalStatus && ['approved', 'pending', 'rejected'].includes(approvalStatus)) {
+      project.approvalStatus = approvalStatus;
+      project.isLive = approvalStatus === 'approved';
+    }
 
     // Update developer user record if developer is populated and details are provided
     if (project.developer && (developerName || developerPhone || developerEmail)) {
@@ -395,10 +635,57 @@ exports.updateProject = async (req, res, next) => {
         console.warn('Could not update developer contact info:', dErr.message);
       }
     }
-    if (projectPhotos !== undefined) project.projectPhotos = Array.isArray(projectPhotos) ? projectPhotos : [];
-    else if (images !== undefined) project.projectPhotos = Array.isArray(images) ? images : [];
-    if (projectVideos !== undefined) project.projectVideos = Array.isArray(projectVideos) ? projectVideos : [];
-    else if (videos !== undefined) project.projectVideos = Array.isArray(videos) ? videos : [];
+
+    // Handle uploaded files + existing retained URLs
+    const uploadedFiles = Array.isArray(req.files) ? req.files : [];
+    const newUploadedPhotos = [];
+    const newUploadedVideos = [];
+    for (const file of uploadedFiles) {
+      const field = String(file.fieldname || '').toLowerCase();
+      if (field === 'masterplan' || field === 'masterplanurl') {
+        project.masterPlanUrl = await resolveProjectMediaUrl(req, file, 'projects/plans');
+      } else if (field === 'floorplan' || field === 'floorplanurl') {
+        project.floorPlanUrl = await resolveProjectMediaUrl(req, file, 'projects/plans');
+      } else if (field === 'brochure' || field === 'brochureurl') {
+        project.brochureUrl = await resolveProjectMediaUrl(req, file, 'projects/brochures');
+      } else if (field === 'projectvideos' || field === 'videos' || (file.mimetype && file.mimetype.startsWith('video/'))) {
+        newUploadedVideos.push(await resolveProjectMediaUrl(req, file, 'projects/videos'));
+      } else {
+        newUploadedPhotos.push(await resolveProjectMediaUrl(req, file, 'projects'));
+      }
+    }
+
+    if (req.body.masterPlanUrl !== undefined && !uploadedFiles.some((f) => String(f.fieldname || '').toLowerCase().includes('masterplan'))) {
+      project.masterPlanUrl = String(req.body.masterPlanUrl || '').trim() || undefined;
+    }
+    if (req.body.floorPlanUrl !== undefined && !uploadedFiles.some((f) => String(f.fieldname || '').toLowerCase().includes('floorplan'))) {
+      project.floorPlanUrl = String(req.body.floorPlanUrl || '').trim() || undefined;
+    }
+    if (req.body.brochureUrl !== undefined && !uploadedFiles.some((f) => String(f.fieldname || '').toLowerCase().includes('brochure'))) {
+      project.brochureUrl = String(req.body.brochureUrl || '').trim() || undefined;
+    }
+
+    if (req.body.existingPhotos !== undefined) {
+      let keptPhotos = [];
+      try { keptPhotos = JSON.parse(req.body.existingPhotos); } catch { keptPhotos = []; }
+      project.projectPhotos = [...(Array.isArray(keptPhotos) ? keptPhotos : []), ...newUploadedPhotos];
+    } else if (projectPhotos !== undefined || images !== undefined) {
+      const basePhotos = Array.isArray(projectPhotos) ? projectPhotos : (Array.isArray(images) ? images : []);
+      project.projectPhotos = [...basePhotos, ...newUploadedPhotos];
+    } else if (newUploadedPhotos.length > 0) {
+      project.projectPhotos = [...(project.projectPhotos || []), ...newUploadedPhotos];
+    }
+
+    if (req.body.existingVideos !== undefined) {
+      let keptVideos = [];
+      try { keptVideos = JSON.parse(req.body.existingVideos); } catch { keptVideos = []; }
+      project.projectVideos = [...(Array.isArray(keptVideos) ? keptVideos : []), ...newUploadedVideos];
+    } else if (projectVideos !== undefined || videos !== undefined) {
+      const baseVideos = Array.isArray(projectVideos) ? projectVideos : (Array.isArray(videos) ? videos : []);
+      project.projectVideos = [...baseVideos, ...newUploadedVideos];
+    } else if (newUploadedVideos.length > 0) {
+      project.projectVideos = [...(project.projectVideos || []), ...newUploadedVideos];
+    }
     if (
       req.body.longitude !== undefined ||
       req.body.latitude !== undefined ||

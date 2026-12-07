@@ -7,6 +7,19 @@ const express = require('express');
 const propertyController = require('../../controllers/admin/property.controller');
 const protect = require('../../middlewares/auth.middleware');
 const restrictTo = require('../../middlewares/role.middleware');
+const upload = require('../../middlewares/upload.middleware');
+
+const safeUploadAny = (req, res, next) => {
+  upload.any()(req, res, (err) => {
+    if (err) {
+      return res.status(400).json({
+        status: 'fail',
+        message: err.message || 'Media upload error occurred.',
+      });
+    }
+    next();
+  });
+};
 
 const router = express.Router();
 
@@ -36,7 +49,8 @@ router.use(restrictTo('admin'));
  *         description: Unauthorized
  */
 router.route('/')
-  .get(propertyController.getAllProperties);
+  .get(propertyController.getAllProperties)
+  .post(safeUploadAny, propertyController.createProperty);
 
 // Check and trigger 3-day sale confirmation notifications
 router.get('/check-sale-confirmations', propertyController.checkSaleConfirmations);
@@ -64,8 +78,8 @@ router.get('/check-sale-confirmations', propertyController.checkSaleConfirmation
  *         description: Property not found
  */
 router.route('/:id')
-  .put(propertyController.updateProperty)
-  .patch(propertyController.updateProperty)
+  .put(safeUploadAny, propertyController.updateProperty)
+  .patch(safeUploadAny, propertyController.updateProperty)
   .delete(propertyController.deleteProperty);
 
 /**
@@ -110,6 +124,7 @@ router.patch('/:id/commission-discount', propertyController.updateCommissionDisc
 router.patch('/:id/mark-sold', propertyController.markPropertyAsSold);
 router.patch('/:id/confirm-sale', propertyController.confirmPropertySale);
 router.patch('/:id/toggle-sold', propertyController.toggleSoldStatus);
+router.patch('/:id/key-handover', propertyController.toggleKeyHandover);
 
 /**
  * @swagger

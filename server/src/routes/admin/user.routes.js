@@ -7,6 +7,19 @@ const express = require('express');
 const userController = require('../../controllers/admin/user.controller');
 const protect = require('../../middlewares/auth.middleware');
 const restrictTo = require('../../middlewares/role.middleware');
+const upload = require('../../middlewares/upload.middleware');
+
+const safeUploadAny = (req, res, next) => {
+  upload.any()(req, res, (err) => {
+    if (err) {
+      return res.status(400).json({
+        status: 'fail',
+        message: err.message || 'Document upload error occurred.',
+      });
+    }
+    next();
+  });
+};
 
 const router = express.Router();
 
@@ -38,6 +51,12 @@ router.use(restrictTo('admin'));
 router.route('/')
   .get(userController.getAllUsers)
   .post(userController.createUser);
+
+// Dedicated Builder / Developer onboarding & edit endpoints (multipart document upload)
+router.post('/builders', safeUploadAny, userController.createBuilderByAdmin);
+router.route('/builders/:id')
+  .patch(safeUploadAny, userController.updateBuilderByAdmin)
+  .put(safeUploadAny, userController.updateBuilderByAdmin);
 
 /**
  * @swagger

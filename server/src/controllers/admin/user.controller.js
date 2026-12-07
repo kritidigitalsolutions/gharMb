@@ -4,6 +4,21 @@
  */
 
 const User = require('../../models/user.model');
+const firebaseStorageService = require('../../services/firebaseStorage.service');
+
+// Helper to resolve uploaded file URL via Firebase Storage with local /uploads fallback
+const resolveBuilderFileUrl = async (req, file, folder = 'developers') => {
+  if (firebaseStorageService.isConfigured()) {
+    try {
+      const url = await firebaseStorageService.resolveFileUrl(req, file, folder);
+      if (url) return url;
+    } catch (_) {}
+  }
+  const protocol = req.headers['x-forwarded-proto'] || req.protocol || 'http';
+  const host = req.get('host') || 'localhost:5001';
+  const filename = file.filename || file;
+  return `${protocol}://${host}/uploads/${filename}`;
+};
 
 // Helper to normalize phone numbers (+91XXXXXXXXXX)
 const normalizePhone = (phone) => {
@@ -927,6 +942,205 @@ exports.createUser = async (req, res, next) => {
       data: {
         user: newUser,
       },
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// Shared builder payload validation, uniqueness checks, and multipart document resolver
+const buildValidatedBuilderPayload = async (req, existingBuilder = null) => {
+  const {
+    name,
+    email,
+    phone,
+    mobileNumber,
+    companyName,
+    reraNumber,
+    gstNumber,
+    yearsInBusiness,
+    cityOfOperation,
+    bio,
+    unitsDelivered,
+    builderVerificationStatus,
+    status,
+  } = req.body;
+
+  const cleanName = String(name || '').trim();
+  const phoneInput = phone || mobileNumber;
+  const cleanCompanyName = String(companyName || '').trim();
+  const cleanRera = String(reraNumber || '').trim();
+  const cleanCity = String(cityOfOperation || '').trim();
+  const cleanEmail = email ? String(email).toLowerCase().trim() : '';
+
+  if (!cleanName || !phoneInput || !cleanCompanyName || !cleanRera || !cleanCity) {
+    return {
+      errorStatus: 400,
+      errorMessage: 'Name, mobile number, company name, RERA number, and city of operation are required.',
+    };
+  }
+
+  const normalizedPhone = normalizePhone(phoneInput);
+  if (normalizedPhone.replace(/\D/g, '').length < 10) {
+    return {
+      errorStatus: 400,
+      errorMessage: 'Please provide a valid mobile number (at least 10 digits).',
+    };
+  }
+
+  const excludeSelf = existingBuilder ? { _id: { $ne: existingBuilder._id } } : {};
+
+  const existingPhone = await User.findOne({ phone: normalizedPhone, ...excludeSelf });
+  if (existingPhone) {
+    return { errorStatus: 400, errorMessage: 'An account with this mobile number already exists.' };
+  }
+
+  if (cleanEmail) {
+    const existingEmail = await User.findOne({ email: cleanEmail, ...excludeSelf });
+    if (existingEmail) {
+      return { errorStatus: 400, errorMessage: 'An account with this email address already exists.' };
+    }
+  }
+
+  const existingRera = await User.findOne({ reraNumber: cleanRera, ...excludeSelf });
+  if (existingRera) {
+    return {
+      errorStatus: 400,
+      errorMessage: 'A developer or agent with this RERA registration number is already registered.',
+    };
+  }
+
+  const existingDocs = existingBuilder?.builderDocs || {};
+  let reraCertificate = req.body.reraCertificate !== undefined
+    ? String(req.body.reraCertificate || '').trim()
+    : (existingDocs.reraCertificate || '');
+  let panCard = req.body.panCard !== undefined
+    ? String(req.body.panCard || '').trim()
+    : (existingDocs.panCard || '');
+  let companyLogo = req.body.companyLogo !== undefined
+    ? String(req.body.companyLogo || '').trim()
+    : (existingDocs.companyLogo || '');
+
+  if (req.files && req.files.length > 0) {
+    for (const file of req.files) {
+      const fileUrl = await resolveBuilderFileUrl(req, file, 'developers');
+      const fieldname = (file.fieldname || '').toLowerCase();
+      if (fieldname.includes('rera')) {
+        reraCertificate = fileUrl;
+      } else if (fieldname.includes('pan')) {
+        panCard = fileUrl;
+      } else if (fieldname.includes('logo') || fieldname.includes('avatar') || fieldname.includes('photo')) {
+        companyLogo = fileUrl;
+      }
+    }
+  }
+
+  if (!reraCertificate || !panCard) {
+    return {
+      errorStatus: 400,
+      errorMessage: 'Both RERA certificate and PAN card documents are mandatory.',
+    };
+  }
+
+  const isIsoCertified = req.body.isIsoCertified === true || req.body.isIsoCertified === 'true';
+  const targetVerificationStatus = ['approved', 'pending', 'rejected'].includes(builderVerificationStatus)
+    ? builderVerificationStatus
+    : (existingBuilder?.builderVerificationStatus || 'approved');
+  const isApproved = targetVerificationStatus === 'approved';
+  const isLive = isApproved && req.body.isLive !== false && req.body.isLive !== 'false';
+
+  const rawAdminNote = req.body.adminNote !== undefined
+    ? req.body.adminNote
+    : (req.body.note !== undefined ? req.body.note : req.body.privateNote);
+
+  return {
+    payload: {
+      name: cleanName,
+      email: cleanEmail || undefined,
+      phone: normalizedPhone,
+      role: 'builder',
+      status: status || existingBuilder?.status || 'Active',
+      companyName: cleanCompanyName,
+      reraNumber: cleanRera,
+      gstNumber: gstNumber ? String(gstNumber).trim().toUpperCase() : '',
+      yearsInBusiness: yearsInBusiness ? String(yearsInBusiness).trim() : undefined,
+      cityOfOperation: cleanCity,
+      address: {
+        ...(existingBuilder?.address?.toObject ? existingBuilder.address.toObject() : (existingBuilder?.address || {})),
+        formattedAddress: `${cleanCity}, India`,
+        city: cleanCity,
+      },
+      builderDocs: {
+        reraCertificate,
+        panCard,
+        companyLogo,
+      },
+      profilePicture: companyLogo || existingBuilder?.profilePicture || undefined,
+      bio: bio !== undefined ? String(bio || '').trim().slice(0, 1000) : (existingBuilder?.bio || ''),
+      unitsDelivered: unitsDelivered !== undefined && String(unitsDelivered).trim() !== ''
+        ? String(unitsDelivered).trim()
+        : (existingBuilder?.unitsDelivered || '0'),
+      isIsoCertified,
+      builderVerificationStatus: targetVerificationStatus,
+      isVerified: isApproved,
+      isLive,
+      isOnboardingCompleted: true,
+      isBasicInfoCompleted: true,
+      adminNote: rawAdminNote !== undefined ? String(rawAdminNote || '').trim() : (existingBuilder?.adminNote || ''),
+    },
+  };
+};
+
+// @desc    Create & verify a Builder / Developer account by administrator (mirrors mobile 3-step flow)
+// @route   POST /api/admin/users/builders
+// @access  Private (Admin only)
+exports.createBuilderByAdmin = async (req, res, next) => {
+  try {
+    const result = await buildValidatedBuilderPayload(req, null);
+    if (result.errorStatus) {
+      return res.status(result.errorStatus).json({ status: 'fail', message: result.errorMessage });
+    }
+
+    const newBuilder = await User.create(result.payload);
+    const isApproved = newBuilder.builderVerificationStatus === 'approved';
+
+    res.status(201).json({
+      status: 'success',
+      message: isApproved
+        ? `Builder ${newBuilder.companyName} created, verified, and published live!`
+        : `Builder ${newBuilder.companyName} created and queued for pending audit.`,
+      data: { user: newBuilder },
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// @desc    Update a Builder / Developer profile & documents by administrator
+// @route   PATCH /api/admin/users/builders/:id OR PUT /api/admin/users/builders/:id
+// @access  Private (Admin only)
+exports.updateBuilderByAdmin = async (req, res, next) => {
+  try {
+    const existingBuilder = await User.findById(req.params.id);
+    if (!existingBuilder) {
+      return res.status(404).json({ status: 'fail', message: 'No builder found with that ID.' });
+    }
+
+    const result = await buildValidatedBuilderPayload(req, existingBuilder);
+    if (result.errorStatus) {
+      return res.status(result.errorStatus).json({ status: 'fail', message: result.errorMessage });
+    }
+
+    const updatedBuilder = await User.findByIdAndUpdate(
+      req.params.id,
+      result.payload,
+      { new: true, runValidators: true }
+    );
+
+    res.status(200).json({
+      status: 'success',
+      message: `Builder ${updatedBuilder.companyName} updated successfully!`,
+      data: { user: updatedBuilder },
     });
   } catch (error) {
     next(error);

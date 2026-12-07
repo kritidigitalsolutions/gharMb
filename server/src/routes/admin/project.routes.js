@@ -7,6 +7,19 @@ const express = require('express');
 const projectController = require('../../controllers/admin/project.controller');
 const protect = require('../../middlewares/auth.middleware');
 const restrictTo = require('../../middlewares/role.middleware');
+const upload = require('../../middlewares/upload.middleware');
+
+const safeUploadAny = (req, res, next) => {
+  upload.any()(req, res, (err) => {
+    if (err) {
+      return res.status(400).json({
+        status: 'fail',
+        message: err.message || 'Media upload error occurred.',
+      });
+    }
+    next();
+  });
+};
 
 const router = express.Router();
 
@@ -35,7 +48,7 @@ router.use(restrictTo('admin'));
  *         description: Unauthorized
  */
 router.get('/', projectController.getAllProjects);
-router.post('/', projectController.createProject);
+router.post('/', safeUploadAny, projectController.createProject);
 
 /**
  * @swagger
@@ -152,8 +165,8 @@ router.route('/:id/investment-score')
  *         description: Project not found
  */
 router.route('/:id')
-  .put(projectController.updateProject)
-  .patch(projectController.updateProject)
+  .put(safeUploadAny, projectController.updateProject)
+  .patch(safeUploadAny, projectController.updateProject)
   .delete(projectController.deleteProject);
 
 module.exports = router;
