@@ -2756,26 +2756,36 @@ export default function PropertyVerification() {
           {/* Drawer Window */}
           <div className="relative w-full max-w-2xl bg-[var(--bg-surface)] h-full shadow-2xl flex flex-col z-10 border-l border-[var(--border)] animate-in slide-in-from-right duration-250">
             
-            {/* ── Drawer Header ── */}
-            <div className="p-3 sm:p-4 border-b border-[var(--border)] flex items-center justify-between gap-2 shrink-0 bg-[var(--bg-surface)]">
-              <div className="flex items-center gap-2 min-w-0 flex-1">
-                <Badge color="brand" variant="soft" size="sm" className="shrink-0 font-mono">
-                  {selectedItem.id}
-                </Badge>
-                <h2 className="font-bold text-sm sm:text-base text-[var(--text-primary)] truncate" title={selectedItem.title}>
-                  {selectedItem.title}
-                </h2>
+            {/* ── Drawer Header (Mobile-Responsive: stacked rows < sm, inline >= sm) ── */}
+            <div className="p-3 sm:p-4 border-b border-[var(--border)] flex flex-col sm:flex-row sm:items-center justify-between gap-2 sm:gap-3 shrink-0 bg-[var(--bg-surface)]">
+              <div className="flex items-center justify-between gap-2 min-w-0 w-full sm:w-auto sm:flex-1">
+                <div className="flex items-center gap-2 min-w-0 flex-1">
+                  <Badge color="brand" variant="soft" size="sm" className="shrink-0 font-mono text-[10px] sm:text-xs max-w-[140px] sm:max-w-none truncate">
+                    {selectedItem.id}
+                  </Badge>
+                  <h2 className="font-bold text-xs sm:text-base text-[var(--text-primary)] truncate" title={selectedItem.title}>
+                    {selectedItem.title}
+                  </h2>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setIsDrawerOpen(false)}
+                  className="sm:hidden w-7 h-7 flex items-center justify-center rounded-full text-[var(--text-muted)] hover:bg-[var(--bg-muted)] hover:text-[var(--text-primary)] transition-colors cursor-pointer shrink-0"
+                  title="Close Drawer"
+                >
+                  <X size={16} />
+                </button>
               </div>
 
-              <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+              <div className="flex items-center flex-wrap gap-1.5 sm:gap-2 w-full sm:w-auto sm:justify-end shrink-0">
                 {selectedItem.status !== 'Approved' && (
                   <button
                     type="button"
                     onClick={() => handleApproveClick(selectedItem)}
                     disabled={isSubmittingAction}
-                    className="h-7 sm:h-8 px-2.5 sm:px-3 rounded-full text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs cursor-pointer flex items-center gap-1 transition-all active:scale-95 disabled:opacity-50"
+                    className="h-7 sm:h-8 px-2.5 sm:px-3 rounded-full text-[11px] sm:text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs cursor-pointer flex items-center gap-1 transition-all active:scale-95 disabled:opacity-50 whitespace-nowrap"
                   >
-                    <Check size={13} strokeWidth={2.5} />
+                    <Check size={12} strokeWidth={2.5} />
                     <span>Approve<span className="hidden sm:inline"> & Set Commission</span></span>
                   </button>
                 )}
@@ -2785,9 +2795,9 @@ export default function PropertyVerification() {
                     type="button"
                     onClick={() => setShowRejectModal(true)}
                     disabled={isSubmittingAction}
-                    className="h-7 sm:h-8 px-2.5 sm:px-3 rounded-full text-xs font-semibold bg-red-500/12 text-red-700 dark:text-red-400 hover:bg-red-500 hover:text-white border border-red-500/25 cursor-pointer flex items-center gap-1 transition-all active:scale-95 disabled:opacity-50"
+                    className="h-7 sm:h-8 px-2.5 sm:px-3 rounded-full text-[11px] sm:text-xs font-semibold bg-red-500/12 text-red-700 dark:text-red-400 hover:bg-red-500 hover:text-white border border-red-500/25 cursor-pointer flex items-center gap-1 transition-all active:scale-95 disabled:opacity-50 whitespace-nowrap"
                   >
-                    <X size={13} strokeWidth={2.5} />
+                    <X size={12} strokeWidth={2.5} />
                     <span>Reject</span>
                   </button>
                 )}
@@ -2802,21 +2812,22 @@ export default function PropertyVerification() {
                       setIsDrawerEditing(false);
                     }
                   }}
-                  className={`h-7 sm:h-8 px-2.5 sm:px-3 rounded-full text-xs font-semibold cursor-pointer flex items-center gap-1.5 transition-all active:scale-95 ${
+                  className={`h-7 sm:h-8 px-2.5 sm:px-3 rounded-full text-[11px] sm:text-xs font-semibold cursor-pointer flex items-center gap-1.5 transition-all active:scale-95 whitespace-nowrap ${
                     isDrawerEditing
                       ? 'bg-amber-500 hover:bg-amber-600 text-white shadow-xs'
                       : 'bg-blue-500/12 text-blue-700 dark:text-blue-400 hover:bg-blue-600 hover:text-white border border-blue-500/25'
                   }`}
                   title={isDrawerEditing ? 'Exit Live Edit Mode' : 'Edit Listing & Media on this page'}
                 >
-                  <Pencil size={12} strokeWidth={2.2} />
-                  <span>{isDrawerEditing ? 'Exit Edit' : 'Edit Listing & Media'}</span>
+                  <Pencil size={11} strokeWidth={2.2} />
+                  <span>{isDrawerEditing ? 'Exit Edit' : 'Edit'}<span className="hidden sm:inline">{isDrawerEditing ? '' : ' Listing & Media'}</span></span>
                 </button>
 
                 <button
                   type="button"
                   onClick={() => setIsDrawerOpen(false)}
-                  className="w-7 h-7 sm:w-8 sm:h-8 flex items-center justify-center rounded-full text-[var(--text-muted)] hover:bg-[var(--bg-muted)] hover:text-[var(--text-primary)] transition-colors cursor-pointer"
+                  className="hidden sm:flex w-8 h-8 items-center justify-center rounded-full text-[var(--text-muted)] hover:bg-[var(--bg-muted)] hover:text-[var(--text-primary)] transition-colors cursor-pointer"
+                  title="Close Drawer"
                 >
                   <X size={16} />
                 </button>
@@ -2824,11 +2835,11 @@ export default function PropertyVerification() {
             </div>
 
             {/* ── Drawer Navigation Tabs ── */}
-            <div className="flex items-center gap-3 sm:gap-4 px-3 sm:px-4 border-b border-[var(--border)]/70 text-xs font-bold text-[var(--text-muted)] bg-[var(--bg-muted)]/30 shrink-0 overflow-x-auto no-scrollbar">
+            <div className="flex items-center gap-4 px-3 sm:px-4 border-b border-[var(--border)]/70 text-[11.5px] sm:text-xs font-bold text-[var(--text-muted)] bg-[var(--bg-muted)]/30 shrink-0 overflow-x-auto no-scrollbar">
               <button
                 type="button"
                 onClick={() => setActiveDrawerTab('overview')}
-                className={`py-2.5 border-b-2 transition-colors cursor-pointer ${
+                className={`py-2.5 border-b-2 transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
                   activeDrawerTab === 'overview' ? 'border-brand text-brand' : 'border-transparent hover:text-[var(--text-primary)]'
                 }`}
               >
@@ -2837,7 +2848,7 @@ export default function PropertyVerification() {
               <button
                 type="button"
                 onClick={() => setActiveDrawerTab('gallery')}
-                className={`py-2.5 border-b-2 transition-colors cursor-pointer flex items-center gap-1 ${
+                className={`py-2.5 border-b-2 transition-colors cursor-pointer flex items-center gap-1 whitespace-nowrap shrink-0 ${
                   activeDrawerTab === 'gallery' ? 'border-brand text-brand' : 'border-transparent hover:text-[var(--text-primary)]'
                 }`}
               >
@@ -2849,7 +2860,7 @@ export default function PropertyVerification() {
               <button
                 type="button"
                 onClick={() => setActiveDrawerTab('docs')}
-                className={`py-2.5 border-b-2 transition-colors cursor-pointer ${
+                className={`py-2.5 border-b-2 transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
                   activeDrawerTab === 'docs' ? 'border-brand text-brand' : 'border-transparent hover:text-[var(--text-primary)]'
                 }`}
               >
@@ -2858,7 +2869,7 @@ export default function PropertyVerification() {
             </div>
 
             {/* ── Drawer Scrollable Body ── */}
-            <div className="flex-1 overflow-y-auto p-5 space-y-5 custom-scrollbar">
+            <div className="flex-1 overflow-y-auto overflow-x-hidden p-3.5 sm:p-5 space-y-4 sm:space-y-5 custom-scrollbar">
               
               {/* If Rejected Alert Banner */}
               {selectedItem.status === 'Rejected' && selectedItem.rejectionReason && (
@@ -2888,7 +2899,7 @@ export default function PropertyVerification() {
                       </p>
                     </div>
                   </div>
-                  <div className="flex items-center gap-2 pt-1 border-t border-amber-500/20">
+                  <div className="flex flex-wrap items-center gap-2 pt-1 border-t border-amber-500/20">
                     <button
                       type="button"
                       onClick={() => { setConfirmSaleAction('confirm'); setShowConfirmSaleModal(true); }}
@@ -3281,21 +3292,23 @@ export default function PropertyVerification() {
                 ) : (
                 <div className="space-y-5">
                   {/* Price & Summary Header Box */}
-                  <div className="p-4 rounded-2xl bg-[var(--bg-muted)]/50 border border-[var(--border)] flex items-center justify-between">
-                    <div>
+                  <div className="p-3 sm:p-4 rounded-2xl bg-[var(--bg-muted)]/50 border border-[var(--border)] flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                    <div className="min-w-0">
                       <span className="text-[11px] text-[var(--text-muted)] font-medium block">
                         Listing Price ({selectedItem.listingFor})
                       </span>
-                      <span className="text-2xl font-black text-brand tracking-tight">
-                        {selectedItem.price}
-                      </span>
-                      {selectedItem.pricePerSqFt && (
-                        <span className="text-xs text-[var(--text-muted)] font-medium ml-2">
-                          ({selectedItem.pricePerSqFt})
+                      <div className="flex items-baseline flex-wrap gap-x-2">
+                        <span className="text-xl sm:text-2xl font-black text-brand tracking-tight">
+                          {selectedItem.price}
                         </span>
-                      )}
+                        {selectedItem.pricePerSqFt && (
+                          <span className="text-xs text-[var(--text-muted)] font-medium">
+                            ({selectedItem.pricePerSqFt})
+                          </span>
+                        )}
+                      </div>
                     </div>
-                    <div className="flex items-center gap-2">
+                    <div className="flex items-center flex-wrap gap-2 shrink-0">
                       {selectedItem.listingFor === 'Rent' ? (
                         <Badge.ForRent size="sm" />
                       ) : (
@@ -3307,53 +3320,53 @@ export default function PropertyVerification() {
 
                   {/* ── Admin Commission & Commission Discount Section (Overview Card) ── */}
                   {selectedItem.itemType === 'property' && (
-                    <div className="p-4 rounded-xl bg-[var(--bg-muted)]/40 border border-[var(--border)] space-y-3">
-                      <div className="flex items-center justify-between">
-                        <div className="flex items-center gap-2">
-                          <div className="w-7 h-7 rounded-lg bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
+                    <div className="p-3 sm:p-4 rounded-xl bg-[var(--bg-muted)]/40 border border-[var(--border)] space-y-3">
+                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                        <div className="flex items-start sm:items-center gap-2 min-w-0">
+                          <div className="w-7 h-7 rounded-lg bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
                             <BadgePercent size={15} />
                           </div>
-                          <div>
-                            <h4 className="text-xs font-bold text-[var(--text-primary)]">Admin Commission & Platform Discount</h4>
-                            <span className="text-[10px] text-[var(--text-muted)]">Discount strictly deducted from platform commission (0% seller impact)</span>
+                          <div className="min-w-0">
+                            <h4 className="text-xs font-bold text-[var(--text-primary)] leading-snug">Admin Commission & Platform Discount</h4>
+                            <span className="text-[10px] text-[var(--text-muted)] block leading-snug">Discount strictly deducted from platform commission (0% seller impact)</span>
                           </div>
                         </div>
                         <button
                           type="button"
                           onClick={() => openApprovalAndCommissionModal(selectedItem, selectedItem.status !== 'Approved')}
-                          className="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-brand/10 hover:bg-brand text-brand hover:text-white border border-brand/20 transition-all cursor-pointer"
+                          className="w-full sm:w-auto px-2.5 py-1.5 sm:py-1 rounded-lg text-[11px] font-bold bg-brand/10 hover:bg-brand text-brand hover:text-white border border-brand/20 transition-all cursor-pointer shrink-0 whitespace-nowrap text-center"
                         >
                           {selectedItem.status === 'Approved' ? 'Modify Commission' : 'Configure & Approve'}
                         </button>
                       </div>
 
-                      <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 text-xs">
-                        <div className="p-2.5 rounded-xl bg-[var(--bg-surface)] border border-[var(--border)]/60">
+                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
+                        <div className="p-2.5 rounded-xl bg-[var(--bg-surface)] border border-[var(--border)]/60 min-w-0">
                           <span className="text-[10px] text-[var(--text-muted)] block">Platform Commission</span>
-                          <span className="font-bold text-[var(--text-primary)]">
+                          <span className="font-bold text-[var(--text-primary)] break-words">
                             {checkIsBuilder(selectedItem)
                               ? '0% (Builder Listing)'
                               : `${selectedItem.adminCommission?.type === 'fixed' ? 'Fixed' : `${selectedItem.adminCommission?.rate ?? 2}%`} • ${formatCurrency(selectedItem.adminCommission?.amount || 0)}`}
                           </span>
                         </div>
-                        <div className="p-2.5 rounded-xl bg-[var(--bg-surface)] border border-[var(--border)]/60">
+                        <div className="p-2.5 rounded-xl bg-[var(--bg-surface)] border border-[var(--border)]/60 min-w-0">
                           <span className="text-[10px] text-[var(--text-muted)] block">Commission Discount</span>
-                          <span className={`font-bold ${selectedItem.commissionDiscount?.enabled ? 'text-emerald-600 dark:text-emerald-400' : 'text-[var(--text-muted)]'}`}>
+                          <span className={`font-bold break-words ${selectedItem.commissionDiscount?.enabled ? 'text-emerald-600 dark:text-emerald-400' : 'text-[var(--text-muted)]'}`}>
                             {selectedItem.commissionDiscount?.enabled
                               ? `-${formatCurrency(selectedItem.commissionDiscount?.discountAmount || 0)} (${selectedItem.commissionDiscount?.discountType === 'percentage' ? `${selectedItem.commissionDiscount?.discountValue}%` : 'Fixed'})`
                               : 'No Discount'}
                           </span>
                         </div>
-                        <div className="p-2.5 rounded-xl bg-[var(--bg-surface)] border border-[var(--border)]/60">
+                        <div className="p-2.5 rounded-xl bg-[var(--bg-surface)] border border-[var(--border)]/60 min-w-0">
                           <span className="text-[10px] text-[var(--text-muted)] block">Net Admin Earning</span>
-                          <span className="font-bold text-brand">
+                          <span className="font-bold text-brand break-words">
                             {formatCurrency(selectedItem.commissionDiscount?.netCommission ?? selectedItem.adminCommission?.amount ?? 0)}
                           </span>
                         </div>
                       </div>
 
                       {selectedItem.commissionDiscount?.notes && (
-                        <div className="text-[11px] text-[var(--text-muted)] bg-[var(--bg-surface)]/60 px-3 py-1.5 rounded-lg border border-[var(--border)]/40 italic">
+                        <div className="text-[11px] text-[var(--text-muted)] bg-[var(--bg-surface)]/60 px-3 py-1.5 rounded-lg border border-[var(--border)]/40 italic break-words">
                           "{selectedItem.commissionDiscount.notes}"
                         </div>
                       )}
@@ -3361,16 +3374,16 @@ export default function PropertyVerification() {
                   )}
 
                   {/* ── Admin Curated Investment Score Card (Drawer Overview) ── */}
-                  <div className="p-4 rounded-xl bg-[var(--bg-muted)]/40 border border-[var(--border)] space-y-3">
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-2">
-                        <div className="w-7 h-7 rounded-lg bg-amber-500/15 text-amber-600 dark:text-amber-400 flex items-center justify-center">
+                  <div className="p-3 sm:p-4 rounded-xl bg-[var(--bg-muted)]/40 border border-[var(--border)] space-y-3">
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                      <div className="flex items-start sm:items-center gap-2 min-w-0">
+                        <div className="w-7 h-7 rounded-lg bg-amber-500/15 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
                           <TrendingUp size={15} />
                         </div>
-                        <div>
-                          <div className="flex items-center gap-2">
+                        <div className="min-w-0">
+                          <div className="flex items-center flex-wrap gap-1.5">
                             <h4 className="text-xs font-bold text-[var(--text-primary)]">Property Investment Score</h4>
-                            <span className={`text-[10px] font-black px-2 py-0.5 rounded-full border ${
+                            <span className={`text-[10px] font-black px-2 py-0.5 rounded-full border shrink-0 ${
                               (selectedItem.investmentScore?.overall || 0) >= 8.0
                                 ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/30'
                                 : (selectedItem.investmentScore?.overall || 0) >= 6.5
@@ -3382,11 +3395,11 @@ export default function PropertyVerification() {
                               {selectedItem.investmentScore?.grade || 'Not Rated'}
                             </span>
                           </div>
-                          <span className="text-[10px] text-[var(--text-muted)]">Curated 5-metric algorithm shown on mobile app</span>
+                          <span className="text-[10px] text-[var(--text-muted)] block">Curated 5-metric algorithm shown on mobile app</span>
                         </div>
                       </div>
-                      <div className="flex items-center gap-2">
-                        <div className="text-right">
+                      <div className="flex items-center justify-between sm:justify-end gap-2 shrink-0">
+                        <div className="text-left sm:text-right">
                           <span className="text-base font-black text-[var(--text-primary)]">
                             {selectedItem.investmentScore?.overall ? Number(selectedItem.investmentScore.overall).toFixed(1) : '0.0'}
                           </span>
@@ -3395,7 +3408,7 @@ export default function PropertyVerification() {
                         <button
                           type="button"
                           onClick={() => openScoreModal(selectedItem)}
-                          className="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-amber-500/10 hover:bg-amber-500 text-amber-700 dark:text-amber-400 hover:text-white border border-amber-500/25 transition-all cursor-pointer"
+                          className="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-amber-500/10 hover:bg-amber-500 text-amber-700 dark:text-amber-400 hover:text-white border border-amber-500/25 transition-all cursor-pointer whitespace-nowrap"
                         >
                           {selectedItem.investmentScore?.overall > 0 ? 'Edit Score' : '+ Add Score'}
                         </button>
@@ -3431,7 +3444,7 @@ export default function PropertyVerification() {
                           {selectedItem.bhkConfigurations.length} Configurations
                         </span>
                       </div>
-                      <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+                      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2.5">
                         {selectedItem.bhkConfigurations.map((bhkItem, idx) => (
                           <div
                             key={idx}
@@ -3628,7 +3641,7 @@ export default function PropertyVerification() {
                   {/* Inline Possession Date Editor */}
                   {isEditingPossession && (
                     <div className="p-3.5 rounded-2xl bg-brand/5 border border-brand/20 space-y-2.5 animate-in fade-in">
-                      <div className="flex items-center justify-between">
+                      <div className="flex flex-wrap items-center justify-between gap-1">
                         <span className="text-xs font-bold text-[var(--text-primary)] flex items-center gap-1.5">
                           <Calendar size={13} className="text-brand" />
                           Set Expected Possession (Month & Year)
@@ -3660,7 +3673,7 @@ export default function PropertyVerification() {
                         />
                       </div>
                       <div className="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-brand/10">
-                        <div className="flex items-center gap-1.5">
+                        <div className="flex flex-wrap items-center gap-1.5">
                           {['Ready to Move', 'Immediate', 'Dec 2026', 'Dec 2027', 'June 2028', 'Dec 2028'].map((preset) => (
                             <button
                               key={preset}
@@ -3718,27 +3731,27 @@ export default function PropertyVerification() {
                     <h3 className="text-xs font-bold uppercase tracking-wider text-[var(--text-muted)] mb-2.5">
                       Seller & Contact Information
                     </h3>
-                    <div className="p-3.5 rounded-2xl bg-[var(--bg-muted)]/30 border border-[var(--border)]/60 text-xs flex items-center justify-between">
-                      <div>
-                        <div className="flex items-center gap-1.5">
-                          <strong className="text-sm text-[var(--text-primary)]">{selectedItem.ownerName}</strong>
+                    <div className="p-3 sm:p-3.5 rounded-2xl bg-[var(--bg-muted)]/30 border border-[var(--border)]/60 text-xs flex items-start sm:items-center justify-between gap-2.5">
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center flex-wrap gap-1.5">
+                          <strong className="text-sm text-[var(--text-primary)] truncate">{selectedItem.ownerName}</strong>
                           <Badge color="brand" variant="pastel" size="xs">
                             {selectedItem.ownerRole}
                           </Badge>
                         </div>
-                        <div className="flex items-center gap-3 text-[var(--text-muted)] mt-1">
-                          <span className="flex items-center gap-1">
-                            <Phone size={12} /> {selectedItem.ownerPhone}
+                        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[var(--text-muted)] mt-1">
+                          <span className="flex items-center gap-1 whitespace-nowrap">
+                            <Phone size={12} className="shrink-0" /> {selectedItem.ownerPhone}
                           </span>
-                          <span className="flex items-center gap-1">
-                            <Mail size={12} /> {selectedItem.ownerEmail}
+                          <span className="flex items-center gap-1 min-w-0 break-all">
+                            <Mail size={12} className="shrink-0" /> {selectedItem.ownerEmail}
                           </span>
                         </div>
                       </div>
                       <button
                         type="button"
                         onClick={() => copyToClipboard(selectedItem.ownerPhone, 'Phone number')}
-                        className="p-2 rounded-xl bg-[var(--bg-surface)] border border-[var(--border)] hover:bg-[var(--bg-muted)] text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors cursor-pointer"
+                        className="p-2 rounded-xl bg-[var(--bg-surface)] border border-[var(--border)] hover:bg-[var(--bg-muted)] text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors cursor-pointer shrink-0"
                         title="Copy phone"
                       >
                         <Copy size={13} />
@@ -4130,24 +4143,24 @@ export default function PropertyVerification() {
                       return (
                         <div
                           key={doc.key}
-                          className="p-3 rounded-xl bg-[var(--bg-surface)] border border-[var(--border)] flex items-center justify-between"
+                          className="p-2.5 sm:p-3 rounded-xl bg-[var(--bg-surface)] border border-[var(--border)] flex items-center justify-between gap-2.5"
                         >
-                          <div className="flex items-center gap-2.5">
-                            <FileText size={16} className={docUrl ? 'text-brand' : 'text-[var(--text-muted)]'} />
-                            <span className="font-semibold text-[var(--text-primary)]">{doc.label}</span>
+                          <div className="flex items-center gap-2 min-w-0 flex-1">
+                            <FileText size={15} className={`shrink-0 ${docUrl ? 'text-brand' : 'text-[var(--text-muted)]'}`} />
+                            <span className="font-semibold text-[var(--text-primary)] truncate" title={doc.label}>{doc.label}</span>
                           </div>
                           {docUrl ? (
                             <a
                               href={docUrl}
                               target="_blank"
                               rel="noreferrer"
-                              className="px-2.5 py-1 rounded-lg bg-brand/10 hover:bg-brand/20 text-brand font-bold text-[11px] flex items-center gap-1 transition-colors"
+                              className="px-2.5 py-1 rounded-lg bg-brand/10 hover:bg-brand/20 text-brand font-bold text-[11px] flex items-center gap-1 transition-colors shrink-0 whitespace-nowrap"
                             >
                               <span>View Doc</span>
                               <ExternalLink size={11} />
                             </a>
                           ) : (
-                            <span className="text-[11px] text-[var(--text-muted)]">Not Uploaded</span>
+                            <span className="text-[10.5px] sm:text-[11px] text-[var(--text-muted)] shrink-0 whitespace-nowrap">Not Uploaded</span>
                           )}
                         </div>
                       );
@@ -4157,15 +4170,15 @@ export default function PropertyVerification() {
                     {selectedItem.bhkConfigurations?.filter((b) => Boolean(b.planImage)).map((bhk, idx) => (
                       <div
                         key={`bhk-doc-${idx}`}
-                        className="p-3 rounded-xl bg-[var(--bg-surface)] border border-[var(--border)] flex items-center justify-between"
+                        className="p-2.5 sm:p-3 rounded-xl bg-[var(--bg-surface)] border border-[var(--border)] flex items-center justify-between gap-2.5"
                       >
-                        <div className="flex items-center gap-2.5">
-                          <FileText size={16} className={bhk.isPdf || String(bhk.planImage).toLowerCase().includes('.pdf') ? 'text-rose-500' : 'text-brand'} />
-                          <div>
-                            <span className="font-semibold text-[var(--text-primary)] block">
+                        <div className="flex items-center gap-2 min-w-0 flex-1">
+                          <FileText size={15} className={`shrink-0 ${bhk.isPdf || String(bhk.planImage).toLowerCase().includes('.pdf') ? 'text-rose-500' : 'text-brand'}`} />
+                          <div className="min-w-0">
+                            <span className="font-semibold text-[var(--text-primary)] block truncate">
                               Floor Plan — {bhk.bhk}
                             </span>
-                            <span className="text-[10px] text-[var(--text-muted)]">
+                            <span className="text-[10px] text-[var(--text-muted)] block truncate">
                               {bhk.isPdf || String(bhk.planImage).toLowerCase().includes('.pdf') ? 'PDF Document' : 'Image Layout'}{bhk.carpetArea ? ` • ${bhk.carpetArea.toLocaleString('en-IN')} sqft` : ''}
                             </span>
                           </div>
@@ -4174,7 +4187,7 @@ export default function PropertyVerification() {
                           href={bhk.planImage}
                           target="_blank"
                           rel="noreferrer"
-                          className="px-2.5 py-1 rounded-lg bg-brand/10 hover:bg-brand/20 text-brand font-bold text-[11px] flex items-center gap-1 transition-colors"
+                          className="px-2.5 py-1 rounded-lg bg-brand/10 hover:bg-brand/20 text-brand font-bold text-[11px] flex items-center gap-1 transition-colors shrink-0 whitespace-nowrap"
                         >
                           <span>View Plan</span>
                           <ExternalLink size={11} />
@@ -4188,37 +4201,43 @@ export default function PropertyVerification() {
 
             {/* ── Drawer Footer Actions ── */}
             {isDrawerEditing ? (
-              <div className="p-3.5 sm:p-4 border-t border-[var(--border)] bg-[var(--bg-surface)] flex items-center justify-between gap-3 shrink-0 shadow-lg">
+              <div className="p-3 sm:p-4 border-t border-[var(--border)] bg-[var(--bg-surface)] flex items-center justify-between gap-2 sm:gap-3 shrink-0 shadow-lg">
                 <button
                   type="button"
                   onClick={() => setIsDrawerEditing(false)}
                   disabled={isSavingListing}
-                  className="h-9 px-4 rounded-xl border border-[var(--border)] hover:bg-[var(--bg-muted)] text-[var(--text-secondary)] font-semibold text-xs transition-colors cursor-pointer"
+                  className="h-9 px-3 sm:px-4 rounded-xl border border-[var(--border)] hover:bg-[var(--bg-muted)] text-[var(--text-secondary)] font-semibold text-xs transition-colors cursor-pointer whitespace-nowrap shrink-0"
                 >
-                  Cancel Edit
+                  Cancel<span className="hidden sm:inline"> Edit</span>
                 </button>
                 <button
                   type="button"
                   onClick={handleSaveDrawerEdit}
                   disabled={isSavingListing}
-                  className="h-9 px-5 sm:px-6 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs shadow-md flex items-center gap-2 cursor-pointer active:scale-95 disabled:opacity-50"
+                  className="h-9 px-3.5 sm:px-6 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs shadow-md flex items-center justify-center gap-1.5 sm:gap-2 cursor-pointer active:scale-95 disabled:opacity-50 whitespace-nowrap flex-1 sm:flex-initial"
                 >
-                  <Check size={15} strokeWidth={2.5} />
-                  <span>{isSavingListing ? 'Saving Changes & Media...' : 'Save All Changes & Media'}</span>
+                  <Check size={14} strokeWidth={2.5} className="shrink-0" />
+                  <span>
+                    {isSavingListing ? (
+                      <>Saving<span className="hidden sm:inline"> Changes & Media</span>...</>
+                    ) : (
+                      <>Save <span className="hidden sm:inline">All Changes & Media</span><span className="sm:hidden">Changes</span></>
+                    )}
+                  </span>
                 </button>
               </div>
             ) : (
-              <div className="p-3.5 sm:p-4 border-t border-[var(--border)] bg-[var(--bg-surface)] flex flex-wrap items-center justify-between gap-2.5 shrink-0">
+              <div className="p-3 sm:p-4 border-t border-[var(--border)] bg-[var(--bg-surface)] flex flex-wrap items-center justify-between gap-2 shrink-0">
                 <button
                   type="button"
                   onClick={() => setShowDeleteModal(true)}
-                  className="h-8 px-3 rounded-full text-xs font-semibold text-red-600 dark:text-red-400 bg-red-500/10 hover:bg-red-500 hover:text-white border border-red-500/25 transition-all cursor-pointer flex items-center gap-1.5 active:scale-95"
+                  className="h-8 px-2.5 sm:px-3 rounded-full text-xs font-semibold text-red-600 dark:text-red-400 bg-red-500/10 hover:bg-red-500 hover:text-white border border-red-500/25 transition-all cursor-pointer flex items-center gap-1.5 active:scale-95 whitespace-nowrap"
                 >
                   <Trash2 size={13} />
                   <span>Delete</span>
                 </button>
 
-                <div className="flex items-center gap-2 flex-wrap">
+                <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap">
                   {/* 1-Click Instant Live Edit on this page */}
                   <button
                     type="button"
@@ -4226,11 +4245,11 @@ export default function PropertyVerification() {
                       initializeDrawerForm(selectedItem);
                       setIsDrawerEditing(true);
                     }}
-                    className="h-8 px-3 sm:px-3.5 rounded-full text-xs font-semibold bg-blue-600 hover:bg-blue-700 text-white shadow-xs cursor-pointer flex items-center gap-1.5 transition-all active:scale-95"
+                    className="h-8 px-2.5 sm:px-3.5 rounded-full text-xs font-semibold bg-blue-600 hover:bg-blue-700 text-white shadow-xs cursor-pointer flex items-center gap-1.5 transition-all active:scale-95 whitespace-nowrap"
                     title="Live edit listing details and media directly on this page"
                   >
-                    <Pencil size={13} strokeWidth={2.2} />
-                    <span>Edit Listing & Media</span>
+                    <Pencil size={12} strokeWidth={2.2} />
+                    <span>Edit<span className="hidden sm:inline"> Listing & Media</span></span>
                   </button>
 
                   {/* 1-Click Instant Mark as Sold Out */}
@@ -4239,10 +4258,10 @@ export default function PropertyVerification() {
                       type="button"
                       onClick={() => handleToggleSold(selectedItem, true)}
                       disabled={isSubmittingAction}
-                      className="h-8 px-3 sm:px-3.5 rounded-full text-xs font-semibold bg-amber-600 hover:bg-amber-700 text-white shadow-xs cursor-pointer flex items-center gap-1.5 transition-all active:scale-95 disabled:opacity-50"
+                      className="h-8 px-2.5 sm:px-3.5 rounded-full text-xs font-semibold bg-amber-600 hover:bg-amber-700 text-white shadow-xs cursor-pointer flex items-center gap-1.5 transition-all active:scale-95 disabled:opacity-50 whitespace-nowrap"
                       title="Instantly mark this listing as Sold Out"
                     >
-                      <Tag size={13} strokeWidth={2.2} />
+                      <Tag size={12} strokeWidth={2.2} />
                       <span>Mark Sold</span>
                     </button>
                   )}
@@ -4253,10 +4272,10 @@ export default function PropertyVerification() {
                       type="button"
                       onClick={() => handleToggleSold(selectedItem, false)}
                       disabled={isSubmittingAction}
-                      className="h-8 px-3 sm:px-3.5 rounded-full text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs cursor-pointer flex items-center gap-1.5 transition-all active:scale-95 disabled:opacity-50"
+                      className="h-8 px-2.5 sm:px-3.5 rounded-full text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs cursor-pointer flex items-center gap-1.5 transition-all active:scale-95 disabled:opacity-50 whitespace-nowrap"
                       title="Relist listing as available on GharMB"
                     >
-                      <RotateCcw size={13} />
+                      <RotateCcw size={12} />
                       <span>Relist</span>
                     </button>
                   )}
@@ -4266,9 +4285,9 @@ export default function PropertyVerification() {
                       type="button"
                       onClick={() => handleApproveClick(selectedItem)}
                       disabled={isSubmittingAction}
-                      className="h-8 px-3.5 sm:px-4 rounded-full text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs cursor-pointer flex items-center gap-1.5 transition-all active:scale-95 disabled:opacity-50"
+                      className="h-8 px-3 sm:px-4 rounded-full text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs cursor-pointer flex items-center gap-1.5 transition-all active:scale-95 disabled:opacity-50 whitespace-nowrap"
                     >
-                      <Check size={13} strokeWidth={2.5} />
+                      <Check size={12} strokeWidth={2.5} />
                       <span>Approve<span className="hidden sm:inline"> & Set Commission</span></span>
                     </button>
                   )}

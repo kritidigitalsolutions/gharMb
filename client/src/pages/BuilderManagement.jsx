@@ -3767,53 +3767,63 @@ export default function BuilderManagement() {
       {selectedBuilder && (
         <div className="fixed inset-0 bg-black/60 backdrop-blur-xs z-50 flex items-center justify-end">
           <div className="bg-[var(--bg-surface)] text-[var(--text-primary)] h-full max-w-xl sm:max-w-2xl w-full shadow-2xl border-l border-[var(--border)] flex flex-col justify-between animate-slide-left">
-            {/* Drawer Top Header */}
-            <div className="p-5 border-b border-[var(--border)] flex items-start justify-between gap-3">
-              <div className="flex items-center gap-3 min-w-0">
-                <div className="relative w-12 h-12 rounded-xl overflow-hidden bg-[var(--bg-muted)] shrink-0 border border-[var(--border)] flex items-center justify-center">
-                  {selectedBuilder.builderDocs?.companyLogo ? (
-                    <img src={selectedBuilder.builderDocs.companyLogo} alt={selectedBuilder.name} className="w-full h-full object-cover" />
-                  ) : (
-                    <div className="w-full h-full bg-brand/15 text-brand font-black text-sm flex items-center justify-center">
-                      {selectedBuilder.name.slice(0, 2).toUpperCase()}
-                    </div>
-                  )}
-                </div>
-                <div className="min-w-0">
-                  <div className="flex items-center gap-2">
-                    <span className="font-mono text-xs font-bold text-brand">{selectedBuilder.id}</span>
-                    {getBuilderStatusBadge(selectedBuilder.status, 'xs')}
-                    {selectedBuilder.status === 'Approved' && (
-                      <button
-                        type="button"
-                        onClick={(e) => handleToggleDeveloperLive(selectedBuilder, e)}
-                        disabled={togglingLiveId === selectedBuilder._id}
-                        className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold tracking-tight transition-all cursor-pointer border shadow-2xs ${
-                          selectedBuilder.isLive
-                            ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/30 hover:bg-emerald-500 hover:text-white'
-                            : 'bg-zinc-500/15 text-zinc-600 dark:text-zinc-400 border-zinc-500/30 hover:bg-brand hover:text-white hover:border-brand'
-                        }`}
-                        title={selectedBuilder.isLive ? 'Live on app screen. Click to revoke permission.' : 'Hidden from app screen. Click to grant screen permission.'}
-                      >
-                        <span className={`w-1.5 h-1.5 rounded-full ${selectedBuilder.isLive ? 'bg-emerald-500 animate-pulse' : 'bg-zinc-400'}`} />
-                        <span>{togglingLiveId === selectedBuilder._id ? 'Updating...' : selectedBuilder.isLive ? 'App Screen: ON (Live)' : 'App Screen: OFF (Permission Needed)'}</span>
-                      </button>
+            {/* Drawer Top Header (Mobile-Responsive: stacked rows < sm, inline >= sm) */}
+            <div className="p-3.5 sm:p-5 border-b border-[var(--border)] flex flex-col sm:flex-row sm:items-start justify-between gap-2.5 sm:gap-3 shrink-0">
+              <div className="flex items-start justify-between gap-2.5 min-w-0 w-full sm:flex-1">
+                <div className="flex items-center gap-2.5 sm:gap-3 min-w-0 flex-1">
+                  <div className="relative w-10 h-10 sm:w-12 sm:h-12 rounded-xl overflow-hidden bg-[var(--bg-muted)] shrink-0 border border-[var(--border)] flex items-center justify-center">
+                    {selectedBuilder.builderDocs?.companyLogo ? (
+                      <img src={selectedBuilder.builderDocs.companyLogo} alt={selectedBuilder.name} className="w-full h-full object-cover" />
+                    ) : (
+                      <div className="w-full h-full bg-brand/15 text-brand font-black text-xs sm:text-sm flex items-center justify-center">
+                        {selectedBuilder.name.slice(0, 2).toUpperCase()}
+                      </div>
                     )}
                   </div>
-                  <h2 className="text-base font-bold text-[var(--text-primary)] mt-0.5 truncate" title={selectedBuilder.companyName}>
-                    {selectedBuilder.companyName}
-                  </h2>
-                  <p className="text-[11px] text-[var(--text-muted)] flex items-center gap-1 mt-0.5 truncate">
-                    <MapPin size={11} className="text-brand shrink-0" /> <span className="truncate">{selectedBuilder.cityOfOperation}</span> • Applied {getRelativeTime(selectedBuilder.createdAt)}
-                  </p>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center flex-wrap gap-1.5">
+                      <span className="font-mono text-[11px] sm:text-xs font-bold text-brand">{selectedBuilder.id}</span>
+                      {getBuilderStatusBadge(selectedBuilder.status, 'xs')}
+                      {selectedBuilder.status === 'Approved' && (
+                        <button
+                          type="button"
+                          onClick={(e) => handleToggleDeveloperLive(selectedBuilder, e)}
+                          disabled={togglingLiveId === selectedBuilder._id}
+                          className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[9.5px] sm:text-[10px] font-bold tracking-tight transition-all cursor-pointer border shadow-2xs whitespace-nowrap ${
+                            selectedBuilder.isLive
+                              ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/30 hover:bg-emerald-500 hover:text-white'
+                              : 'bg-zinc-500/15 text-zinc-600 dark:text-zinc-400 border-zinc-500/30 hover:bg-brand hover:text-white hover:border-brand'
+                          }`}
+                          title={selectedBuilder.isLive ? 'Live on app screen. Click to revoke permission.' : 'Hidden from app screen. Click to grant screen permission.'}
+                        >
+                          <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${selectedBuilder.isLive ? 'bg-emerald-500 animate-pulse' : 'bg-zinc-400'}`} />
+                          <span>{togglingLiveId === selectedBuilder._id ? 'Updating...' : selectedBuilder.isLive ? 'Screen: ON' : 'Screen: OFF'}</span>
+                        </button>
+                      )}
+                    </div>
+                    <h2 className="text-sm sm:text-base font-bold text-[var(--text-primary)] mt-0.5 truncate" title={selectedBuilder.companyName}>
+                      {selectedBuilder.companyName}
+                    </h2>
+                    <p className="text-[11px] text-[var(--text-muted)] flex items-center gap-1 mt-0.5 truncate">
+                      <MapPin size={11} className="text-brand shrink-0" /> <span className="truncate">{selectedBuilder.cityOfOperation}</span> • Applied {getRelativeTime(selectedBuilder.createdAt)}
+                    </p>
+                  </div>
                 </div>
+                <button
+                  type="button"
+                  onClick={() => setSelectedBuilder(null)}
+                  className="sm:hidden p-1.5 rounded-xl bg-[var(--bg-muted)] hover:bg-[var(--border)] text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-all cursor-pointer shrink-0"
+                  title="Close Drawer"
+                >
+                  <X size={16} />
+                </button>
               </div>
 
-              <div className="flex items-center gap-1.5 shrink-0">
+              <div className="flex items-center flex-wrap gap-1.5 w-full sm:w-auto sm:justify-end shrink-0">
                 <button
                   type="button"
                   onClick={() => openAddListingModal(selectedBuilder)}
-                  className="px-2.5 py-1.5 rounded-xl bg-emerald-500/10 hover:bg-emerald-600 text-emerald-700 dark:text-emerald-400 hover:text-white border border-emerald-500/25 text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer"
+                  className="px-2.5 py-1.5 rounded-xl bg-emerald-500/10 hover:bg-emerald-600 text-emerald-700 dark:text-emerald-400 hover:text-white border border-emerald-500/25 text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer whitespace-nowrap"
                   title="Add Property / Project under this Builder"
                 >
                   <Plus size={13} strokeWidth={2.5} />
@@ -3822,7 +3832,7 @@ export default function BuilderManagement() {
                 <button
                   type="button"
                   onClick={() => openEditBuilderModal(selectedBuilder)}
-                  className="px-2.5 py-1.5 rounded-xl bg-amber-500/10 hover:bg-amber-600 text-amber-700 dark:text-amber-400 hover:text-white border border-amber-500/25 text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer"
+                  className="px-2.5 py-1.5 rounded-xl bg-amber-500/10 hover:bg-amber-600 text-amber-700 dark:text-amber-400 hover:text-white border border-amber-500/25 text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer whitespace-nowrap"
                   title="Edit Builder Profile"
                 >
                   <Pencil size={13} />
@@ -3831,7 +3841,7 @@ export default function BuilderManagement() {
                 <button
                   type="button"
                   onClick={() => setSelectedBuilder(null)}
-                  className="p-1.5 rounded-xl bg-[var(--bg-muted)] hover:bg-[var(--border)] text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-all cursor-pointer"
+                  className="hidden sm:flex p-1.5 rounded-xl bg-[var(--bg-muted)] hover:bg-[var(--border)] text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-all cursor-pointer"
                   title="Close Drawer"
                 >
                   <X size={16} />
@@ -3839,8 +3849,8 @@ export default function BuilderManagement() {
               </div>
             </div>
 
-            {/* Drawer Tabs */}
-            <div className="grid grid-cols-4 px-3 border-b border-[var(--border)] text-xs font-semibold select-none bg-[var(--bg-muted)]/15">
+            {/* Drawer Tabs (Horizontal scroll on < sm so labels never truncate) */}
+            <div className="flex items-center gap-3 sm:gap-5 px-3.5 sm:px-5 border-b border-[var(--border)] text-xs font-semibold select-none bg-[var(--bg-muted)]/15 overflow-x-auto no-scrollbar shrink-0">
               {[
                 { key: 'overview', label: 'Overview', icon: Building2 },
                 {
@@ -3859,14 +3869,14 @@ export default function BuilderManagement() {
                     key={tab.key}
                     type="button"
                     onClick={() => setBuilderDrawerTab(tab.key)}
-                    className={`py-3 px-1 border-b-2 transition-all cursor-pointer flex items-center justify-center gap-1.5 text-center truncate ${
+                    className={`py-2.5 sm:py-3 px-1 border-b-2 transition-all cursor-pointer flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 ${
                       isActive
-                        ? 'border-brand text-brand font-bold bg-brand/[0.04]'
+                        ? 'border-brand text-brand font-bold'
                         : 'border-transparent text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:border-[var(--border)]'
                     }`}
                   >
                     <IconComponent size={14} className={isActive ? 'text-brand shrink-0' : 'text-[var(--text-muted)] shrink-0'} />
-                    <span className="truncate">{tab.label}</span>
+                    <span>{tab.label}</span>
                     {typeof tab.count === 'number' && (
                       <span className={`text-[10px] px-1.5 py-0.2 rounded-full font-bold shrink-0 ${
                         isActive ? 'bg-brand/15 text-brand' : 'bg-[var(--bg-muted)] text-[var(--text-muted)]'
@@ -3880,7 +3890,7 @@ export default function BuilderManagement() {
             </div>
 
             {/* Drawer Scrollable Content */}
-            <div className="flex-1 overflow-y-auto p-5 space-y-4">
+            <div className="flex-1 overflow-y-auto overflow-x-hidden p-3.5 sm:p-5 space-y-4">
               {/* Pending Action Banner in Drawer */}
               {selectedBuilder.status === 'Pending' && (
                 <div className="p-3.5 rounded-xl bg-amber-500/10 border border-amber-500/30 flex items-start gap-2.5 text-xs text-amber-900 dark:text-amber-300">
@@ -4478,23 +4488,23 @@ export default function BuilderManagement() {
             </div>
 
             {/* Drawer Bottom Actions */}
-            <div className="p-4 border-t border-[var(--border)] bg-[var(--bg-muted)]/20 flex items-center justify-between gap-2.5">
+            <div className="p-3 sm:p-4 border-t border-[var(--border)] bg-[var(--bg-muted)]/20 flex flex-wrap items-center justify-between gap-2 shrink-0">
               <button
                 type="button"
                 onClick={() => setDeleteConfirm({ item: selectedBuilder, type: 'builder' })}
-                className="h-8 px-3 rounded-full text-xs font-semibold text-rose-600 dark:text-rose-400 bg-rose-500/10 hover:bg-rose-500 hover:text-white border border-rose-500/25 transition-all cursor-pointer flex items-center gap-1.5"
+                className="h-8 px-3 rounded-full text-xs font-semibold text-rose-600 dark:text-rose-400 bg-rose-500/10 hover:bg-rose-500 hover:text-white border border-rose-500/25 transition-all cursor-pointer flex items-center gap-1.5 whitespace-nowrap"
               >
                 <Trash2 size={13} /> Deactivate
               </button>
 
-              <div className="flex items-center gap-2">
+              <div className="flex items-center flex-wrap gap-1.5 sm:gap-2">
                 {selectedBuilder.status === 'Pending' ? (
                   <>
                     <button
                       type="button"
                       onClick={() => setRejectPrompt({ item: selectedBuilder, type: 'builder' })}
                       disabled={isSubmittingAction}
-                      className="h-8 px-3.5 rounded-full text-xs font-semibold text-rose-600 dark:text-rose-400 hover:bg-rose-500/10 border border-rose-500/25 transition-all cursor-pointer flex items-center gap-1.5 disabled:opacity-50"
+                      className="h-8 px-3 rounded-full text-xs font-semibold text-rose-600 dark:text-rose-400 hover:bg-rose-500/10 border border-rose-500/25 transition-all cursor-pointer flex items-center gap-1.5 disabled:opacity-50 whitespace-nowrap"
                     >
                       <Ban size={13} /> Reject
                     </button>
@@ -4502,34 +4512,34 @@ export default function BuilderManagement() {
                       type="button"
                       onClick={() => updateBuilderStatus(selectedBuilder, 'Approved')}
                       disabled={isSubmittingAction}
-                      className="h-8 px-4 rounded-full text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs cursor-pointer flex items-center gap-1.5 transition-all disabled:opacity-50"
+                      className="h-8 px-3.5 rounded-full text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs cursor-pointer flex items-center gap-1.5 transition-all disabled:opacity-50 whitespace-nowrap"
                     >
-                      <Check size={13} strokeWidth={2.5} /> Authorize & Approve
+                      <Check size={13} strokeWidth={2.5} /> Approve
                     </button>
                   </>
                 ) : selectedBuilder.status === 'Approved' ? (
-                  <div className="flex items-center gap-2">
+                  <div className="flex items-center flex-wrap gap-1.5 sm:gap-2">
                     <button
                       type="button"
                       onClick={(e) => handleToggleDeveloperLive(selectedBuilder, e)}
                       disabled={togglingLiveId === selectedBuilder._id}
-                      className={`h-8 px-3.5 rounded-full text-xs font-semibold cursor-pointer flex items-center gap-1.5 transition-all border shadow-2xs ${
+                      className={`h-8 px-3 rounded-full text-xs font-semibold cursor-pointer flex items-center gap-1.5 transition-all border shadow-2xs whitespace-nowrap ${
                         selectedBuilder.isLive
                           ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/30 hover:bg-emerald-500 hover:text-white'
                           : 'bg-zinc-500/15 text-zinc-700 dark:text-zinc-300 border-zinc-500/30 hover:bg-brand hover:text-white hover:border-brand'
                       }`}
                       title={selectedBuilder.isLive ? 'Click to hide developer from mobile app screen' : 'Click to give permission and make live on mobile app screen'}
                     >
-                      <span className={`w-2 h-2 rounded-full ${selectedBuilder.isLive ? 'bg-emerald-500 animate-pulse' : 'bg-zinc-400'}`} />
-                      <span>{togglingLiveId === selectedBuilder._id ? 'Updating...' : selectedBuilder.isLive ? 'Screen: ON (Live)' : 'Screen: OFF (Permission Needed)'}</span>
+                      <span className={`w-2 h-2 rounded-full shrink-0 ${selectedBuilder.isLive ? 'bg-emerald-500 animate-pulse' : 'bg-zinc-400'}`} />
+                      <span>{togglingLiveId === selectedBuilder._id ? 'Updating...' : selectedBuilder.isLive ? 'Screen: ON' : 'Screen: OFF'}</span>
                     </button>
                     <button
                       type="button"
                       onClick={() => setRejectPrompt({ item: selectedBuilder, type: 'builder' })}
                       disabled={isSubmittingAction}
-                      className="h-8 px-3.5 rounded-full text-xs font-semibold text-rose-600 dark:text-rose-400 hover:bg-rose-500/10 border border-rose-500/25 transition-all cursor-pointer flex items-center gap-1.5 disabled:opacity-50"
+                      className="h-8 px-3 rounded-full text-xs font-semibold text-rose-600 dark:text-rose-400 hover:bg-rose-500/10 border border-rose-500/25 transition-all cursor-pointer flex items-center gap-1.5 disabled:opacity-50 whitespace-nowrap"
                     >
-                      <Ban size={13} /> Suspend License
+                      <Ban size={13} /> Suspend
                     </button>
                   </div>
                 ) : (
@@ -4537,7 +4547,7 @@ export default function BuilderManagement() {
                     type="button"
                     onClick={() => updateBuilderStatus(selectedBuilder, 'Approved')}
                     disabled={isSubmittingAction}
-                    className="h-8 px-4 rounded-full text-xs font-semibold bg-brand hover:bg-brand-dark text-white shadow-xs cursor-pointer flex items-center gap-1.5 transition-all disabled:opacity-50"
+                    className="h-8 px-4 rounded-full text-xs font-semibold bg-brand hover:bg-brand-dark text-white shadow-xs cursor-pointer flex items-center gap-1.5 transition-all disabled:opacity-50 whitespace-nowrap"
                   >
                     <CheckCircle2 size={13} /> Re-verify Builder
                   </button>
@@ -4552,26 +4562,36 @@ export default function BuilderManagement() {
       {selectedProject && (
         <div className="fixed inset-0 bg-black/60 backdrop-blur-xs z-50 flex items-center justify-end">
           <div className="bg-[var(--bg-surface)] text-[var(--text-primary)] h-full max-w-xl sm:max-w-2xl w-full shadow-2xl border-l border-[var(--border)] flex flex-col justify-between animate-slide-left">
-            {/* Drawer Top Header */}
-            <div className="p-5 border-b border-[var(--border)] flex items-start justify-between gap-3">
-              <div>
-                <div className="flex items-center gap-2">
-                  <span className="font-mono text-xs font-bold text-brand">{selectedProject.id}</span>
-                  {getProjectStatusBadge(selectedProject.status, 'xs')}
+            {/* Drawer Top Header (Mobile-Responsive) */}
+            <div className="p-3.5 sm:p-5 border-b border-[var(--border)] flex flex-col sm:flex-row sm:items-start justify-between gap-2.5 sm:gap-3 shrink-0">
+              <div className="flex items-start justify-between gap-2 min-w-0 w-full sm:flex-1">
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center flex-wrap gap-1.5 sm:gap-2">
+                    <span className="font-mono text-xs font-bold text-brand">{selectedProject.id}</span>
+                    {getProjectStatusBadge(selectedProject.status, 'xs')}
+                  </div>
+                  <h2 className="text-sm sm:text-base font-bold text-[var(--text-primary)] mt-0.5 truncate" title={selectedProject.title}>
+                    {selectedProject.title}
+                  </h2>
+                  <p className="text-[11px] text-[var(--text-muted)] flex items-center gap-1 mt-0.5 truncate">
+                    <Building2 size={11} className="text-brand shrink-0" /> <span className="truncate">{selectedProject.builder}</span> • {selectedProject.location}
+                  </p>
                 </div>
-                <h2 className="text-base font-bold text-[var(--text-primary)] mt-0.5 truncate" title={selectedProject.title}>
-                  {selectedProject.title}
-                </h2>
-                <p className="text-[11px] text-[var(--text-muted)] flex items-center gap-1 mt-0.5 truncate">
-                  <Building2 size={11} className="text-brand shrink-0" /> <span className="truncate">{selectedProject.builder}</span> • {selectedProject.location}
-                </p>
+                <button
+                  type="button"
+                  onClick={() => setSelectedProject(null)}
+                  className="sm:hidden p-1.5 rounded-xl bg-[var(--bg-muted)] hover:bg-[var(--border)] text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-all cursor-pointer shrink-0"
+                  title="Close Drawer"
+                >
+                  <X size={16} />
+                </button>
               </div>
 
               <div className="flex items-center gap-1.5 shrink-0">
                 <button
                   type="button"
                   onClick={() => openEditInventoryModal(selectedProject)}
-                  className="px-2.5 py-1.5 rounded-xl bg-amber-500/10 hover:bg-amber-600 text-amber-700 dark:text-amber-400 hover:text-white border border-amber-500/25 text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer"
+                  className="px-2.5 py-1.5 rounded-xl bg-amber-500/10 hover:bg-amber-600 text-amber-700 dark:text-amber-400 hover:text-white border border-amber-500/25 text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer whitespace-nowrap"
                   title="Edit Project Details"
                 >
                   <Pencil size={13} />
@@ -4580,7 +4600,7 @@ export default function BuilderManagement() {
                 <button
                   type="button"
                   onClick={() => setSelectedProject(null)}
-                  className="p-1.5 rounded-xl bg-[var(--bg-muted)] hover:bg-[var(--border)] text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-all cursor-pointer"
+                  className="hidden sm:flex p-1.5 rounded-xl bg-[var(--bg-muted)] hover:bg-[var(--border)] text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-all cursor-pointer"
                   title="Close Drawer"
                 >
                   <X size={16} />
@@ -4589,7 +4609,7 @@ export default function BuilderManagement() {
             </div>
 
             {/* Drawer Tabs */}
-            <div className="grid grid-cols-3 px-3 border-b border-[var(--border)] text-xs font-semibold select-none bg-[var(--bg-muted)]/15">
+            <div className="flex items-center gap-3 sm:gap-5 px-3.5 sm:px-5 border-b border-[var(--border)] text-xs font-semibold select-none bg-[var(--bg-muted)]/15 overflow-x-auto no-scrollbar shrink-0">
               {[
                 { key: 'overview', label: 'Overview', icon: Building2 },
                 {
@@ -4607,7 +4627,7 @@ export default function BuilderManagement() {
                     key={tab.key}
                     type="button"
                     onClick={() => setProjectDrawerTab(tab.key)}
-                    className={`py-3 px-1 border-b-2 transition-all cursor-pointer flex items-center justify-center gap-1.5 text-center truncate ${
+                    className={`py-2.5 sm:py-3 px-1 border-b-2 transition-all cursor-pointer flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 ${
                       isActive
                         ? 'border-brand text-brand font-bold bg-brand/[0.04]'
                         : 'border-transparent text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:border-[var(--border)]'
@@ -4845,16 +4865,16 @@ export default function BuilderManagement() {
             </div>
 
             {/* Drawer Bottom Actions */}
-            <div className="p-4 border-t border-[var(--border)] bg-[var(--bg-muted)]/20 flex items-center justify-between gap-2.5">
+            <div className="p-3 sm:p-4 border-t border-[var(--border)] bg-[var(--bg-muted)]/20 flex flex-wrap items-center justify-between gap-2 shrink-0">
               <button
                 type="button"
                 onClick={() => setDeleteConfirm({ item: selectedProject, type: 'project' })}
-                className="h-8 px-3 rounded-full text-xs font-semibold text-rose-600 dark:text-rose-400 bg-rose-500/10 hover:bg-rose-500 hover:text-white border border-rose-500/25 transition-all cursor-pointer flex items-center gap-1.5"
+                className="h-8 px-3 rounded-full text-xs font-semibold text-rose-600 dark:text-rose-400 bg-rose-500/10 hover:bg-rose-500 hover:text-white border border-rose-500/25 transition-all cursor-pointer flex items-center gap-1.5 whitespace-nowrap"
               >
                 <Trash2 size={13} /> Delete
               </button>
 
-              <div className="flex items-center gap-2">
+              <div className="flex items-center flex-wrap gap-1.5 sm:gap-2">
                 {selectedProject.status === 'Published' && !selectedProject.isSold && (
                   <button
                     type="button"
@@ -4908,8 +4928,8 @@ export default function BuilderManagement() {
 
       {/* ── 10. REJECTION / SUSPENSION MODAL ── */}
       {rejectPrompt && (
-        <div className="fixed inset-0 bg-black/60 backdrop-blur-xs z-[70] flex items-center justify-center p-4">
-          <div className="bg-[var(--bg-surface)] border border-[var(--border)] rounded-2xl max-w-md w-full p-5 shadow-2xl space-y-4 animate-scale-up">
+        <div className="fixed inset-0 bg-black/60 backdrop-blur-xs z-[70] flex items-center justify-center p-3 sm:p-4">
+          <div className="bg-[var(--bg-surface)] border border-[var(--border)] rounded-2xl max-w-md w-full p-4 sm:p-5 shadow-2xl space-y-4 animate-scale-up max-h-[90vh] overflow-y-auto custom-scrollbar">
             <div className="flex items-center gap-2.5 text-rose-500">
               <div className="w-8 h-8 rounded-xl bg-rose-500/10 flex items-center justify-center">
                 <Ban size={18} />
@@ -5035,8 +5055,8 @@ export default function BuilderManagement() {
 
       {/* ── 12. INVESTMENT SCORE METRICS MODAL ── */}
       {editingScoreProject && (
-        <div className="fixed inset-0 bg-black/60 backdrop-blur-xs z-[70] flex items-center justify-center p-4">
-          <div className="bg-[var(--bg-surface)] text-[var(--text-primary)] max-w-lg w-full rounded-2xl shadow-2xl border border-[var(--border)] p-6 space-y-5 animate-scale-up">
+        <div className="fixed inset-0 bg-black/60 backdrop-blur-xs z-[70] flex items-center justify-center p-3 sm:p-4">
+          <div className="bg-[var(--bg-surface)] text-[var(--text-primary)] max-w-lg w-full rounded-2xl shadow-2xl border border-[var(--border)] p-4 sm:p-6 space-y-4 sm:space-y-5 animate-scale-up max-h-[90vh] overflow-y-auto custom-scrollbar">
             <div className="flex justify-between items-start border-b border-[var(--border)] pb-3.5">
               <div className="flex items-center gap-2.5">
                 <div className="w-9 h-9 rounded-xl bg-emerald-500/10 text-emerald-500 flex items-center justify-center">
@@ -5303,7 +5323,7 @@ export default function BuilderManagement() {
               </div>
 
               {/* 3-Step Progress Stepper */}
-              <div className="grid grid-cols-3 gap-2">
+              <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
                 {[
                   { step: 1, label: '1. Company Info' },
                   { step: 2, label: '2. Documents' },
@@ -5318,7 +5338,7 @@ export default function BuilderManagement() {
                       onClick={() => {
                         if (s.step < addBuilderStep) setAddBuilderStep(s.step);
                       }}
-                      className={`py-1.5 px-2 rounded-lg text-[10.5px] font-bold border transition-all text-center truncate ${
+                      className={`py-1.5 px-2.5 rounded-lg text-[10.5px] font-bold border transition-all text-center whitespace-nowrap shrink-0 flex-1 ${
                         isCurrent
                           ? 'bg-brand text-white border-brand shadow-2xs'
                           : isDone
