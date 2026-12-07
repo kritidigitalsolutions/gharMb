@@ -5174,60 +5174,77 @@ export default function BuilderManagement() {
 
       {/* ── 13. IN-APP DOCUMENT & VIDEO LIGHTBOX PREVIEW MODAL ── */}
       {lightboxDoc && (
-        <div className="fixed inset-0 bg-black/85 backdrop-blur-md z-[90] flex flex-col items-center justify-between p-4 sm:p-6 animate-fade-in">
-          {/* Lightbox Topbar */}
-          <div className="w-full max-w-5xl flex items-center justify-between text-white pb-3 border-b border-white/10">
-            <div className="flex items-center gap-2">
-              <FileCheck size={18} className="text-brand" />
-              <div>
-                <h4 className="text-sm font-bold truncate max-w-md">{lightboxDoc.title}</h4>
-                <span className="text-[10px] text-white/60">Government Verification Document & Media</span>
+        <div
+          onClick={(e) => { if (e.target === e.currentTarget) setLightboxDoc(null); }}
+          className="fixed inset-0 bg-black/85 backdrop-blur-md z-[90] flex flex-col items-center justify-between p-3 sm:p-6 animate-fade-in"
+        >
+          {/* Lightbox Topbar (Mobile-Responsive: title + close on row 1, controls on row 2 < sm) */}
+          <div className="w-full max-w-5xl flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-white pb-3 border-b border-white/10 shrink-0">
+            <div className="flex items-center justify-between gap-2.5 min-w-0 w-full sm:flex-1">
+              <div className="flex items-center gap-2 min-w-0 flex-1">
+                <FileCheck size={18} className="text-brand shrink-0" />
+                <div className="min-w-0 flex-1">
+                  <h4 className="text-xs sm:text-sm font-bold truncate">{lightboxDoc.title}</h4>
+                  <span className="text-[10px] text-white/60 block truncate">Government Verification Document & Media</span>
+                </div>
               </div>
-            </div>
-
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={() => setZoomLevel((z) => Math.max(0.75, z - 0.25))}
-                className="p-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white transition-all cursor-pointer"
-                title="Zoom Out"
-              >
-                <ZoomOut size={16} />
-              </button>
-              <span className="text-xs font-mono font-bold px-1.5">{Math.round(zoomLevel * 100)}%</span>
-              <button
-                type="button"
-                onClick={() => setZoomLevel((z) => Math.min(3, z + 0.25))}
-                className="p-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white transition-all cursor-pointer"
-                title="Zoom In"
-              >
-                <ZoomIn size={16} />
-              </button>
-              <button
-                type="button"
-                onClick={() => setRotation((r) => (r + 90) % 360)}
-                className="p-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white transition-all cursor-pointer ml-1"
-                title="Rotate 90deg"
-              >
-                <RotateCw size={16} />
-              </button>
-              <a
-                href={lightboxDoc.url}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="p-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white transition-all cursor-pointer ml-1"
-                title="Open in New Tab"
-              >
-                <ExternalLink size={16} />
-              </a>
               <button
                 type="button"
                 onClick={() => setLightboxDoc(null)}
-                className="p-1.5 rounded-lg bg-white/20 hover:bg-rose-500 text-white transition-all cursor-pointer ml-2"
+                className="sm:hidden p-1.5 rounded-lg bg-white/20 hover:bg-rose-500 text-white transition-all cursor-pointer shrink-0"
                 title="Close Lightbox"
               >
                 <X size={18} />
               </button>
+            </div>
+
+            <div className="flex items-center justify-between sm:justify-end gap-1.5 sm:gap-2 w-full sm:w-auto shrink-0 overflow-x-auto no-scrollbar">
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => setZoomLevel((z) => Math.max(0.75, z - 0.25))}
+                  className="p-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white transition-all cursor-pointer shrink-0"
+                  title="Zoom Out"
+                >
+                  <ZoomOut size={16} />
+                </button>
+                <span className="text-xs font-mono font-bold px-1.5 whitespace-nowrap">{Math.round(zoomLevel * 100)}%</span>
+                <button
+                  type="button"
+                  onClick={() => setZoomLevel((z) => Math.min(3, z + 0.25))}
+                  className="p-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white transition-all cursor-pointer shrink-0"
+                  title="Zoom In"
+                >
+                  <ZoomIn size={16} />
+                </button>
+              </div>
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => setRotation((r) => (r + 90) % 360)}
+                  className="p-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white transition-all cursor-pointer shrink-0"
+                  title="Rotate 90deg"
+                >
+                  <RotateCw size={16} />
+                </button>
+                <a
+                  href={lightboxDoc.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="p-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white transition-all cursor-pointer shrink-0"
+                  title="Open in New Tab"
+                >
+                  <ExternalLink size={16} />
+                </a>
+                <button
+                  type="button"
+                  onClick={() => setLightboxDoc(null)}
+                  className="hidden sm:inline-flex p-1.5 rounded-lg bg-white/20 hover:bg-rose-500 text-white transition-all cursor-pointer ml-1 shrink-0"
+                  title="Close Lightbox"
+                >
+                  <X size={18} />
+                </button>
+              </div>
             </div>
           </div>
 
@@ -5276,9 +5293,9 @@ export default function BuilderManagement() {
           </div>
 
           {/* Lightbox Footer */}
-          <div className="w-full max-w-5xl text-center text-[11px] text-white/50 pt-2 border-t border-white/10 flex items-center justify-between">
+          <div className="w-full max-w-5xl text-center sm:text-left text-[10px] sm:text-[11px] text-white/50 pt-2 border-t border-white/10 flex flex-col sm:flex-row items-center justify-between gap-1 shrink-0">
             <span>Use Zoom & Rotate to audit license numbers, registration dates, and statutory seals</span>
-            <span className="font-mono truncate max-w-xs">{lightboxDoc.title}</span>
+            <span className="font-mono truncate max-w-full sm:max-w-xs">{lightboxDoc.title}</span>
           </div>
         </div>
       )}
