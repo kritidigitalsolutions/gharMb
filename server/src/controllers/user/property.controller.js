@@ -4,6 +4,7 @@
  */
 
 const Property = require('../../models/property.model');
+const Project = require('../../models/project.model');
 const User = require('../../models/user.model');
 const Favorite = require('../../models/favorite.model');
 const PropertyEnquiry = require('../../models/property-enquiry.model');
@@ -3148,7 +3149,7 @@ exports.getNewProjectsProperties = async (req, res, next) => {
 
     let [rawProperties, total] = await Promise.all([
       Property.find(query)
-        .populate('owner', 'name email phone profilePicture role isVerified builderVerificationStatus agentVerificationStatus companyName reraNumber')
+        .populate('owner', 'name email phone profilePicture builderDocs role isVerified builderVerificationStatus agentVerificationStatus companyName reraNumber')
         .lean(),
       Property.countDocuments(query),
     ]);
@@ -3163,13 +3164,141 @@ exports.getNewProjectsProperties = async (req, res, next) => {
       }
       const [fallbackProps, fallbackTotal] = await Promise.all([
         Property.find(fallbackQuery)
-          .populate('owner', 'name email phone profilePicture role isVerified builderVerificationStatus agentVerificationStatus companyName reraNumber')
+          .populate('owner', 'name email phone profilePicture builderDocs role isVerified builderVerificationStatus agentVerificationStatus companyName reraNumber')
           .lean(),
         Property.countDocuments(fallbackQuery),
       ]);
       rawProperties = fallbackProps;
       total = fallbackTotal;
     }
+
+    // Also fetch approved live Developer Projects (Project model) so New Projects returns both Properties & Projects
+    const projectQuery = {
+      approvalStatus: 'approved',
+      isLive: true,
+      isSold: { $ne: true },
+      saleStatus: { $ne: 'sold' },
+    };
+    if (req.query.owner) {
+      projectQuery.developer = req.query.owner;
+    } else if (currentUserId) {
+      projectQuery.developer = { $ne: currentUserId };
+    }
+    if (category) projectQuery.projectType = new RegExp(`^${category.trim()}$`, 'i');
+    if (propertyType) projectQuery.projectType = new RegExp(`^${propertyType.trim()}$`, 'i');
+    if (locality) projectQuery.locality = new RegExp(locality.trim(), 'i');
+    if (cleanCity) projectQuery.city = new RegExp(cleanCity, 'i');
+    if (bedrooms) {
+      projectQuery['bhkConfigurations.bhkType'] = new RegExp(String(bedrooms).trim(), 'i');
+    }
+    if (search && search.trim()) {
+      const searchRegex = new RegExp(search.trim(), 'i');
+      projectQuery.$or = [
+        { projectName: searchRegex },
+        { developerName: searchRegex },
+        { city: searchRegex },
+        { locality: searchRegex },
+        { submissionId: searchRegex },
+        { projectType: searchRegex },
+        { description: searchRegex },
+      ];
+    }
+
+    const rawProjects = await Project.find(projectQuery)
+      .populate('developer', 'name email phone profilePicture builderDocs role isVerified builderVerificationStatus agentVerificationStatus companyName reraNumber')
+      .lean();
+
+    const mappedProjects = rawProjects
+      .map((proj) => {
+        const bhkPrices = Array.isArray(proj.bhkConfigurations)
+          ? proj.bhkConfigurations.map((c) => Number(c.minPrice)).filter((n) => !isNaN(n) && n > 0)
+          : [];
+        const minProjPrice = bhkPrices.length > 0 ? Math.min(...bhkPrices) : 0;
+        const firstBhk = Array.isArray(proj.bhkConfigurations) && proj.bhkConfigurations.length > 0
+          ? proj.bhkConfigurations[0]
+          : null;
+
+        let distanceKm = null;
+        if (
+          isGeospatial &&
+          proj.location &&
+          Array.isArray(proj.location.coordinates) &&
+          proj.location.coordinates.length >= 2
+        ) {
+          distanceKm = calculateDistanceInKm(
+            Number(targetLat),
+            Number(targetLng),
+            proj.location.coordinates[1],
+            proj.location.coordinates[0]
+          );
+        }
+
+        return {
+          _id: proj._id,
+          id: proj._id,
+          isProject: true,
+          itemType: 'project',
+          submissionId: proj.submissionId,
+          title: proj.projectName,
+          projectName: proj.projectName,
+          developerName: proj.developerName || proj.developer?.companyName || proj.developer?.name || 'Verified Developer',
+          companyName: proj.developer?.companyName || proj.developerName || '',
+          owner: proj.developer || null,
+          postedBy: proj.developer || null,
+          postedByRole: 'Builder',
+          sellerRole: 'Builder',
+          role: 'builder',
+          userRole: 'builder',
+          category: proj.projectType || 'Residential',
+          propertyType: proj.projectType || 'Residential',
+          projectType: proj.projectType || 'Residential',
+          projectStatus: proj.projectStatus || 'Under Construction',
+          listingFor: 'Sale',
+          listingIntent: 'Sale',
+          displayListingFor: 'Sale',
+          isSale: true,
+          isRent: false,
+          isResale: false,
+          city: proj.city,
+          locality: proj.locality,
+          fullAddress: proj.fullAddress,
+          address: proj.fullAddress,
+          pincode: proj.pincode,
+          location: proj.location,
+          photos: proj.projectPhotos || [],
+          videos: proj.projectVideos || [],
+          thumbnail: proj.projectPhotos?.[0] || '',
+          price: minProjPrice,
+          formattedPrice: firstBhk?.priceRangeText || (minProjPrice > 0 ? formatIndianPrice(minProjPrice, 'Sale') : 'Price on Request'),
+          carpetArea: firstBhk?.carpetArea || 0,
+          bhkConfigurations: proj.bhkConfigurations || [],
+          totalUnits: proj.totalUnits || 0,
+          floors: proj.floors || '',
+          towers: proj.towers || 1,
+          openSpacePercentage: proj.openSpacePercentage || 0,
+          possessionDate: proj.possessionDate || '',
+          reraNumber: proj.reraProjectNumber || '',
+          reraNumbers: proj.reraNumbers || [],
+          amenities: proj.amenities || [],
+          nearbyLandmarks: proj.nearbyLandmarks || [],
+          description: proj.description || proj.shortDescription || '',
+          allowTokenBooking: true,
+          tokenAmount: 100000,
+          isSold: Boolean(proj.isSold),
+          saleStatus: proj.saleStatus || 'available',
+          distanceInKm: distanceKm,
+          distanceMeters: distanceKm !== null ? Math.round(distanceKm * 1000) : null,
+          distance: distanceKm !== null ? `${distanceKm} km` : null,
+          distanceText: formatDistanceText(distanceKm),
+          createdAt: proj.createdAt,
+          updatedAt: proj.updatedAt,
+        };
+      })
+      .filter((proj) => {
+        if (minPrice && proj.price > 0 && proj.price < Number(minPrice)) return false;
+        if (maxPrice && proj.price > 0 && proj.price > Number(maxPrice)) return false;
+        return true;
+      });
 
     // Compute exact distance and attach human-friendly distance metadata
     let properties = rawProperties.map((p) => {
@@ -3208,25 +3337,28 @@ exports.getNewProjectsProperties = async (req, res, next) => {
       };
     });
 
-    // Nearest first if geospatial coordinates provided; otherwise newest first
+    // Combine developer properties and developer projects, then sort & paginate
+    const combinedItems = [...properties, ...mappedProjects];
+    const combinedTotal = combinedItems.length;
+
     if (isGeospatial) {
-      properties.sort((a, b) => {
+      combinedItems.sort((a, b) => {
         if (a.distanceInKm === null) return 1;
         if (b.distanceInKm === null) return -1;
         return a.distanceInKm - b.distanceInKm;
       });
     } else {
-      properties.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+      combinedItems.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
     }
 
-    const paginatedProperties = properties.slice(skip, skip + limitNum);
-    const totalPages = Math.ceil(total / limitNum) || 1;
+    const paginatedProperties = combinedItems.slice(skip, skip + limitNum);
+    const totalPages = Math.ceil(combinedTotal / limitNum) || 1;
 
     res.status(200).json({
       status: 'success',
       results: paginatedProperties.length,
-      totalCount: total,
-      total,
+      totalCount: combinedTotal,
+      total: combinedTotal,
       page: pageNum,
       limit: limitNum,
       totalPages,
@@ -3235,6 +3367,7 @@ exports.getNewProjectsProperties = async (req, res, next) => {
       isLocationSorted: isGeospatial,
       data: {
         properties: paginatedProperties,
+        projects: mappedProjects,
       },
     });
   } catch (error) {

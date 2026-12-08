@@ -304,6 +304,14 @@ export default function BuilderManagement() {
   };
 
   const getDocumentUrl = (url) => getMediaUrl(url);
+  const isInvalidLogoPlaceholder = (url) =>
+    !url || /default-avatar\.png$/i.test(String(url)) || /\[object\s+Object\]/i.test(String(url));
+  const getBuilderLogoUrl = (u) => {
+    const raw = !isInvalidLogoPlaceholder(u?.builderDocs?.companyLogo)
+      ? u.builderDocs.companyLogo
+      : (!isInvalidLogoPlaceholder(u?.profilePicture) ? u.profilePicture : '');
+    return raw ? getDocumentUrl(raw) : '';
+  };
 
   const formatCurrency = (amount) => {
     if (!amount || isNaN(amount)) return 'Price on Request';
@@ -366,7 +374,7 @@ export default function BuilderManagement() {
 
           const reraDoc = getDocumentUrl(u.builderDocs?.reraCertificate);
           const panDoc = getDocumentUrl(u.builderDocs?.panCard);
-          const logoDoc = getDocumentUrl(u.builderDocs?.companyLogo || u.profilePicture);
+          const logoDoc = getBuilderLogoUrl(u);
 
           return {
             id: `BLD-${u._id.slice(-4).toUpperCase()}`,
@@ -400,6 +408,7 @@ export default function BuilderManagement() {
             },
             hasReraDoc: Boolean(reraDoc),
             hasPanDoc: Boolean(panDoc),
+            hasLogoDoc: Boolean(logoDoc),
             bio: u.bio || '',
             isIsoCertified: Boolean(u.isIsoCertified),
             internalRiskRating: u.builderVerificationStatus === 'approved' ? 'Tier-1 A+ (Verified)' : u.builderVerificationStatus === 'pending' ? 'Tier-2 (Under Audit)' : 'High Watchlist',
@@ -1512,8 +1521,11 @@ export default function BuilderManagement() {
                   builderDocs: {
                     reraCertificate: getDocumentUrl(u.builderDocs?.reraCertificate),
                     panCard: getDocumentUrl(u.builderDocs?.panCard),
-                    companyLogo: getDocumentUrl(u.builderDocs?.companyLogo || u.profilePicture),
+                    companyLogo: getBuilderLogoUrl(u),
                   },
+                  hasReraDoc: Boolean(getDocumentUrl(u.builderDocs?.reraCertificate)),
+                  hasPanDoc: Boolean(getDocumentUrl(u.builderDocs?.panCard)),
+                  hasLogoDoc: Boolean(getBuilderLogoUrl(u)),
                 }
               : prev
           );
@@ -4420,6 +4432,65 @@ export default function BuilderManagement() {
                           <ExternalLink size={13} />
                         </a>
                       </div>
+                    )}
+                  </div>
+
+                  {/* Company Logo / Brand Mark Box */}
+                  <div className="p-4 rounded-2xl bg-[var(--bg-muted)]/40 border border-[var(--border)] space-y-3">
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-2">
+                        <Building2 size={16} className="text-brand" />
+                        <span className="text-xs font-bold text-[var(--text-primary)]">Company Logo / Brand Mark</span>
+                      </div>
+                      {selectedBuilder.builderDocs?.companyLogo ? (
+                        <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#52c99b]/20 text-[#064e3b] dark:text-[#6ee7b7]">
+                          Uploaded
+                        </span>
+                      ) : (
+                        <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[var(--bg-muted)] text-[var(--text-muted)]">
+                          Not Uploaded
+                        </span>
+                      )}
+                    </div>
+
+                    {selectedBuilder.builderDocs?.companyLogo ? (
+                      <>
+                        <div className="p-2.5 rounded-xl bg-[var(--bg-surface)] border border-[var(--border)] flex items-center gap-3">
+                          <img
+                            src={selectedBuilder.builderDocs.companyLogo}
+                            alt={`${selectedBuilder.companyName} Logo`}
+                            className="w-12 h-12 rounded-xl object-cover border border-[var(--border)] shrink-0"
+                          />
+                          <div className="min-w-0">
+                            <span className="text-[10px] uppercase font-bold text-[var(--text-muted)] block">Brand Mark</span>
+                            <span className="text-xs font-semibold text-[var(--text-primary)] truncate block">
+                              {selectedBuilder.companyName}
+                            </span>
+                          </div>
+                        </div>
+                        <div className="flex gap-2">
+                          <button
+                            type="button"
+                            onClick={() => openDocumentPreview(selectedBuilder.builderDocs.companyLogo, `Company Logo - ${selectedBuilder.companyName}`)}
+                            className="flex-1 py-2 px-3 bg-brand/10 hover:bg-brand/20 text-brand rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer"
+                          >
+                            <Eye size={13} /> Full Screen Preview
+                          </button>
+                          <a
+                            href={selectedBuilder.builderDocs.companyLogo}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="py-2 px-3 border border-[var(--border)] hover:bg-[var(--bg-muted)] text-[var(--text-muted)] hover:text-[var(--text-primary)] rounded-xl text-xs font-bold transition-all flex items-center justify-center cursor-pointer"
+                            title="Open Original"
+                          >
+                            <ExternalLink size={13} />
+                          </a>
+                        </div>
+                      </>
+                    ) : (
+                      <p className="text-[11px] text-[var(--text-muted)]">
+                        No company logo uploaded yet. Use Edit Builder to upload a square brand logo.
+                      </p>
                     )}
                   </div>
                 </div>

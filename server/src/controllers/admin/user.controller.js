@@ -6,18 +6,29 @@
 const User = require('../../models/user.model');
 const firebaseStorageService = require('../../services/firebaseStorage.service');
 
-// Helper to resolve uploaded file URL via Firebase Storage with local /uploads fallback
+// Helper to resolve uploaded file URL via Firebase Storage
 const resolveBuilderFileUrl = async (req, file, folder = 'developers') => {
   if (firebaseStorageService.isConfigured()) {
-    try {
-      const url = await firebaseStorageService.resolveFileUrl(req, file, folder);
-      if (url) return url;
-    } catch (_) {}
+    const url = await firebaseStorageService.resolveFileUrl(req, file, folder);
+    if (url) return url;
   }
-  const protocol = req.headers['x-forwarded-proto'] || req.protocol || 'http';
-  const host = req.get('host') || 'localhost:5001';
-  const filename = file.filename || file;
-  return `${protocol}://${host}/uploads/${filename}`;
+  if (typeof file === 'string' && file.trim()) {
+    const protocol = req.headers['x-forwarded-proto'] || req.protocol || 'http';
+    const host = req.get('host') || 'localhost:5001';
+    return `${protocol}://${host}/uploads/${file.trim()}`;
+  }
+  if (file?.filename) {
+    const protocol = req.headers['x-forwarded-proto'] || req.protocol || 'http';
+    const host = req.get('host') || 'localhost:5001';
+    return `${protocol}://${host}/uploads/${file.filename}`;
+  }
+  throw new Error('File upload failed: Firebase Storage is not configured or returned no URL.');
+};
+
+const sanitizeLogoUrl = (url) => {
+  const cleaned = String(url || '').trim();
+  if (!cleaned || /default-avatar\.png$/i.test(cleaned)) return '';
+  return cleaned;
 };
 
 // Helper to normalize phone numbers (+91XXXXXXXXXX)
@@ -1018,8 +1029,9 @@ const buildValidatedBuilderPayload = async (req, existingBuilder = null) => {
     ? String(req.body.panCard || '').trim()
     : (existingDocs.panCard || '');
   let companyLogo = req.body.companyLogo !== undefined
-    ? String(req.body.companyLogo || '').trim()
-    : (existingDocs.companyLogo || '');
+    ? sanitizeLogoUrl(req.body.companyLogo)
+    : sanitizeLogoUrl(existingDocs.companyLogo);
+  let hasUploadedLogo = false;
 
   if (req.files && req.files.length > 0) {
     for (const file of req.files) {
@@ -1027,10 +1039,11 @@ const buildValidatedBuilderPayload = async (req, existingBuilder = null) => {
       const fieldname = (file.fieldname || '').toLowerCase();
       if (fieldname.includes('rera')) {
         reraCertificate = fileUrl;
-      } else if (fieldname.includes('pan')) {
-        panCard = fileUrl;
-      } else if (fieldname.includes('logo') || fieldname.includes('avatar') || fieldname.includes('photo')) {
+      } else if (fieldname === 'companylogo' || fieldname.includes('logo') || fieldname.includes('avatar') || fieldname.includes('photo')) {
         companyLogo = fileUrl;
+        hasUploadedLogo = true;
+      } else if (fieldname === 'pancard' || fieldname.includes('pancard') || (fieldname.includes('pan') && !fieldname.includes('company'))) {
+        panCard = fileUrl;
       }
     }
   }
@@ -1075,7 +1088,11 @@ const buildValidatedBuilderPayload = async (req, existingBuilder = null) => {
         panCard,
         companyLogo,
       },
-      profilePicture: companyLogo || existingBuilder?.profilePicture || undefined,
+      profilePicture: companyLogo || (
+        req.body.companyLogo !== undefined && !hasUploadedLogo
+          ? 'default-avatar.png'
+          : (existingBuilder?.profilePicture || 'default-avatar.png')
+      ),
       bio: bio !== undefined ? String(bio || '').trim().slice(0, 1000) : (existingBuilder?.bio || ''),
       unitsDelivered: unitsDelivered !== undefined && String(unitsDelivered).trim() !== ''
         ? String(unitsDelivered).trim()

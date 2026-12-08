@@ -31,6 +31,7 @@ export default function NewProjects() {
           if (propData?.status === 'success' && Array.isArray(propData.data?.properties)) {
             liveProps = propData.data.properties
               .filter(p => {
+                if (p.isProject || p.itemType === 'project') return false;
                 const lf = String(p.listingFor || '').toLowerCase();
                 return lf !== 'rent' && lf !== 'lease' && lf !== 'pg';
               })

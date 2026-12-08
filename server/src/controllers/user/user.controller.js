@@ -666,12 +666,13 @@ exports.getVerifiedDevelopers = async (req, res, next) => {
 
     const formattedDevelopers = developers.map((dev) => {
       const pCount = countMap[dev._id.toString()] || 0;
+      const cleanLogo = (url) => (url && !/default-avatar\.png$/i.test(url) ? url : '');
       return {
         id: dev._id,
         name: dev.name,
         companyName: dev.companyName || dev.name,
         profilePicture: dev.profilePicture || 'default-avatar.png',
-        logo: dev.builderDocs?.companyLogo || '',
+        logo: cleanLogo(dev.builderDocs?.companyLogo) || cleanLogo(dev.profilePicture),
         cityOfOperation: dev.cityOfOperation || '',
         yearsInBusiness: dev.yearsInBusiness || '',
         rating: dev.rating !== undefined ? dev.rating : 4.5,
@@ -752,7 +753,9 @@ exports.getDeveloperProfile = async (req, res, next) => {
           name: developer.name,
           companyName: developer.companyName || developer.name,
           profilePicture: developer.profilePicture || 'default-avatar.png',
-          logo: developer.builderDocs?.companyLogo || '',
+          logo: (developer.builderDocs?.companyLogo && !/default-avatar\.png$/i.test(developer.builderDocs.companyLogo)
+            ? developer.builderDocs.companyLogo
+            : (developer.profilePicture && !/default-avatar\.png$/i.test(developer.profilePicture) ? developer.profilePicture : '')),
           cityOfOperation: developer.cityOfOperation || '',
           yearsInBusiness: developer.yearsInBusiness || '',
           rating: developer.rating !== undefined ? developer.rating : 4.5,
