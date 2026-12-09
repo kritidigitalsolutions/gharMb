@@ -313,6 +313,23 @@ export default function BuilderManagement() {
     return raw ? getDocumentUrl(raw) : '';
   };
 
+  const getCardHeroImage = (item) => {
+    const firstPhoto = item?.photos?.[0];
+    if (firstPhoto) return getDocumentUrl(firstPhoto);
+    const galleryImg = Array.isArray(item?.gallery)
+      ? item.gallery.find((g) => g?.url && g.type !== 'video' && g.type !== 'pdf' && !/\.pdf(\?|$)/i.test(g.url))?.url
+      : '';
+    if (galleryImg) return getDocumentUrl(galleryImg);
+    const bhkPlanImg = Array.isArray(item?.bhkConfigurations)
+      ? item.bhkConfigurations
+          .map((b) => b?.planImage || b?.floorPlanUrl || b?.floorPlan || '')
+          .find((url) => url && !/\.pdf(\?|$)/i.test(url))
+      : '';
+    if (bhkPlanImg) return getDocumentUrl(bhkPlanImg);
+    const planFallback = [item?.masterPlanUrl, item?.floorPlanUrl].find((u) => u && !/\.pdf(\?|$)/i.test(u));
+    return planFallback ? getDocumentUrl(planFallback) : '';
+  };
+
   const renderBhkPlanChips = (item) => {
     const configs = Array.isArray(item?.bhkConfigurations) ? item.bhkConfigurations : [];
     const withLabel = configs.filter((b) => String(b?.bhkType || b?.bhk || '').trim());
@@ -323,6 +340,7 @@ export default function BuilderManagement() {
         {withLabel.map((bhk, idx) => {
           const label = String(bhk.bhkType || bhk.bhk || '').trim();
           const planUrl = getDocumentUrl(bhk.planImage || bhk.floorPlanUrl || bhk.floorPlan || '');
+          const isPdf = /\.pdf(\?|$)/i.test(planUrl);
           return planUrl ? (
             <button
               key={`bhk-chip-${idx}`}
@@ -333,7 +351,7 @@ export default function BuilderManagement() {
             >
               <FileText size={10} className="shrink-0" />
               <span>{label}</span>
-              <span className="opacity-80">• Plan</span>
+              <span className="opacity-80">• {isPdf ? 'PDF' : 'Plan'}</span>
             </button>
           ) : (
             <span
@@ -3358,7 +3376,7 @@ export default function BuilderManagement() {
             {/* ── MOBILE CARDS VIEW: (Visible on Mobile < md, Hidden on Desktop) ── */}
             <div className="block md:hidden divide-y divide-[var(--border)]/70">
               {filteredProjects.map((p) => {
-                const heroImage = p.photos?.[0] || p.gallery?.[0]?.url;
+                const heroImage = getCardHeroImage(p);
 
                 return (
                   <div
@@ -3734,7 +3752,7 @@ export default function BuilderManagement() {
           /* Projects Grid View: Modern Responsive Cards */
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-5 gap-3.5">
             {filteredProjects.map((p) => {
-              const heroImage = p.photos?.[0] || p.gallery?.[0]?.url;
+              const heroImage = getCardHeroImage(p);
 
               return (
                 <div
@@ -4263,8 +4281,8 @@ export default function BuilderManagement() {
                           <div className="flex items-start gap-3">
                             {/* Media Thumbnail */}
                             <div className="relative w-16 h-16 rounded-xl overflow-hidden bg-[var(--bg-muted)] shrink-0 border border-[var(--border)]">
-                              {item.photos?.[0] ? (
-                                <SmoothImage src={item.photos[0]} alt={item.title} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />
+                              {getCardHeroImage(item) ? (
+                                <SmoothImage src={getCardHeroImage(item)} alt={item.title} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />
                               ) : (
                                 <div className="w-full h-full flex items-center justify-center text-[var(--text-muted)]">
                                   {item.itemType === 'project' ? <Building size={22} /> : <Home size={22} />}
