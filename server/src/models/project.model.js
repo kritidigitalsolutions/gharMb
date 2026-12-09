@@ -153,6 +153,9 @@ const projectSchema = new mongoose.Schema(
         maxPrice: { type: Number },
         priceRangeText: { type: String }, // e.g. "₹45 L - ₹65 L"
         availableUnits: { type: Number },
+        planImage: { type: String, trim: true },
+        floorPlan: { type: String, trim: true },
+        floorPlanUrl: { type: String, trim: true },
       },
     ],
 

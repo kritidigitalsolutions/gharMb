@@ -948,21 +948,62 @@ exports.updateProperty = async (req, res, next) => {
       updateFields.keyHandover = updateFields.keyHandover === true || updateFields.keyHandover === 'true';
     }
 
-    // Multipart uploads (images, videos, per-BHK floor plans) + existing retained URLs
+    // Multipart uploads (images, videos, per-BHK floor plans, verification docs) + existing retained URLs
+    const PROPERTY_DOC_KEYS = [
+      'titleDeed',
+      'saleDeed',
+      'occupancyCertificate',
+      'completionCertificate',
+      'khataExtract',
+      'electricityBill',
+      'taxReceipt',
+      'otherDoc',
+      'reraCertificate',
+      'identityProof',
+    ];
     const uploadedFiles = Array.isArray(req.files) ? req.files : [];
     const newUploadedImages = [];
     const newUploadedVideos = [];
     const bhkPlanUrls = {};
+    const newUploadedDocs = {};
     for (const file of uploadedFiles) {
       const field = String(file.fieldname || '');
       if (field.startsWith('bhkPlan_')) {
         const idxKey = field.replace('bhkPlan_', '');
         bhkPlanUrls[idxKey] = await resolvePropertyMediaUrl(req, file, 'properties/plans');
+      } else if (field.startsWith('doc_')) {
+        const docKey = field.replace('doc_', '');
+        if (PROPERTY_DOC_KEYS.includes(docKey)) {
+          newUploadedDocs[docKey] = await resolvePropertyMediaUrl(req, file, 'properties/documents');
+        }
       } else if (field.toLowerCase().includes('video') || (file.mimetype && file.mimetype.startsWith('video/'))) {
         newUploadedVideos.push(await resolvePropertyMediaUrl(req, file, 'properties/videos'));
       } else {
         newUploadedImages.push(await resolvePropertyMediaUrl(req, file, 'properties'));
       }
+    }
+
+    if (updateFields.propertyDocuments !== undefined || Object.keys(newUploadedDocs).length > 0) {
+      let incomingDocs = updateFields.propertyDocuments;
+      if (typeof incomingDocs === 'string') {
+        try {
+          incomingDocs = JSON.parse(incomingDocs);
+        } catch {
+          incomingDocs = {};
+        }
+      }
+      const existingDocs = property.propertyDocuments?.toObject
+        ? property.propertyDocuments.toObject()
+        : (property.propertyDocuments || {});
+      const mergedDocs = {
+        ...existingDocs,
+        ...(incomingDocs && typeof incomingDocs === 'object' ? incomingDocs : {}),
+        ...newUploadedDocs,
+      };
+      if (!mergedDocs.titleDeed && mergedDocs.saleDeed) {
+        mergedDocs.titleDeed = mergedDocs.saleDeed;
+      }
+      updateFields.propertyDocuments = mergedDocs;
     }
 
     if (updateFields.existingImages !== undefined) {

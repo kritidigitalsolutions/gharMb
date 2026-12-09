@@ -295,13 +295,18 @@ exports.createProject = async (req, res, next) => {
     const uploadedFiles = Array.isArray(req.files) ? req.files : [];
     const uploadedPhotoUrls = [];
     const uploadedVideoUrls = [];
+    const bhkPlanUrls = {};
     let uploadedMasterPlanUrl = req.body.masterPlanUrl ? String(req.body.masterPlanUrl).trim() : '';
     let uploadedFloorPlanUrl = req.body.floorPlanUrl ? String(req.body.floorPlanUrl).trim() : '';
     let uploadedBrochureUrl = req.body.brochureUrl ? String(req.body.brochureUrl).trim() : '';
 
     for (const file of uploadedFiles) {
-      const field = String(file.fieldname || '').toLowerCase();
-      if (field === 'masterplan' || field === 'masterplanurl') {
+      const rawField = String(file.fieldname || '');
+      const field = rawField.toLowerCase();
+      if (field.startsWith('bhkplan_')) {
+        const idxKey = rawField.slice('bhkPlan_'.length);
+        bhkPlanUrls[idxKey] = await resolveProjectMediaUrl(req, file, 'projects/plans');
+      } else if (field === 'masterplan' || field === 'masterplanurl') {
         uploadedMasterPlanUrl = await resolveProjectMediaUrl(req, file, 'projects/plans');
       } else if (field === 'floorplan' || field === 'floorplanurl') {
         uploadedFloorPlanUrl = await resolveProjectMediaUrl(req, file, 'projects/plans');
@@ -339,11 +344,15 @@ exports.createProject = async (req, res, next) => {
     }
     const normalizedBhkConfigs = Array.isArray(rawBhk)
       ? rawBhk
-          .map((item) => {
+          .map((item, idx) => {
             const bhkType = String(item?.bhkType || item?.bhk || '').trim();
             if (!bhkType) return null;
             const minP = Number(item.minPrice) || 0;
             const maxP = Number(item.maxPrice) || minP;
+            const plan =
+              bhkPlanUrls[String(idx)] ||
+              (item.planImage ? String(item.planImage).trim() : (item.floorPlanUrl ? String(item.floorPlanUrl).trim() : (item.floorPlan ? String(item.floorPlan).trim() : ''))) ||
+              undefined;
             return {
               bhkType,
               carpetArea: item.carpetArea !== '' && item.carpetArea !== undefined ? Number(item.carpetArea) : undefined,
@@ -351,6 +360,9 @@ exports.createProject = async (req, res, next) => {
               maxPrice: maxP,
               priceRangeText: String(item.priceRangeText || '').trim(),
               availableUnits: Number(item.availableUnits) || 0,
+              planImage: plan,
+              floorPlan: plan,
+              floorPlanUrl: plan,
             };
           })
           .filter(Boolean)
@@ -565,7 +577,7 @@ exports.updateProject = async (req, res, next) => {
             .filter(Boolean);
     }
 
-    // BHK Configurations
+    // BHK Configurations (retain existing plan URLs; newly uploaded bhkPlan_<idx> files are merged below)
     if (bhkConfigurations !== undefined) {
       let rawBhk = bhkConfigurations;
       if (typeof rawBhk === 'string') {
@@ -578,6 +590,9 @@ exports.updateProject = async (req, res, next) => {
             if (!bhkType) return null;
             const minP = Number(item.minPrice) || 0;
             const maxP = Number(item.maxPrice) || minP;
+            const plan =
+              (item.planImage ? String(item.planImage).trim() : (item.floorPlanUrl ? String(item.floorPlanUrl).trim() : (item.floorPlan ? String(item.floorPlan).trim() : ''))) ||
+              undefined;
             return {
               bhkType,
               carpetArea: item.carpetArea !== '' && item.carpetArea !== undefined ? Number(item.carpetArea) : undefined,
@@ -585,6 +600,9 @@ exports.updateProject = async (req, res, next) => {
               maxPrice: maxP,
               priceRangeText: String(item.priceRangeText || '').trim(),
               availableUnits: Number(item.availableUnits) || 0,
+              planImage: plan,
+              floorPlan: plan,
+              floorPlanUrl: plan,
             };
           })
           .filter(Boolean);
@@ -641,8 +659,17 @@ exports.updateProject = async (req, res, next) => {
     const newUploadedPhotos = [];
     const newUploadedVideos = [];
     for (const file of uploadedFiles) {
-      const field = String(file.fieldname || '').toLowerCase();
-      if (field === 'masterplan' || field === 'masterplanurl') {
+      const rawField = String(file.fieldname || '');
+      const field = rawField.toLowerCase();
+      if (field.startsWith('bhkplan_')) {
+        const idx = parseInt(rawField.slice('bhkPlan_'.length), 10);
+        const planUrl = await resolveProjectMediaUrl(req, file, 'projects/plans');
+        if (!isNaN(idx) && Array.isArray(project.bhkConfigurations) && project.bhkConfigurations[idx]) {
+          project.bhkConfigurations[idx].planImage = planUrl;
+          project.bhkConfigurations[idx].floorPlan = planUrl;
+          project.bhkConfigurations[idx].floorPlanUrl = planUrl;
+        }
+      } else if (field === 'masterplan' || field === 'masterplanurl') {
         project.masterPlanUrl = await resolveProjectMediaUrl(req, file, 'projects/plans');
       } else if (field === 'floorplan' || field === 'floorplanurl') {
         project.floorPlanUrl = await resolveProjectMediaUrl(req, file, 'projects/plans');

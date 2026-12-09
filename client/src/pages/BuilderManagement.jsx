@@ -313,6 +313,41 @@ export default function BuilderManagement() {
     return raw ? getDocumentUrl(raw) : '';
   };
 
+  const renderBhkPlanChips = (item) => {
+    const configs = Array.isArray(item?.bhkConfigurations) ? item.bhkConfigurations : [];
+    const withLabel = configs.filter((b) => String(b?.bhkType || b?.bhk || '').trim());
+    if (withLabel.length === 0) return null;
+
+    return (
+      <div className="flex flex-wrap gap-1.5 mt-2" onClick={(e) => e.stopPropagation()}>
+        {withLabel.map((bhk, idx) => {
+          const label = String(bhk.bhkType || bhk.bhk || '').trim();
+          const planUrl = getDocumentUrl(bhk.planImage || bhk.floorPlanUrl || bhk.floorPlan || '');
+          return planUrl ? (
+            <button
+              key={`bhk-chip-${idx}`}
+              type="button"
+              onClick={() => openDocumentPreview(planUrl, `${item.title || 'Listing'} - ${label} Floor Plan`)}
+              className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-brand/10 hover:bg-brand/20 text-brand border border-brand/25 text-[10px] font-semibold transition-colors cursor-pointer"
+              title={`View ${label} Floor Plan`}
+            >
+              <FileText size={10} className="shrink-0" />
+              <span>{label}</span>
+              <span className="opacity-80">• Plan</span>
+            </button>
+          ) : (
+            <span
+              key={`bhk-chip-${idx}`}
+              className="inline-flex items-center px-2 py-0.5 rounded-md bg-[var(--bg-muted)] text-[var(--text-muted)] text-[10px] font-medium"
+            >
+              {label}
+            </span>
+          );
+        })}
+      </div>
+    );
+  };
+
   const formatCurrency = (amount) => {
     if (!amount || isNaN(amount)) return 'Price on Request';
     const num = Number(amount);
@@ -1892,16 +1927,24 @@ export default function BuilderManagement() {
         formData.append('towers', String(Number(addListingForm.towers) || 1));
         if (addListingForm.floors.trim()) formData.append('floors', addListingForm.floors.trim());
 
-        const cleanBhk = (addListingForm.bhkConfigurations || [])
-          .filter((b) => String(b.bhkType || '').trim())
-          .map((b) => ({
-            bhkType: String(b.bhkType).trim(),
-            carpetArea: b.carpetArea !== '' ? Number(b.carpetArea) : undefined,
-            minPrice: Number(b.minPrice) || 0,
-            maxPrice: Number(b.maxPrice) || Number(b.minPrice) || 0,
-            priceRangeText: String(b.priceRangeText || '').trim(),
-            availableUnits: Number(b.availableUnits) || 0,
-          }));
+        const cleanBhk = [];
+        (addListingForm.bhkConfigurations || []).forEach((b) => {
+          if (String(b.bhkType || '').trim()) {
+            const idx = cleanBhk.length;
+            cleanBhk.push({
+              bhkType: String(b.bhkType).trim(),
+              carpetArea: b.carpetArea !== '' ? Number(b.carpetArea) : undefined,
+              minPrice: Number(b.minPrice) || 0,
+              maxPrice: Number(b.maxPrice) || Number(b.minPrice) || 0,
+              priceRangeText: String(b.priceRangeText || '').trim(),
+              availableUnits: Number(b.availableUnits) || 0,
+              planImage: b.existingPlanImage || null,
+            });
+            if (b.planFile) {
+              formData.append(`bhkPlan_${idx}`, b.planFile);
+            }
+          }
+        });
         formData.append('bhkConfigurations', JSON.stringify(cleanBhk));
         formData.append('amenities', JSON.stringify(addListingForm.amenities || []));
         formData.append('nearbyLandmarks', JSON.stringify(cleanLandmarks));
@@ -3738,6 +3781,7 @@ export default function BuilderManagement() {
                         <span className="font-semibold text-[var(--text-primary)]">{p.units}</span>
                         <span className="text-[var(--text-muted)]">{p.stage}</span>
                       </div>
+                      {renderBhkPlanChips(p)}
                     </div>
                   </div>
 
@@ -4276,6 +4320,7 @@ export default function BuilderManagement() {
                                     </span>
                                   )}
                                 </div>
+                              {renderBhkPlanChips(item)}
                             </div>
                           </div>
 
@@ -6634,6 +6679,65 @@ export default function BuilderManagement() {
                                 )}
                               </div>
                             </div>
+                            {addListingForm.itemType === 'project' && (
+                              <div className="flex items-center justify-between gap-2 pt-1.5 border-t border-[var(--border)]/60">
+                                <label className="flex-1 px-2.5 py-1.5 rounded-lg bg-[var(--bg-muted)]/60 border border-dashed border-[var(--border)] hover:border-brand text-[10.5px] font-semibold text-brand cursor-pointer truncate flex items-center gap-1.5">
+                                  <Upload size={11} className="shrink-0" />
+                                  <span className="truncate">
+                                    {bhk.planFile
+                                      ? bhk.planFile.name
+                                      : bhk.existingPlanImage
+                                      ? 'Saved BHK Floor Plan ✓ (Replace)'
+                                      : 'Upload BHK Floor Plan (Image / PDF)'}
+                                  </span>
+                                  <input
+                                    type="file"
+                                    accept="image/*,.pdf"
+                                    className="hidden"
+                                    onChange={(e) => {
+                                      const f = e.target.files?.[0] || null;
+                                      setAddListingForm((prev) => ({
+                                        ...prev,
+                                        bhkConfigurations: prev.bhkConfigurations.map((row, i) => (i === idx ? { ...row, planFile: f } : row)),
+                                      }));
+                                      e.target.value = '';
+                                    }}
+                                  />
+                                </label>
+                                {(bhk.existingPlanImage || bhk.planFile) && (
+                                  <div className="flex items-center gap-1 shrink-0">
+                                    {bhk.existingPlanImage && !bhk.planFile && (
+                                      <button
+                                        type="button"
+                                        onClick={() =>
+                                          openDocumentPreview(
+                                            getDocumentUrl(bhk.existingPlanImage),
+                                            `${bhk.bhkType || 'BHK'} Floor Plan`
+                                          )
+                                        }
+                                        className="px-2 py-1 rounded-lg bg-brand/10 text-brand text-[10.5px] font-semibold hover:bg-brand/20 cursor-pointer"
+                                      >
+                                        View
+                                      </button>
+                                    )}
+                                    <button
+                                      type="button"
+                                      onClick={() =>
+                                        setAddListingForm((prev) => ({
+                                          ...prev,
+                                          bhkConfigurations: prev.bhkConfigurations.map((row, i) =>
+                                            i === idx ? { ...row, planFile: null, existingPlanImage: '' } : row
+                                          ),
+                                        }))
+                                      }
+                                      className="px-2 py-1 rounded-lg text-[10.5px] font-semibold text-rose-600 hover:bg-rose-500/10 cursor-pointer"
+                                    >
+                                      Remove
+                                    </button>
+                                  </div>
+                                )}
+                              </div>
+                            )}
                           </div>
                         ))}
                       </div>

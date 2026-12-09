@@ -498,6 +498,20 @@ export default function PropertyVerification() {
       images: pureImages,
       videos: allVideos,
       gallery,
+      projectDocuments: {
+        reraCertificate: p.developer?.builderDocs?.reraCertificate || '',
+        panCard: p.developer?.builderDocs?.panCard || '',
+        masterPlanUrl: p.masterPlanUrl || '',
+        floorPlanUrl: p.floorPlanUrl || '',
+        brochureUrl: p.brochureUrl || '',
+      },
+      propertyDocuments: {
+        reraCertificate: p.developer?.builderDocs?.reraCertificate || '',
+        panCard: p.developer?.builderDocs?.panCard || '',
+        masterPlanUrl: p.masterPlanUrl || '',
+        floorPlanUrl: p.floorPlanUrl || '',
+        brochureUrl: p.brochureUrl || '',
+      },
       description: p.description || p.shortDescription || '',
       adminNote: p.adminNote || p.userNote || '',
       itemType: 'project',
@@ -1288,6 +1302,143 @@ export default function PropertyVerification() {
     }
   };
 
+  const getInitialVerificationDocs = (item) =>
+    item?.itemType === 'project'
+      ? {
+          masterPlan: item.projectDocuments?.masterPlanUrl || '',
+          floorPlan: item.projectDocuments?.floorPlanUrl || '',
+          brochure: item.projectDocuments?.brochureUrl || '',
+        }
+      : { ...(item?.propertyDocuments || {}) };
+
+  const getEditableDocConfigs = (isProject) =>
+    isProject
+      ? [
+          { key: 'masterPlan', label: 'Project Master Plan', accept: 'image/*,.pdf' },
+          { key: 'floorPlan', label: 'Typical Floor Plan', accept: 'image/*,.pdf' },
+          { key: 'brochure', label: 'Project E-Brochure (PDF)', accept: '.pdf,image/*' },
+        ]
+      : [
+          { key: 'titleDeed', fallbackKey: 'saleDeed', label: 'Title Deed / Sale Deed', accept: 'image/*,.pdf' },
+          { key: 'occupancyCertificate', label: 'Occupancy Certificate (OC)', accept: 'image/*,.pdf' },
+          { key: 'completionCertificate', label: 'Completion Certificate (CC)', accept: 'image/*,.pdf' },
+          { key: 'khataExtract', label: 'Khata / Mutation Extract', accept: 'image/*,.pdf' },
+          { key: 'electricityBill', label: 'Utility / Electricity Bill', accept: 'image/*,.pdf' },
+          { key: 'taxReceipt', label: 'Property Tax Receipt', accept: 'image/*,.pdf' },
+          { key: 'otherDoc', label: 'Other Supporting Document', accept: 'image/*,.pdf' },
+        ];
+
+  const submitListingUpdate = async (endpoint, payload, docFilesMap, isProject) => {
+    const hasDocFiles = Object.values(docFilesMap || {}).some(Boolean);
+    if (!hasDocFiles) {
+      return API.put(endpoint, payload);
+    }
+    const formData = new FormData();
+    Object.entries(payload).forEach(([k, v]) => {
+      if (v === undefined) return;
+      if (typeof v === 'object' && v !== null) {
+        formData.append(k, JSON.stringify(v));
+      } else {
+        formData.append(k, String(v));
+      }
+    });
+    Object.entries(docFilesMap).forEach(([docKey, fileObj]) => {
+      if (!fileObj) return;
+      formData.append(isProject ? docKey : `doc_${docKey}`, fileObj);
+    });
+    return API.put(endpoint, formData, {
+      headers: { 'Content-Type': 'multipart/form-data' },
+    });
+  };
+
+  const renderEditableVerificationDocs = (formState, setFormState, isProject) => (
+    <div className="p-3.5 rounded-xl bg-[var(--bg-muted)]/30 border border-[var(--border)] space-y-2.5">
+      <span className="text-xs font-bold text-[var(--text-primary)] block">
+        {isProject
+          ? 'Project Plans & Brochure (Upload / Replace)'
+          : 'Verification Documents (Upload / Replace)'}
+      </span>
+
+      {getEditableDocConfigs(isProject).map((docCfg) => {
+        const selectedFile = formState?.docFiles?.[docCfg.key];
+        const existingUrl =
+          formState?.propertyDocuments?.[docCfg.key] ||
+          (docCfg.fallbackKey ? formState?.propertyDocuments?.[docCfg.fallbackKey] : '') ||
+          '';
+        const hasDoc = Boolean(selectedFile || existingUrl);
+
+        return (
+          <div
+            key={docCfg.key}
+            className="p-2.5 rounded-xl bg-[var(--bg-surface)] border border-[var(--border)] flex items-center justify-between gap-2.5"
+          >
+            <div className="min-w-0 flex-1">
+              <span className="text-xs font-semibold text-[var(--text-primary)] block truncate">
+                {docCfg.label}
+              </span>
+              <span className={`text-[10.5px] block truncate ${hasDoc ? 'text-emerald-600 dark:text-emerald-400 font-medium' : 'text-[var(--text-muted)]'}`}>
+                {selectedFile
+                  ? `${selectedFile.name} • Ready to upload`
+                  : existingUrl
+                  ? 'Uploaded on file • Keep or Replace'
+                  : 'Not uploaded'}
+              </span>
+            </div>
+
+            <div className="flex items-center gap-1.5 shrink-0">
+              {existingUrl && !selectedFile && (
+                <a
+                  href={existingUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="px-2 py-1 rounded-lg bg-brand/10 hover:bg-brand/20 text-brand text-[11px] font-semibold flex items-center gap-1"
+                >
+                  <Eye size={11} />
+                  <span>View</span>
+                </a>
+              )}
+              <label className="px-2.5 py-1 rounded-lg bg-[var(--bg-muted)] hover:bg-brand hover:text-white text-[var(--text-primary)] text-[11px] font-semibold cursor-pointer transition-colors">
+                {hasDoc ? 'Replace' : 'Upload'}
+                <input
+                  type="file"
+                  accept={docCfg.accept}
+                  className="hidden"
+                  onChange={(e) => {
+                    const f = e.target.files?.[0];
+                    if (f) {
+                      setFormState((prev) => ({
+                        ...prev,
+                        docFiles: { ...(prev?.docFiles || {}), [docCfg.key]: f },
+                      }));
+                    }
+                    e.target.value = '';
+                  }}
+                />
+              </label>
+              {hasDoc && (
+                <button
+                  type="button"
+                  onClick={() =>
+                    setFormState((prev) => {
+                      const nextFiles = { ...(prev?.docFiles || {}) };
+                      delete nextFiles[docCfg.key];
+                      const nextDocs = { ...(prev?.propertyDocuments || {}), [docCfg.key]: '' };
+                      if (docCfg.fallbackKey) nextDocs[docCfg.fallbackKey] = '';
+                      return { ...prev, docFiles: nextFiles, propertyDocuments: nextDocs };
+                    })
+                  }
+                  className="px-2 py-1 rounded-lg text-[11px] font-semibold text-rose-600 hover:bg-rose-500/10 cursor-pointer"
+                >
+                  Remove
+                </button>
+              )}
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  );
+
   // ── ✏️ Edit Approval Listing Handlers ──
   const openEditModal = (item) => {
     if (!item) return;
@@ -1334,6 +1485,8 @@ export default function PropertyVerification() {
       totalUnits: item.rawTotalUnits || '',
       floors: item.rawFloors || '',
       towers: item.rawTowers || '',
+      propertyDocuments: getInitialVerificationDocs(item),
+      docFiles: {},
     });
     setShowEditModal(true);
   };
@@ -1372,6 +1525,9 @@ export default function PropertyVerification() {
             totalUnits: editFormData.totalUnits ? Number(editFormData.totalUnits) : undefined,
             floors: editFormData.floors,
             towers: editFormData.towers ? Number(editFormData.towers) : undefined,
+            masterPlanUrl: editFormData.propertyDocuments?.masterPlan || '',
+            floorPlanUrl: editFormData.propertyDocuments?.floorPlan || '',
+            brochureUrl: editFormData.propertyDocuments?.brochure || '',
           }
         : {
             title: editFormData.title,
@@ -1409,9 +1565,10 @@ export default function PropertyVerification() {
             ownerPhone: editFormData.ownerPhone,
             ownerEmail: editFormData.ownerEmail,
             listingAs: editFormData.listingAs,
+            propertyDocuments: editFormData.propertyDocuments || {},
           };
 
-      const res = await API.put(endpoint, payload);
+      const res = await submitListingUpdate(endpoint, payload, editFormData.docFiles, isProject);
 
       if (res.data?.status === 'success') {
         showToast('Listing information updated successfully!', 'success');
@@ -1495,6 +1652,8 @@ export default function PropertyVerification() {
       gallery: itemGallery,
       images: itemImages,
       videos: itemVideos,
+      propertyDocuments: getInitialVerificationDocs(item),
+      docFiles: {},
     });
   };
 
@@ -1683,6 +1842,9 @@ export default function PropertyVerification() {
             projectVideos: drawerEditForm.videos || [],
             images: drawerEditForm.images || [],
             videos: drawerEditForm.videos || [],
+            masterPlanUrl: drawerEditForm.propertyDocuments?.masterPlan || '',
+            floorPlanUrl: drawerEditForm.propertyDocuments?.floorPlan || '',
+            brochureUrl: drawerEditForm.propertyDocuments?.brochure || '',
           }
         : {
             title: drawerEditForm.title,
@@ -1724,9 +1886,10 @@ export default function PropertyVerification() {
             listingAs: drawerEditForm.listingAs,
             images: drawerEditForm.images || [],
             videos: drawerEditForm.videos || [],
+            propertyDocuments: drawerEditForm.propertyDocuments || {},
           };
 
-      const res = await API.put(endpoint, payload);
+      const res = await submitListingUpdate(endpoint, payload, drawerEditForm.docFiles, isProject);
 
       if (res.data?.status === 'success') {
         showToast('All listing details & media updated successfully!', 'success');
@@ -4131,15 +4294,33 @@ export default function PropertyVerification() {
                     Verification Documents Checklist
                   </h3>
 
+                  {isDrawerEditing && drawerEditForm ? (
+                    renderEditableVerificationDocs(drawerEditForm, setDrawerEditForm, selectedItem.itemType === 'project')
+                  ) : (
                   <div className="space-y-2 text-xs">
-                    {[
-                      { key: 'reraCertificate', label: 'RERA Registration Certificate' },
-                      { key: 'saleDeed', label: 'Title Deed / Sale Deed' },
-                      { key: 'electricityBill', label: 'Utility / Electricity Bill' },
-                      { key: 'identityProof', label: 'Owner Identity / PAN Proof' },
-                      { key: 'taxReceipt', label: 'Property Tax Receipt' },
-                    ].map((doc) => {
-                      const docUrl = selectedItem.propertyDocuments?.[doc.key];
+                    {(selectedItem.itemType === 'project'
+                      ? [
+                          { key: 'reraCertificate', label: 'Developer RERA Certificate' },
+                          { key: 'panCard', label: 'Developer PAN Card' },
+                          { key: 'masterPlanUrl', label: 'Project Master Plan' },
+                          { key: 'floorPlanUrl', label: 'Typical Floor Plan' },
+                          { key: 'brochureUrl', label: 'Project E-Brochure (PDF)' },
+                        ]
+                      : [
+                          { key: 'titleDeed', fallbackKey: 'saleDeed', label: 'Title Deed / Sale Deed' },
+                          { key: 'occupancyCertificate', label: 'Occupancy Certificate (OC)' },
+                          { key: 'completionCertificate', label: 'Completion Certificate (CC)' },
+                          { key: 'khataExtract', label: 'Khata / Mutation Extract' },
+                          { key: 'electricityBill', label: 'Utility / Electricity Bill' },
+                          { key: 'taxReceipt', label: 'Property Tax Receipt' },
+                          { key: 'otherDoc', label: 'Other Supporting Document' },
+                        ]
+                    ).map((doc) => {
+                      const docUrl =
+                        (selectedItem.itemType === 'project'
+                          ? selectedItem.projectDocuments?.[doc.key]
+                          : selectedItem.propertyDocuments?.[doc.key] ||
+                            (doc.fallbackKey ? selectedItem.propertyDocuments?.[doc.fallbackKey] : '')) || '';
                       return (
                         <div
                           key={doc.key}
@@ -4165,6 +4346,37 @@ export default function PropertyVerification() {
                         </div>
                       );
                     })}
+
+                    {/* Additional Uploaded Documents Array (if any) */}
+                    {Array.isArray(selectedItem.documents) &&
+                      selectedItem.documents
+                        .filter((d) => Boolean(d?.url))
+                        .map((doc, idx) => (
+                          <div
+                            key={`extra-doc-${idx}`}
+                            className="p-2.5 sm:p-3 rounded-xl bg-[var(--bg-surface)] border border-[var(--border)] flex items-center justify-between gap-2.5"
+                          >
+                            <div className="flex items-center gap-2 min-w-0 flex-1">
+                              <FileText size={15} className="shrink-0 text-brand" />
+                              <span className="font-semibold text-[var(--text-primary)] truncate">
+                                {doc.name || `Attached Document #${idx + 1}`}
+                              </span>
+                            </div>
+                            <a
+                              href={doc.url}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="px-2.5 py-1 rounded-lg bg-brand/10 hover:bg-brand/20 text-brand font-bold text-[11px] flex items-center gap-1 transition-colors shrink-0 whitespace-nowrap"
+                            >
+                              <span>View Doc</span>
+                              <ExternalLink size={11} />
+                            </a>
+                          </div>
+                        ))}
+                  </div>
+                  )}
+
+                  <div className="space-y-2 text-xs">
 
                     {/* BHK Floor Plan Documents uploaded by Developer */}
                     {selectedItem.bhkConfigurations?.filter((b) => Boolean(b.planImage)).map((bhk, idx) => (
@@ -5730,6 +5942,8 @@ export default function PropertyVerification() {
                       </div>
                     </label>
                   </div>
+
+                  {renderEditableVerificationDocs(editFormData, setEditFormData, editTargetItem?.itemType === 'project')}
                 </div>
               )}
 
