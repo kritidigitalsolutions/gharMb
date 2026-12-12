@@ -3,7 +3,7 @@
  * ─────────────────────────────────────────────────────────────────────────────
  * Provider  : SMSGatewayHub (smsc.co.in / smsgatewayhub.com)
  * Operator  : Smartping (Videocon DLT)
- * DLT Route : Promotional (Channel 1)
+ * DLT Route : Service Implicit / Transactional (Channel 2)
  * Header    : GHARMB
  * ─────────────────────────────────────────────────────────────────────────────
  */
@@ -31,7 +31,7 @@ const formatPhoneNumber = (phone) => {
  * Send DLT-approved OTP verification SMS via SMSGatewayHub
  *
  * Approved DLT Template (Smartping / SMSGatewayHub):
- * "Welcome to GHARMB ! Your verification code is {#var#}. Enter this OTP to continue. Valid for 10 minutes. Do not share it."
+ * "Welcome to GHARMB! Your verification code is {#var#}. Enter this OTP to continue. Valid for 10 minutes. Do not share it. Visit https://gharmb.com"
  *
  * @param {string} phone - Recipient mobile number
  * @param {string} otp   - 6-digit OTP
@@ -47,11 +47,11 @@ const sendOtpSms = async (phone, otp) => {
   const apiKey = process.env.SMS_API_KEY || 'mcr68gGHIk692jTyTJS61w';
   const senderId = process.env.SMS_SENDER_ID || 'GHARMB';
   const entityId = process.env.SMS_ENTITY_ID || '1701179206232722030';
-  const templateId = process.env.SMS_TEMPLATE_ID || '1777179214721052210';
-  const channel = process.env.SMS_CHANNEL || '1'; // 1 = Promotional (mapped to approved template type)
+  const templateId = process.env.SMS_TEMPLATE_ID || '1777179698456883225';
+  const channel = process.env.SMS_CHANNEL || '2'; // 2 = Transactional / Service Implicit (delivers to DND numbers)
 
   // EXACT approved template wording — punctuation and spaces are strictly matched by telecom scrubbers
-  const messageText = `Welcome to GHARMB ! Your verification code is ${otp}. Enter this OTP to continue. Valid for 10 minutes. Do not share it.`;
+  const messageText = `Welcome to GHARMB! Your verification code is ${otp}. Enter this OTP to continue. Valid for 10 minutes. Do not share it. Visit https://gharmb.com`;
 
   try {
     const url = new URL(BASE_URL);
