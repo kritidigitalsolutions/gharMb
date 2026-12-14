@@ -185,6 +185,61 @@ async function geocodeAddressAsync(addressDetails = {}) {
 }
 
 /**
+ * Reverse-geocode a selected map point into address fields for admin forms.
+ * Returns null when Nominatim cannot resolve the point.
+ */
+async function reverseGeocodeCoordinates(latitude, longitude) {
+  const lat = Number(latitude);
+  const lng = Number(longitude);
+  if (!Number.isFinite(lat) || !Number.isFinite(lng) || lat < -90 || lat > 90 || lng < -180 || lng > 180) {
+    return null;
+  }
+
+  try {
+    const url = new URL('https://nominatim.openstreetmap.org/reverse');
+    url.searchParams.set('format', 'jsonv2');
+    url.searchParams.set('lat', String(lat));
+    url.searchParams.set('lon', String(lng));
+    url.searchParams.set('zoom', '18');
+    url.searchParams.set('addressdetails', '1');
+
+    const response = await fetch(url.toString(), {
+      headers: { 'User-Agent': 'GharMb-Backend/1.0 (support@gharmb.com)' },
+      signal: AbortSignal.timeout(5000),
+    });
+    if (!response.ok) return null;
+
+    const result = await response.json();
+    const address = result?.address || {};
+    const locality =
+      address.suburb ||
+      address.neighbourhood ||
+      address.quarter ||
+      address.residential ||
+      address.hamlet ||
+      address.city_district ||
+      '';
+    const city =
+      address.city ||
+      address.town ||
+      address.municipality ||
+      address.village ||
+      address.city_district ||
+      address.county ||
+      '';
+
+    return {
+      locality,
+      city,
+      pincode: address.postcode || '',
+      fullAddress: result?.display_name || '',
+    };
+  } catch (_) {
+    return null;
+  }
+}
+
+/**
  * Synchronous resolver for coordinates (uses explicit body coords or City dictionary)
  */
 function resolveCoordinates(body = {}) {
@@ -283,6 +338,7 @@ module.exports = {
   calculateDistanceInKm,
   formatDistanceText,
   geocodeAddressAsync,
+  reverseGeocodeCoordinates,
   resolveCoordinates,
   resolveCoordinatesAsync,
 };

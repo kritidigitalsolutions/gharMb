@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react'
 import { useLocation, useSearchParams, useNavigate } from 'react-router-dom';
 import AdminLoader from '../components/common/AdminLoader';
 import SmoothImage from '../components/common/SmoothImage';
+import ProjectLocationPicker from '../components/common/ProjectLocationPicker';
 import API, { getMediaUrl } from '../api/api';
 import Badge from '../components/ui/Badge';
 import {
@@ -281,6 +282,7 @@ export default function BuilderManagement() {
   const [addListingStep, setAddListingStep] = useState(1);
   const [addListingForm, setAddListingForm] = useState(INITIAL_ADD_LISTING_FORM);
   const [isCreatingListing, setIsCreatingListing] = useState(false);
+  const [isProjectMapPickerOpen, setIsProjectMapPickerOpen] = useState(false);
 
   // Edit Target Chooser Modal (Builder Profile vs Builder's Projects / Properties)
   const [editTargetBuilder, setEditTargetBuilder] = useState(null);
@@ -1850,7 +1852,24 @@ export default function BuilderManagement() {
         return false;
       }
     } else if (step === 2) {
-      if (!isProject) {
+      if (isProject && !editingListingId) {
+        const totalUnits = Number(addListingForm.totalUnits);
+        if (!Number.isFinite(totalUnits) || totalUnits <= 0) {
+          showToast('Enter the total number of project units before continuing.', 'error');
+          return false;
+        }
+        const configuredBhks = (addListingForm.bhkConfigurations || []).filter(
+          (b) => String(b.bhkType || '').trim()
+        );
+        if (configuredBhks.length === 0) {
+          showToast('Add at least one BHK configuration before continuing.', 'error');
+          return false;
+        }
+        if (configuredBhks.some((b) => !Number.isFinite(Number(b.availableUnits)) || Number(b.availableUnits) <= 0)) {
+          showToast('Enter the unit count for every BHK configuration before continuing.', 'error');
+          return false;
+        }
+      } else if (!isProject) {
         const hasBasePrice = Number(addListingForm.price) > 0;
         const hasValidBhk = (addListingForm.bhkConfigurations || []).some(
           (b) => String(b.bhkType || '').trim() && Number(b.minPrice) > 0
@@ -3735,6 +3754,19 @@ export default function BuilderManagement() {
                                 <Ban size={11} strokeWidth={2.5} />
                               </button>
                             )}
+
+                            {p.itemType === 'project' && (
+                              <button
+                                type="button"
+                                onClick={() => setDeleteConfirm({ item: p, type: 'project' })}
+                                disabled={isSubmittingAction}
+                                className="w-7 h-7 rounded-lg flex items-center justify-center bg-rose-500/10 hover:bg-rose-600 text-rose-700 dark:text-rose-400 hover:text-white border border-rose-500/20 transition-all cursor-pointer shadow-2xs hover:shadow-xs active:scale-95 disabled:opacity-50"
+                                title="Delete Project"
+                                aria-label={`Delete ${p.title}`}
+                              >
+                                <Trash2 size={11} />
+                              </button>
+                            )}
                           </div>
                         </td>
                       </tr>
@@ -3828,6 +3860,18 @@ export default function BuilderManagement() {
                       >
                         Moderate
                       </button>
+                      {p.itemType === 'project' && (
+                        <button
+                          type="button"
+                          onClick={() => setDeleteConfirm({ item: p, type: 'project' })}
+                          disabled={isSubmittingAction}
+                          className="px-2.5 py-1 bg-rose-500/10 hover:bg-rose-600 text-rose-700 dark:text-rose-400 hover:text-white border border-rose-500/20 rounded-lg text-[10.5px] font-semibold transition-all cursor-pointer inline-flex items-center gap-1 disabled:opacity-50"
+                          title="Delete Project"
+                          aria-label={`Delete ${p.title}`}
+                        >
+                          <Trash2 size={10} /> Delete
+                        </button>
+                      )}
                     </div>
                   </div>
                 </div>
@@ -5151,26 +5195,30 @@ export default function BuilderManagement() {
             </div>
             <div className="space-y-1">
               <h4 className="text-sm font-bold text-[var(--text-primary)]">
-                Permanently Deactivate?
+                {deleteConfirm.type === 'project' ? 'Permanently Delete Project?' : 'Permanently Deactivate Builder?'}
               </h4>
               <p className="text-xs text-[var(--text-muted)]">
-                Are you sure you want to deactivate{' '}
+                {deleteConfirm.type === 'project' ? 'Are you sure you want to permanently delete ' : 'Are you sure you want to deactivate '}
                 <strong className="text-[var(--text-primary)]">
                   {deleteConfirm.item.name || deleteConfirm.item.companyName || deleteConfirm.item.title}
                 </strong>
-                ? This action removes their access from GharMB.
+                {deleteConfirm.type === 'project'
+                  ? '? This project and its associated enquiries will be removed from GharMB.'
+                  : '? This action removes their access from GharMB.'}
               </p>
             </div>
             <div className="flex gap-2 pt-1">
               <button
                 type="button"
+                disabled={isSubmittingAction}
                 onClick={() => setDeleteConfirm(null)}
-                className="flex-1 py-2 border border-[var(--border)] rounded-xl text-xs font-bold text-[var(--text-subtle)] hover:bg-[var(--bg-muted)] cursor-pointer"
+                className="flex-1 py-2 border border-[var(--border)] rounded-xl text-xs font-bold text-[var(--text-subtle)] hover:bg-[var(--bg-muted)] cursor-pointer disabled:opacity-50"
               >
                 Cancel
               </button>
               <button
                 type="button"
+                disabled={isSubmittingAction}
                 onClick={() => {
                   if (deleteConfirm.type === 'builder') {
                     deleteBuilder(deleteConfirm.item);
@@ -5178,9 +5226,11 @@ export default function BuilderManagement() {
                     deleteProject(deleteConfirm.item);
                   }
                 }}
-                className="flex-1 py-2 bg-rose-500 hover:bg-rose-600 text-white rounded-xl text-xs font-bold transition-colors cursor-pointer"
+                className="flex-1 py-2 bg-rose-500 hover:bg-rose-600 text-white rounded-xl text-xs font-bold transition-colors cursor-pointer disabled:opacity-50"
               >
-                Deactivate
+                {isSubmittingAction
+                  ? (deleteConfirm.type === 'project' ? 'Deleting Project...' : 'Deactivating Builder...')
+                  : (deleteConfirm.type === 'project' ? 'Delete Project' : 'Deactivate Builder')}
               </button>
             </div>
           </div>
@@ -6367,6 +6417,23 @@ export default function BuilderManagement() {
                       </div>
                     </div>
 
+                    {addListingForm.itemType === 'project' && (
+                      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--border)] bg-[var(--bg-muted)]/30 px-3 py-2.5">
+                        <div className="text-[11px] text-[var(--text-muted)]">
+                          {addListingForm.latitude && addListingForm.longitude
+                            ? `Pin selected: ${addListingForm.latitude}, ${addListingForm.longitude}`
+                            : 'Select the exact project site on the map.'}
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => setIsProjectMapPickerOpen(true)}
+                          className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-brand/30 bg-brand/10 px-3 text-[11px] font-bold text-brand hover:bg-brand/15"
+                        >
+                          <MapPin size={13} /> Choose on Map
+                        </button>
+                      </div>
+                    )}
+
                     {addListingForm.itemType === 'property' && (
                       <div className="flex flex-wrap gap-4 pt-1">
                         <label className="inline-flex items-center gap-2 cursor-pointer text-xs font-semibold text-[var(--text-primary)]">
@@ -6407,7 +6474,7 @@ export default function BuilderManagement() {
                     {addListingForm.itemType === 'project' ? (
                       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                         <div className="space-y-1">
-                          <label className="text-[11px] font-semibold text-[var(--text-primary)] block">Total Units</label>
+                          <label className="text-[11px] font-semibold text-[var(--text-primary)] block">Total Units { !editingListingId && <span className="text-rose-500">*</span>}</label>
                           <input
                             type="number"
                             min="0"
@@ -6560,7 +6627,7 @@ export default function BuilderManagement() {
                       <div className="flex items-center justify-between">
                         <div>
                           <label className="text-[11px] font-bold text-[var(--text-primary)] block">
-                            BHK Configurations & Unit Pricing
+                            BHK Configurations & Unit Pricing {addListingForm.itemType === 'project' && !editingListingId && <span className="text-rose-500">*</span>}
                           </label>
                           <p className="text-[10px] text-[var(--text-muted)]">
                             Add 1 BHK, 2 BHK, 3 BHK variants (auto-displays price range in mobile app)
@@ -6655,7 +6722,7 @@ export default function BuilderManagement() {
                                         bhkConfigurations: prev.bhkConfigurations.map((row, i) => (i === idx ? { ...row, availableUnits: val } : row)),
                                       }));
                                     }}
-                                    placeholder="Units"
+                                placeholder={addListingForm.itemType === 'project' && !editingListingId ? 'Units *' : 'Units'}
                                     className="sm:col-span-1 px-2 py-1.5 rounded-lg bg-[var(--bg-muted)]/60 border border-[var(--border)] text-xs text-[var(--text-primary)] outline-none"
                                   />
                                 </>
@@ -7316,6 +7383,35 @@ export default function BuilderManagement() {
         </div>
       )}
       {/* ── 17. EDIT TARGET CHOOSER MODAL (Builder vs Projects / Properties) ── */}
+      <ProjectLocationPicker
+        open={isProjectMapPickerOpen}
+        onClose={() => setIsProjectMapPickerOpen(false)}
+        onSelect={({ latitude, longitude, address }) => {
+          setAddListingForm((prev) => ({
+            ...prev,
+            latitude: String(latitude),
+            longitude: String(longitude),
+            locality: address?.locality || prev.locality,
+            city: address?.city || prev.city,
+            fullAddress: address?.fullAddress || prev.fullAddress,
+            pincode: address?.pincode || prev.pincode,
+          }));
+          const addressFound = Boolean(address && (address.locality || address.city || address.fullAddress || address.pincode));
+          showToast(
+            addressFound
+              ? 'Map location selected and address fields updated.'
+              : 'Map location selected. Address lookup failed; existing address fields were kept.',
+            addressFound ? 'success' : 'error'
+          );
+          setIsProjectMapPickerOpen(false);
+        }}
+        latitude={addListingForm.latitude}
+        longitude={addListingForm.longitude}
+        locality={addListingForm.locality}
+        city={addListingForm.city}
+        fullAddress={addListingForm.fullAddress}
+        pincode={addListingForm.pincode}
+      />
       {editTargetBuilder && (() => {
         const targetListings = getBuilderListings(editTargetBuilder);
         return (
@@ -7413,14 +7509,14 @@ export default function BuilderManagement() {
                   ) : (
                     <div className="space-y-2 max-h-64 overflow-y-auto pr-1 custom-scrollbar">
                       {targetListings.all.map((item) => (
-                        <button
-                          key={item._id || item.id}
+                        <div key={item._id || item.id} className="flex items-stretch gap-2">
+                          <button
                           type="button"
                           onClick={() => {
                             setEditTargetBuilder(null);
                             openEditInventoryModal(item);
                           }}
-                          className="w-full p-2.5 rounded-xl border border-[var(--border)] bg-[var(--bg-muted)]/30 hover:border-brand/60 hover:bg-brand/[0.04] flex items-center justify-between gap-2.5 text-left transition-all cursor-pointer group"
+                          className="min-w-0 flex-1 p-2.5 rounded-xl border border-[var(--border)] bg-[var(--bg-muted)]/30 hover:border-brand/60 hover:bg-brand/[0.04] flex items-center justify-between gap-2.5 text-left transition-all cursor-pointer group"
                         >
                           <div className="flex items-center gap-2.5 min-w-0">
                             <span
@@ -7444,7 +7540,19 @@ export default function BuilderManagement() {
                           <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-amber-700 dark:text-amber-400 shrink-0">
                             <Pencil size={11} /> Edit
                           </span>
-                        </button>
+                          </button>
+                          {item.itemType === 'project' && (
+                            <button
+                              type="button"
+                              title="Delete project"
+                              aria-label={`Delete ${item.title}`}
+                              onClick={() => setDeleteConfirm({ item, type: 'project' })}
+                              className="w-10 shrink-0 rounded-xl border border-rose-500/25 bg-rose-500/10 text-rose-600 hover:bg-rose-500 hover:text-white transition-colors flex items-center justify-center"
+                            >
+                              <Trash2 size={15} />
+                            </button>
+                          )}
+                        </div>
                       ))}
                     </div>
                   )}

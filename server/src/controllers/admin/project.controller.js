@@ -6,7 +6,7 @@
 const Project = require('../../models/project.model');
 const User = require('../../models/user.model');
 const DeveloperEnquiry = require('../../models/developer-enquiry.model');
-const { resolveCoordinatesAsync } = require('../../utils/geocoder.helper');
+const { resolveCoordinatesAsync, reverseGeocodeCoordinates } = require('../../utils/geocoder.helper');
 const firebaseStorageService = require('../../services/firebaseStorage.service');
 
 const resolveProjectMediaUrl = async (req, file, folder = 'projects') => {
@@ -20,6 +20,45 @@ const resolveProjectMediaUrl = async (req, file, folder = 'projects') => {
   const host = req.get('host') || 'localhost:5001';
   const filename = file.filename || file;
   return `${protocol}://${host}/uploads/${filename}`;
+};
+
+// @desc Resolve the address entered in the admin project form to a map center
+// @route POST /api/admin/projects/resolve-location
+// @access Private (Admin)
+exports.resolveProjectLocation = async (req, res, next) => {
+  try {
+    const coordinates = await resolveCoordinatesAsync({
+      locality: req.body?.locality,
+      city: req.body?.city,
+      fullAddress: req.body?.fullAddress,
+      pincode: req.body?.pincode,
+      state: req.body?.state,
+      latitude: req.body?.latitude,
+      longitude: req.body?.longitude,
+    });
+
+    res.status(200).json({
+      status: 'success',
+      data: { coordinates },
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// @desc Reverse-geocode a selected project map point into address fields
+// @route POST /api/admin/projects/reverse-location
+// @access Private (Admin)
+exports.reverseProjectLocation = async (req, res, next) => {
+  try {
+    const address = await reverseGeocodeCoordinates(req.body?.latitude, req.body?.longitude);
+    res.status(200).json({
+      status: 'success',
+      data: { address },
+    });
+  } catch (error) {
+    next(error);
+  }
 };
 
 // @desc    Get all developer projects (with filters for status, projectType, approvalStatus)

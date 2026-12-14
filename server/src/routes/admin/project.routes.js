@@ -48,6 +48,8 @@ router.use(restrictTo('admin'));
  *         description: Unauthorized
  */
 router.get('/', projectController.getAllProjects);
+router.post('/resolve-location', projectController.resolveProjectLocation);
+router.post('/reverse-location', projectController.reverseProjectLocation);
 router.post('/', safeUploadAny, projectController.createProject);
 
 /**

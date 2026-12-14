@@ -2681,12 +2681,76 @@ exports.getExploreNearMeProperties = async (req, res, next) => {
     const limitNum = Math.max(1, Math.min(100, parseInt(limit, 10) || 20));
     const skip = (pageNum - 1) * limitNum;
 
-    // Fetch matching properties (all roles: builder, owner, agent; all categories: residential, commercial; all listing types: sale, resale, rent)
-    const [rawProperties, total] = await Promise.all([
+    // Fetch matching properties and standalone approved developer projects for the map feed.
+    const projectQuery = {
+      approvalStatus: 'approved',
+      isLive: true,
+      isSold: { $ne: true },
+      saleStatus: { $ne: 'sold' },
+    };
+
+    if (req.query.owner) {
+      projectQuery.developer = req.query.owner;
+    } else if (currentUserId) {
+      projectQuery.developer = { $ne: currentUserId };
+    }
+    if (category) projectQuery.projectType = new RegExp(`^${category.trim()}$`, 'i');
+    if (propertyType) projectQuery.projectType = new RegExp(`^${propertyType.trim()}$`, 'i');
+    if (bedrooms) projectQuery['bhkConfigurations.bhkType'] = new RegExp(String(bedrooms).trim(), 'i');
+
+    // Standalone developer projects are sale listings, so omit them for rental-only searches.
+    const cleanListingFor = String(listingFor || '').trim().toLowerCase();
+    if (cleanListingFor && !['sale', 'resale'].includes(cleanListingFor)) {
+      projectQuery._id = null;
+    }
+
+    if (search && search.trim()) {
+      const searchRegex = new RegExp(search.trim(), 'i');
+      projectQuery.$and = [{
+        $or: [
+          { projectName: searchRegex },
+          { developerName: searchRegex },
+          { city: searchRegex },
+          { locality: searchRegex },
+          { submissionId: searchRegex },
+          { projectType: searchRegex },
+          { description: searchRegex },
+        ],
+      }];
+    }
+
+    if (isGeospatial) {
+      const geoFilter = {
+        location: {
+          $geoWithin: {
+            $centerSphere: [[Number(targetLng), Number(targetLat)], radiusInRadians],
+          },
+        },
+      };
+
+      if (cleanCity) {
+        projectQuery.$and = projectQuery.$and || [];
+        projectQuery.$and.push({
+          $or: [
+            geoFilter,
+            { city: new RegExp(`^${cleanCity}$`, 'i') },
+            { city: new RegExp(cleanCity, 'i') },
+          ],
+        });
+      } else {
+        projectQuery.location = geoFilter.location;
+      }
+    } else if (cleanCity) {
+      projectQuery.city = new RegExp(cleanCity, 'i');
+    }
+
+    const [rawProperties, rawProjects] = await Promise.all([
       Property.find(query)
         .populate('owner', 'name email phone profilePicture role isVerified builderVerificationStatus agentVerificationStatus companyName reraNumber')
         .lean(),
-      Property.countDocuments(query),
+      Project.find(projectQuery)
+        .populate('developer', 'name companyName phone profilePicture builderDocs isVerified')
+        .lean(),
     ]);
 
     // Compute exact distance and attach human-friendly distance metadata
@@ -2725,25 +2789,81 @@ exports.getExploreNearMeProperties = async (req, res, next) => {
       };
     });
 
+    const projectItems = rawProjects.map((project) => {
+      const bhkConfigurations = Array.isArray(project.bhkConfigurations) ? project.bhkConfigurations : [];
+      const prices = bhkConfigurations
+        .map((configuration) => Number(configuration.minPrice))
+        .filter((price) => Number.isFinite(price) && price > 0);
+      const price = prices.length ? Math.min(...prices) : 0;
+      const firstBhk = bhkConfigurations[0] || null;
+      const coordinates = project.location?.coordinates;
+      const distanceKm = isGeospatial && Array.isArray(coordinates) && coordinates.length >= 2
+        ? calculateDistanceInKm(
+            Number(targetLat),
+            Number(targetLng),
+            Number(coordinates[1]),
+            Number(coordinates[0])
+          )
+        : null;
+
+      return {
+        ...project,
+        id: `project-${project._id}`,
+        title: project.projectName || 'Untitled Project',
+        developerName: project.developerName || project.developer?.companyName || project.developer?.name || 'Developer',
+        owner: project.developer || null,
+        postedBy: project.developer || null,
+        postedByRole: 'Builder',
+        sellerRole: 'Builder',
+        role: 'builder',
+        userRole: 'builder',
+        isProject: true,
+        itemType: 'project',
+        category: project.projectType || 'Residential',
+        propertyType: project.projectType || 'Residential',
+        listingFor: 'Sale',
+        listingIntent: 'Sale',
+        isSale: true,
+        isRent: false,
+        isResale: false,
+        price,
+        formattedPrice: firstBhk?.priceRangeText || (price > 0 ? formatIndianPrice(price, 'Sale') : 'Price on Request'),
+        bhkConfigurations,
+        photos: project.projectPhotos || [],
+        thumbnail: project.projectPhotos?.[0] || '',
+        distanceInKm: distanceKm,
+        distanceMeters: distanceKm !== null ? Math.round(distanceKm * 1000) : null,
+        distance: distanceKm !== null ? `${distanceKm} km` : null,
+        distanceText: formatDistanceText(distanceKm),
+      };
+    }).filter((project) => {
+      if (minPrice && project.price > 0 && project.price < Number(minPrice)) return false;
+      if (maxPrice && project.price > 0 && project.price > Number(maxPrice)) return false;
+      return true;
+    });
+
+    const combinedItems = [...properties, ...projectItems];
+
     // Nearest first if geospatial coordinates provided; otherwise newest first
     if (isGeospatial) {
-      properties.sort((a, b) => {
+      combinedItems.sort((a, b) => {
         if (a.distanceInKm === null) return 1;
         if (b.distanceInKm === null) return -1;
         return a.distanceInKm - b.distanceInKm;
       });
     } else {
-      properties.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+      combinedItems.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
     }
 
-    const paginatedProperties = properties.slice(skip, skip + limitNum);
-    const totalPages = Math.ceil(total / limitNum) || 1;
+    const paginatedProperties = combinedItems.slice(skip, skip + limitNum);
+    const combinedTotal = combinedItems.length;
+    const totalPages = Math.ceil(combinedTotal / limitNum) || 1;
 
     res.status(200).json({
       status: 'success',
       results: paginatedProperties.length,
-      totalCount: total,
-      total,
+      totalCount: combinedTotal,
+      total: combinedTotal,
       page: pageNum,
       limit: limitNum,
       totalPages,
@@ -3187,7 +3307,6 @@ exports.getNewProjectsProperties = async (req, res, next) => {
     if (category) projectQuery.projectType = new RegExp(`^${category.trim()}$`, 'i');
     if (propertyType) projectQuery.projectType = new RegExp(`^${propertyType.trim()}$`, 'i');
     if (locality) projectQuery.locality = new RegExp(locality.trim(), 'i');
-    if (cleanCity) projectQuery.city = new RegExp(cleanCity, 'i');
     if (bedrooms) {
       projectQuery['bhkConfigurations.bhkType'] = new RegExp(String(bedrooms).trim(), 'i');
     }
@@ -3202,6 +3321,49 @@ exports.getNewProjectsProperties = async (req, res, next) => {
         { projectType: searchRegex },
         { description: searchRegex },
       ];
+    }
+
+    if (isGeospatial) {
+      const projectRawRadius = radius ?? distanceInKm ?? distance ?? maxDistance ?? 50;
+      let projectRadiusKm = parseFloat(projectRawRadius) || 50;
+      const projectRadiusUnit = (radiusUnit || '').toLowerCase().trim();
+      if (projectRadiusUnit === 'miles' || projectRadiusUnit === 'mi') {
+        projectRadiusKm *= 1.60934;
+      } else if (projectRadiusUnit === 'meters' || projectRadiusUnit === 'm') {
+        projectRadiusKm /= 1000;
+      }
+
+      const projectGeoFilter = {
+        location: {
+          $geoWithin: {
+            $centerSphere: [
+              [Number(targetLng), Number(targetLat)],
+              projectRadiusKm / 6378.1,
+            ],
+          },
+        },
+      };
+
+      if (cleanCity) {
+        projectQuery.$and = projectQuery.$and || [];
+        projectQuery.$and.push({
+          $or: [
+            projectGeoFilter,
+            { city: new RegExp(cleanCity, 'i') },
+            { locality: new RegExp(cleanCity, 'i') },
+          ],
+        });
+      } else {
+        projectQuery.location = projectGeoFilter.location;
+      }
+    } else if (cleanCity) {
+      projectQuery.$and = projectQuery.$and || [];
+      projectQuery.$and.push({
+        $or: [
+          { city: new RegExp(cleanCity, 'i') },
+          { locality: new RegExp(cleanCity, 'i') },
+        ],
+      });
     }
 
     const rawProjects = await Project.find(projectQuery)

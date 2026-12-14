@@ -49,7 +49,7 @@ npm install --prefix client
 Create a `.env` file inside the `server` folder:
 
 ```env
-PORT=5000
+PORT=5001
 MONGO_URI=your_mongodb_connection_string
 JWT_SECRET=your_jwt_secret_key
 ADMIN_EMAIL=admin@gharmb.com
@@ -59,7 +59,7 @@ ADMIN_EMAIL=admin@gharmb.com
 Create a `.env` file inside the `client` folder:
 
 ```env
-VITE_API_URL=http://localhost:5000/api
+VITE_API_URL=http://localhost:5001/api
 ```
 
 ### 4. Start Development Servers
@@ -71,7 +71,7 @@ npm run dev
 
 This will run both backend and frontend together:
 - **Admin Panel:** [http://localhost:5173](http://localhost:5173)
-- **Backend API:** [http://localhost:5000](http://localhost:5000)
+- **Backend API:** [http://localhost:5001](http://localhost:5001)
 
 ---
 
@@ -80,7 +80,7 @@ This will run both backend and frontend together:
 | Command | What it does |
 | :--- | :--- |
 | `npm run dev` | Runs both server and client together |
-| `npm run dev:server` | Runs only backend server (`http://localhost:5000`) |
+| `npm run dev:server` | Runs only backend server (`http://localhost:5001`) |
 | `npm run dev:client` | Runs only admin panel (`http://localhost:5173`) |
 | `npm run build:client` | Creates production build for client |
 
