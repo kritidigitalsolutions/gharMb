@@ -35,6 +35,9 @@ import {
 } from 'lucide-react';
 
 const Sidebar = ({
+  sidebarRef,
+  mobile = false,
+  onNavigate,
   isOpen = false,
   toggleSidebar,
   isCollapsed,
@@ -440,7 +443,15 @@ const Sidebar = ({
     <>
       {/* ── Sidebar Container with Clean White Aesthetic ────────────────── */}
       <aside
-        className={`fixed top-0 left-0 z-40 h-screen select-none flex flex-col transition-[width,transform] duration-300 ease-[cubic-bezier(0.2,0.8,0.2,1)] will-change-[width] bg-white dark:bg-[#141916] border-r border-slate-200/80 dark:border-[#222a24] shadow-[1px_0_12px_rgba(0,0,0,0.02)] ${
+        ref={sidebarRef}
+        id="admin-section-drawer"
+        data-mobile={mobile || undefined}
+        role={mobile ? "dialog" : undefined}
+        aria-label="Admin navigation"
+        aria-modal={mobile && isOpen || undefined}
+        aria-hidden={mobile && !isOpen || undefined}
+        inert={mobile && !isOpen || undefined}
+        className={`admin-sidebar fixed top-0 left-0 z-40 h-screen select-none flex flex-col transition-[width,transform] duration-300 ease-[cubic-bezier(0.2,0.8,0.2,1)] will-change-[width] bg-white dark:bg-[#141916] border-r border-slate-200/80 dark:border-[#222a24] shadow-[1px_0_12px_rgba(0,0,0,0.02)] ${
           isOpen ? 'translate-x-0' : '-translate-x-full md:translate-x-0'
         } ${collapsedState ? 'w-[200px] md:w-[68px]' : 'w-[200px]'}`}
       >
@@ -464,7 +475,7 @@ const Sidebar = ({
         {/* ── Brand Header ── */}
         <div className={`flex items-center ${collapsedState ? 'justify-center px-0' : 'justify-between px-3.5'} border-b border-slate-200/80 dark:border-white/5 shrink-0 h-[64px] overflow-hidden`}>
           <div
-            onClick={() => navigate('/admin')}
+            onClick={() => { navigate('/admin'); onNavigate?.(); }}
             className={`flex items-center ${collapsedState ? 'justify-center w-full' : 'gap-2.5'} overflow-hidden cursor-pointer group min-w-0`}
           >
             {/* Clean Brand Logo */}
@@ -494,6 +505,8 @@ const Sidebar = ({
             <button
               type="button"
               onClick={toggleSidebar}
+              data-close-navigation
+              aria-label="Close navigation"
               className="p-1.5 text-slate-500 hover:text-slate-800 md:hidden rounded-xl cursor-pointer"
               title="Close navigation"
             >
@@ -503,7 +516,7 @@ const Sidebar = ({
         </div>
 
         {/* ── Main Scrollable Navigation Area ── */}
-        <nav className={`flex-1 py-3 overflow-y-auto overflow-x-hidden sidebar-scrollbar ${collapsedState ? 'px-0 space-y-2' : 'px-2 space-y-3'}`}>
+        <nav aria-label="All admin sections" className={`flex-1 py-3 overflow-y-auto overflow-x-hidden sidebar-scrollbar ${collapsedState ? 'px-0 space-y-2' : 'px-2 space-y-3'}`}>
           {navGroups.map((group, groupIdx) => (
             <div key={group.id} className={collapsedState ? 'space-y-1.5' : 'space-y-0.5'}>
               {/* Category Header Label (Expanded only) */}
@@ -535,7 +548,7 @@ const Sidebar = ({
                         to={item.path}
                         end={item.path === '/admin'}
                         onClick={() => {
-                          if (window.innerWidth < 768 && toggleSidebar) toggleSidebar();
+                          onNavigate?.();
                         }}
                         onMouseEnter={(e) => {
                           if (window.innerWidth < 768) return;
@@ -576,7 +589,7 @@ const Sidebar = ({
                       to={item.path}
                       end={item.path === '/admin'}
                       onClick={() => {
-                        if (window.innerWidth < 768 && toggleSidebar) toggleSidebar();
+                        onNavigate?.();
                       }}
                       className={({ isActive }) =>
                         `group relative flex items-center justify-between w-full rounded-xl transition-all duration-150 cursor-pointer h-[36px] px-2.5 ${

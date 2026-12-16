@@ -1,3 +1,4 @@
+import './content-mobile.css';
 import React, { useState, useEffect, useRef } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { useEditor, EditorContent } from '@tiptap/react';
@@ -155,7 +156,7 @@ const InsightsEditor = () => {
     content: '',
     editorProps: {
       attributes: {
-        class: 'min-h-[500px] outline-none focus:outline-none focus:ring-0 select-text prose max-w-none text-[#344054] text-base leading-relaxed',
+        class: 'min-h-[280px] md:min-h-[500px] outline-none focus:outline-none focus:ring-0 select-text prose max-w-none text-[#344054] text-base leading-relaxed',
         style: 'color: #344054; font-family: Inter, sans-serif; font-size: 16px; line-height: 1.7;',
       },
     },
@@ -650,6 +651,28 @@ const InsightsEditor = () => {
     }
   };
 
+  const editorShellRef = useRef(null);
+  const actionHeaderRef = useRef(null);
+
+  useEffect(() => {
+    const shell = editorShellRef.current;
+    const actionHeader = actionHeaderRef.current;
+    const adminHeader = shell?.closest('.admin-main')?.querySelector('.admin-header');
+    if (!shell || !actionHeader || !adminHeader) return undefined;
+
+    const syncStickyOffsets = () => {
+      const adminHeight = Math.ceil(adminHeader.getBoundingClientRect().height);
+      const actionHeight = Math.ceil(actionHeader.getBoundingClientRect().height);
+      shell.style.setProperty('--insight-admin-header-height', adminHeight + 'px');
+      shell.style.setProperty('--insight-action-header-height', actionHeight + 'px');
+    };
+    syncStickyOffsets();
+    const observer = new ResizeObserver(syncStickyOffsets);
+    observer.observe(adminHeader);
+    observer.observe(actionHeader);
+    return () => observer.disconnect();
+  }, [isPageLoading]);
+
   if (isPageLoading) {
     return (
       <div className="py-32 flex flex-col items-center justify-center text-[#718096]">
@@ -664,7 +687,7 @@ const InsightsEditor = () => {
   const isSaving = isSavingDraft || isPublishing;
 
   return (
-    <div className="min-h-screen bg-[var(--bg-app)] pb-24 text-[var(--text-primary)] font-sans antialiased">
+    <div ref={editorShellRef} className="min-h-screen bg-[var(--bg-app)] pb-24 text-[var(--text-primary)] font-sans antialiased">
       {/* Toast Notification */}
       {toast.show && (
         <div
@@ -682,7 +705,7 @@ const InsightsEditor = () => {
       {/* ───────────────────────────────────────────────────────────── */}
       {/* STICKY PAGE HEADER & ACTIONS                                   */}
       {/* ───────────────────────────────────────────────────────────── */}
-      <header className="sticky top-0 z-30 bg-[var(--bg-surface)]/95 backdrop-blur-md border-b border-[var(--border)] -mx-4 px-4 sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8 py-3 mb-6 transition-all shadow-2xs">
+      <header ref={actionHeaderRef} data-insight-actions style={{ top: 'var(--insight-admin-header-height, 68px)' }} className="sticky z-20 bg-[var(--bg-surface)] backdrop-blur-md border-b border-[var(--border)] min-w-0 max-w-full rounded-xl px-3 sm:px-4 lg:px-6 py-3 mb-6 transition-all shadow-2xs">
         <div className="max-w-[1600px] mx-auto flex flex-col md:flex-row md:items-center md:justify-between gap-3">
           {/* Left Title & Status Area */}
           <div className="flex items-center gap-3.5 flex-wrap">
@@ -883,7 +906,7 @@ const InsightsEditor = () => {
             {/* 3. MAIN WYSIWYG CONTENT EDITOR SECTION */}
             <div>
               {/* Toolbar - sticky on scroll */}
-              <div className="p-3 border-b border-[#E5E9EF] bg-[#F6F8FA]/90 flex items-center justify-between flex-wrap gap-2 sticky top-[68px] z-10 backdrop-blur-md">
+              <div data-insight-formatting style={{ top: 'calc(var(--insight-admin-header-height, 68px) + var(--insight-action-header-height, 0px))' }} className="p-3 border-b border-[#E5E9EF] bg-[#F6F8FA] flex items-center justify-between flex-wrap gap-2 md:sticky z-10 backdrop-blur-md">
                 <div className="flex items-center gap-1.5 flex-wrap">
                   {/* Text Formatting: [B] [I] [U] [S] */}
                   <div className="flex items-center bg-white border border-[#E5E9EF] rounded-xl p-0.5 shadow-2xs">
@@ -1198,7 +1221,7 @@ const InsightsEditor = () => {
                     if (tagInputText.trim()) handleAddTag(tagInputText);
                   }}
                   placeholder={formData.tags.length === 0 ? "Type tag name & press Enter (e.g. Interior Design, Investment)..." : "Add another tag..."}
-                  className="flex-1 min-w-[180px] bg-transparent text-xs font-medium text-[#17212B] outline-none border-none py-1 px-1 placeholder:text-[#94A3B8]"
+                  className="flex-1 min-w-[110px] sm:min-w-[180px] bg-transparent text-xs font-medium text-[#17212B] outline-none border-none py-1 px-1 placeholder:text-[#94A3B8]"
                 />
               </div>
               <p className="text-[11px] text-[#718096]">
@@ -1594,7 +1617,7 @@ const InsightsEditor = () => {
       {/* MODAL: ADD CATEGORY IN-PAGE (NO REDIRECT)                      */}
       {/* ───────────────────────────────────────────────────────────── */}
       {showAddCategoryModal && (
-        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4 content-phone-modal">
           <div className="bg-white rounded-2xl border border-[#E5E9EF] p-6 max-w-md w-full shadow-xl animate-in zoom-in-95 duration-200">
             <div className="flex items-center justify-between mb-4 border-b border-[#E5E9EF] pb-3">
               <h3 className="text-sm font-black text-[#17212B] flex items-center gap-2">
@@ -1657,7 +1680,7 @@ const InsightsEditor = () => {
       {/* MODAL: INSERT / UPLOAD IMAGE INTO ARTICLE BODY                 */}
       {/* ───────────────────────────────────────────────────────────── */}
       {showImageModal && (
-        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4 content-phone-modal">
           <div className="bg-[var(--bg-surface)] rounded-xl border border-[var(--border)] p-6 max-w-lg w-full shadow-2xl animate-in zoom-in-95 duration-200">
             <div className="flex items-center justify-between mb-4 border-b border-[var(--border)] pb-3">
               <h3 className="text-sm font-black text-[var(--text-primary)] flex items-center gap-2">
@@ -1798,7 +1821,7 @@ const InsightsEditor = () => {
       {/* MODAL: INSERT / EDIT LINK                                     */}
       {/* ───────────────────────────────────────────────────────────── */}
       {showLinkModal && (
-        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4 content-phone-modal">
           <div className="bg-white rounded-2xl border border-[#E5E9EF] p-6 max-w-md w-full shadow-2xl animate-in zoom-in-95 duration-200">
             <div className="flex items-center justify-between mb-4 border-b border-[#E5E9EF] pb-3">
               <h3 className="text-sm font-black text-[#17212B] flex items-center gap-2">
@@ -1879,7 +1902,7 @@ const InsightsEditor = () => {
       {/* MODAL: UNSAVED CHANGES EXIT CONFIRMATION                       */}
       {/* ───────────────────────────────────────────────────────────── */}
       {showExitConfirmModal && (
-        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4 content-phone-modal">
           <div className="bg-white rounded-2xl border border-[#E5E9EF] p-6 max-w-md w-full shadow-2xl animate-in zoom-in-95 duration-200">
             <div className="flex items-center gap-3 mb-3 text-amber-600">
               <div className="p-2 rounded-xl bg-amber-50 border border-amber-200">

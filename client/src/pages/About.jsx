@@ -180,13 +180,13 @@ export default function AboutSettings() {
         </div>
 
         {/* Header Right Actions */}
-        <div className="flex items-center gap-2 self-start sm:self-auto shrink-0">
+        <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto min-w-0 sm:shrink-0">
           {/* View Mode Toggle */}
           <div className="inline-flex items-center p-0.5 bg-[var(--bg-muted)] rounded-lg border border-[var(--border)] text-xs">
             <button
               type="button"
               onClick={() => setViewMode('split')}
-              className={`w-6 h-6 flex items-center justify-center rounded-md transition-all cursor-pointer ${
+              className={`w-9 h-9 sm:w-6 sm:h-6 flex items-center justify-center rounded-md transition-all cursor-pointer ${
                 viewMode === 'split' ? 'bg-[var(--bg-surface)] text-brand shadow-2xs font-bold' : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
               }`}
               title="Split View (Side by Side)"
@@ -220,7 +220,7 @@ export default function AboutSettings() {
             <button
               type="button"
               onClick={() => { setForm(saved); showToast('Unsaved changes discarded.', 'info'); }}
-              className="h-7.5 flex items-center gap-1 px-2.5 rounded-lg border border-[var(--border)] text-[var(--text-muted)] text-[11px] font-semibold hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)] transition-colors cursor-pointer"
+              className="min-h-10 sm:min-h-0 sm:h-7.5 flex items-center gap-1 px-2.5 rounded-lg border border-[var(--border)] text-[var(--text-muted)] text-[11px] font-semibold hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)] transition-colors cursor-pointer"
             >
               <RotateCcw size={12} />
               <span>Revert</span>
@@ -232,7 +232,7 @@ export default function AboutSettings() {
             type="button"
             onClick={handleSave}
             disabled={isSaving || !hasChanges}
-            className="h-7.5 flex items-center gap-1.5 px-3.5 rounded-lg text-xs font-bold text-white transition-all disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer shadow-2xs active:scale-95 bg-brand hover:bg-brand-dark"
+            className="min-h-10 sm:min-h-0 sm:h-7.5 flex items-center gap-1.5 px-3.5 rounded-lg text-xs font-bold text-white transition-all disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer shadow-2xs active:scale-95 bg-brand hover:bg-brand-dark"
           >
             {isSaving ? <Loader2 size={13} className="animate-spin" /> : <Save size={13} />}
             <span>{isSaving ? 'Saving...' : 'Save Live'}</span>
@@ -252,7 +252,7 @@ export default function AboutSettings() {
           <div className={`${viewMode === 'split' ? 'lg:col-span-7 xl:col-span-6' : 'w-full'} space-y-3`}>
             
             {/* Category Segmented Navigation Pills */}
-            <div className="bg-[var(--bg-surface)] border border-[var(--border)] rounded-xl p-1 flex items-center gap-1 overflow-x-auto shadow-2xs">
+            <div className="bg-[var(--bg-surface)] border border-[var(--border)] rounded-xl p-1 flex flex-wrap items-center gap-1 shadow-2xs">
               {[
                 { id: 'narrative', label: 'Story & Tagline', icon: Building2 },
                 { id: 'mission', label: 'Mission & Vision', icon: Target },
@@ -282,7 +282,7 @@ export default function AboutSettings() {
             {/* TAB CONTENT: Narrative & Tagline */}
             {activeTab === 'narrative' && (
               <div className="bg-[var(--bg-surface)] border border-[var(--border)] rounded-xl p-3.5 space-y-3 shadow-2xs animate-fadeIn">
-                <div className="border-b border-[var(--border)] pb-2 flex items-center justify-between">
+                <div className="border-b border-[var(--border)] pb-2 flex flex-wrap items-center justify-between gap-2">
                   <div>
                     <h3 className="text-xs font-bold text-[var(--text-primary)]">Platform Narrative & Tagline</h3>
                     <p className="text-[10.5px] text-[var(--text-muted)]">Core brand identity and intro story presented on the About Us page</p>
@@ -337,7 +337,7 @@ export default function AboutSettings() {
             {/* TAB CONTENT: Mission & Vision */}
             {activeTab === 'mission' && (
               <div className="bg-[var(--bg-surface)] border border-[var(--border)] rounded-xl p-3.5 space-y-3 shadow-2xs animate-fadeIn">
-                <div className="border-b border-[var(--border)] pb-2 flex items-center justify-between">
+                <div className="border-b border-[var(--border)] pb-2 flex flex-wrap items-center justify-between gap-2">
                   <div>
                     <h3 className="text-xs font-bold text-[var(--text-primary)]">Mission & Vision Statements</h3>
                     <p className="text-[10.5px] text-[var(--text-muted)]">Core company mission commitments and forward-looking strategic vision</p>
@@ -380,7 +380,7 @@ export default function AboutSettings() {
             {/* TAB CONTENT: Legal & RERA Credentials */}
             {activeTab === 'legal' && (
               <div className="bg-[var(--bg-surface)] border border-[var(--border)] rounded-xl p-3.5 space-y-3 shadow-2xs animate-fadeIn">
-                <div className="border-b border-[var(--border)] pb-2 flex items-center justify-between">
+                <div className="border-b border-[var(--border)] pb-2 flex flex-wrap items-center justify-between gap-2">
                   <div>
                     <h3 className="text-xs font-bold text-[var(--text-primary)]">Corporate & Legal Compliance</h3>
                     <p className="text-[10.5px] text-[var(--text-muted)]">Official government registration IDs and registered office</p>
@@ -435,7 +435,7 @@ export default function AboutSettings() {
             {/* TAB CONTENT: Support Channels */}
             {activeTab === 'support' && (
               <div className="bg-[var(--bg-surface)] border border-[var(--border)] rounded-xl p-3.5 space-y-3 shadow-2xs animate-fadeIn">
-                <div className="border-b border-[var(--border)] pb-2 flex items-center justify-between">
+                <div className="border-b border-[var(--border)] pb-2 flex flex-wrap items-center justify-between gap-2">
                   <div>
                     <h3 className="text-xs font-bold text-[var(--text-primary)]">Public Support Routes</h3>
                     <p className="text-[10.5px] text-[var(--text-muted)]">Official support email and consumer helpline</p>
@@ -482,7 +482,7 @@ export default function AboutSettings() {
             
             <div className="bg-[var(--bg-surface)] border border-[var(--border)] rounded-xl overflow-hidden shadow-2xs">
               {/* Preview Header Bar */}
-              <div className="px-3.5 py-2 border-b border-[var(--border)] bg-[var(--bg-muted)]/40 flex items-center justify-between">
+              <div className="px-3.5 py-2 border-b border-[var(--border)] bg-[var(--bg-muted)]/40 flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-1.5">
                   <Badge.Active size="xs">Live Brand Card Preview</Badge.Active>
                 </div>

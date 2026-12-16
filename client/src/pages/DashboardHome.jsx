@@ -1,3 +1,4 @@
+import './AdminDataResponsive.css';
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import AdminLoader from '../components/common/AdminLoader';
 import { useNavigate } from 'react-router-dom';
@@ -577,7 +578,7 @@ const DashboardHome = () => {
 
   if (isLoading && !stats) {
     return (
-      <div className="flex flex-col gap-4 sm:gap-5 pb-8">
+      <div className="flex flex-col gap-4 sm:gap-5 pb-6 sm:pb-8">
         <AdminLoader
           card
           text="Initializing admin dashboard..."
@@ -589,7 +590,7 @@ const DashboardHome = () => {
   }
 
   return (
-    <div className="flex flex-col gap-4 sm:gap-5 pb-8">
+    <div className="admin-data-page flex flex-col gap-4 sm:gap-5 pb-8">
       {/* SaaS Metrics Control Header - Minimal & Clean */}
       <div className="bg-[var(--bg-surface)] border border-[var(--border)] rounded-xl px-4 py-2 sm:py-2.5 shadow-2xs flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2">
         <div className="flex items-center gap-2.5">
@@ -615,7 +616,7 @@ const DashboardHome = () => {
       </div>
 
       {/* 12-Metrics Grid - Perfectly Symmetrical Equal Gap Everywhere & Clickable */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-3.5">
+      <div className="grid grid-cols-1 min-[380px]:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-3.5">
         {metrics.map((metric, idx) => (
           <StatsWidgetCard
             key={`${metric.id}-${refreshCount}`}
@@ -635,7 +636,7 @@ const DashboardHome = () => {
       </div>
 
       {/* Main Revenue & Conversion Analytics Charts - Symmetrical 50/50 Split */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-3 sm:gap-3.5">
+      <div className="data-mobile-chart-grid grid grid-cols-1 lg:grid-cols-2 gap-3 sm:gap-3.5">
         <ProgressMetricCard
           title="Gross Billing Trend"
           unit="₹"

@@ -1,3 +1,4 @@
+import './content-mobile.css';
 import React, { useState, useEffect } from 'react';
 import AdminLoader from '../components/common/AdminLoader';
 import {
@@ -350,7 +351,7 @@ const BannerManagement = () => {
       {/* Filter & Search Toolbar */}
       <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5 bg-[var(--bg-surface)] p-2.5 rounded-xl border border-[var(--border)]">
         {/* Search */}
-        <div className="relative flex-1 min-w-[200px]">
+        <div className="relative flex-1 min-w-0">
           <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)]" />
           <input
             type="text"
@@ -578,7 +579,7 @@ const BannerManagement = () => {
         /* Minimal Table View */
         <div className="bg-[var(--bg-surface)] rounded-xl border border-[var(--border)] overflow-hidden">
           <div className="w-full overflow-x-auto custom-scrollbar">
-            <table className="w-full text-left text-xs border-collapse table-fixed min-w-[850px]">
+            <table role="table" className="content-mobile-table mobile-BannerManagement w-full text-left text-xs border-collapse table-fixed min-w-[850px]">
               <colgroup>
                 <col className="w-[4%]" />
                 <col className="w-[10%]" />
@@ -589,9 +590,9 @@ const BannerManagement = () => {
                 <col className="w-[12%]" />
                 <col className="w-[12%]" />
               </colgroup>
-              <thead className="bg-[var(--bg-muted)]/50 border-b border-[var(--border)] text-[var(--text-muted)] font-semibold text-[11px]">
-                <tr>
-                  <th className="py-2 px-3 align-middle">
+              <thead role="rowgroup" className="bg-[var(--bg-muted)]/50 border-b border-[var(--border)] text-[var(--text-muted)] font-semibold text-[11px]">
+                <tr role="row">
+                  <th role="columnheader" className="py-2 px-3 align-middle">
                     <input
                       type="checkbox"
                       checked={isAllSelected}
@@ -599,30 +600,30 @@ const BannerManagement = () => {
                       className="w-3.5 h-3.5 rounded text-brand focus:ring-brand cursor-pointer"
                     />
                   </th>
-                  <th className="py-2 px-3 align-middle">Banner</th>
-                  <th className="py-2 px-3 align-middle">Title & Target</th>
-                  <th className="py-2 px-3 align-middle">Placement</th>
-                  <th className="py-2 px-3 align-middle">Order / Priority</th>
-                  <th className="py-2 px-3 align-middle">Views / Clicks</th>
-                  <th className="py-2 px-3 align-middle text-center whitespace-nowrap min-w-[85px]">Status</th>
-                  <th className="py-2 px-3 align-middle text-right whitespace-nowrap min-w-[85px]">Actions</th>
+                  <th role="columnheader" className="py-2 px-3 align-middle">Banner</th>
+                  <th role="columnheader" className="py-2 px-3 align-middle">Title & Target</th>
+                  <th role="columnheader" className="py-2 px-3 align-middle">Placement</th>
+                  <th role="columnheader" className="py-2 px-3 align-middle">Order / Priority</th>
+                  <th role="columnheader" className="py-2 px-3 align-middle">Views / Clicks</th>
+                  <th role="columnheader" className="py-2 px-3 align-middle text-center whitespace-nowrap min-w-[85px]">Status</th>
+                  <th role="columnheader" className="py-2 px-3 align-middle text-right whitespace-nowrap min-w-[85px]">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[var(--border)]">
+              <tbody role="rowgroup" className="divide-y divide-[var(--border)]">
                 {banners.map(banner => {
                   const isSelected = selectedIds.includes(banner._id);
 
                   return (
-                    <tr key={banner._id} className={`hover:bg-[var(--bg-muted)]/30 ${isSelected ? 'bg-brand/5' : ''}`}>
-                      <td className="py-1.5 px-3 align-middle">
+                    <tr role="row" key={banner._id} className={`hover:bg-[var(--bg-muted)]/30 ${isSelected ? 'bg-brand/5' : ''}`}>
+                      <td role="cell" className="py-1.5 px-3 align-middle"><div className="content-mobile-value">
                         <input
                           type="checkbox"
                           checked={isSelected}
                           onChange={() => toggleSelectOne(banner._id)}
                           className="w-3.5 h-3.5 rounded text-brand focus:ring-brand cursor-pointer"
                         />
-                      </td>
-                      <td className="py-1.5 px-3 align-middle">
+                      </div></td>
+                      <td role="cell" className="py-1.5 px-3 align-middle"><div className="content-mobile-value">
                         <div className="w-16 h-8 rounded-md bg-zinc-900 overflow-hidden border border-[var(--border)]">
                           <SmoothImage
                             src={banner.image}
@@ -631,47 +632,47 @@ const BannerManagement = () => {
                             containerClassName="w-full h-full"
                           />
                         </div>
-                      </td>
-                      <td className="py-1.5 px-3 align-middle min-w-0">
+                      </div></td>
+                      <td role="cell" className="py-1.5 px-3 align-middle min-w-0"><div className="content-mobile-value">
                         <div className="font-semibold text-[var(--text-primary)] truncate">{banner.title}</div>
                         <div className="text-[10px] text-[var(--text-muted)] truncate">{banner.linkValue || 'No link'}</div>
-                      </td>
-                      <td className="py-1.5 px-3 align-middle min-w-0">
+                      </div></td>
+                      <td role="cell" className="py-1.5 px-3 align-middle min-w-0"><div className="content-mobile-value">
                         <Badge color="purple" variant="pastel" size="xs">
                           {getPlacementLabel(banner.position)}
                         </Badge>
-                      </td>
-                      <td className="py-1.5 px-3 align-middle min-w-0">
-                        <div className="flex items-center gap-1.5">
-                          <span className="font-mono font-bold text-[11px] px-1.5 py-0.5 rounded bg-[var(--bg-muted)] border border-[var(--border)] text-[var(--text-primary)]">
-                            Seq #{banner.sortOrder ?? 1}
+                      </div></td>
+                      <td role="cell" className="py-1.5 px-3 align-middle min-w-0"><div className="content-mobile-value">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <span className="inline-flex items-center justify-center min-w-12 font-mono tabular-nums font-semibold text-[11px] px-2 py-1 rounded-md bg-[var(--bg-muted)] border border-[var(--border)] text-[var(--text-primary)]">
+                            #{banner.sortOrder ?? 1}
                           </span>
-                          <div className="inline-flex flex-col gap-0.5">
+                          <div className="inline-flex items-center gap-1">
                             <button
                               type="button"
                               onClick={() => handleMoveOrder(banner, 'up')}
-                              className="p-0.5 rounded hover:bg-amber-100 hover:text-amber-800 text-[var(--text-muted)] transition-colors cursor-pointer"
-                              title="Move Up"
+                              className="flex h-7 w-7 items-center justify-center rounded-md border border-[var(--border)] hover:bg-amber-100 hover:text-amber-800 text-[var(--text-muted)] transition-colors cursor-pointer"
+                              title="Move up" aria-label={"Move " + banner.title + " up"}
                             >
                               <ArrowUp size={10} />
                             </button>
                             <button
                               type="button"
                               onClick={() => handleMoveOrder(banner, 'down')}
-                              className="p-0.5 rounded hover:bg-amber-100 hover:text-amber-800 text-[var(--text-muted)] transition-colors cursor-pointer"
-                              title="Move Down"
+                              className="flex h-7 w-7 items-center justify-center rounded-md border border-[var(--border)] hover:bg-amber-100 hover:text-amber-800 text-[var(--text-muted)] transition-colors cursor-pointer"
+                              title="Move down" aria-label={"Move " + banner.title + " down"}
                             >
                               <ArrowDown size={10} />
                             </button>
                           </div>
                         </div>
-                      </td>
-                      <td className="py-1.5 px-3 align-middle min-w-0">
+                      </div></td>
+                      <td role="cell" className="py-1.5 px-3 align-middle min-w-0"><div className="content-mobile-value">
                         <span className="text-[11px] text-[var(--text-muted)] truncate block font-mono">
                           {banner.viewsCount || 0} / {banner.clicksCount || 0}
                         </span>
-                      </td>
-                      <td className="py-1.5 px-3 align-middle text-center whitespace-nowrap">
+                      </div></td>
+                      <td role="cell" className="py-1.5 px-3 align-middle text-center whitespace-nowrap"><div className="content-mobile-value">
                         <button
                           type="button"
                           onClick={(e) => handleToggleStatus(banner, e)}
@@ -684,8 +685,8 @@ const BannerManagement = () => {
                             <Badge.Offline size="xs">Inactive</Badge.Offline>
                           )}
                         </button>
-                      </td>
-                      <td className="py-1.5 px-3 align-middle text-right whitespace-nowrap">
+                      </div></td>
+                      <td role="cell" className="py-1.5 px-3 align-middle text-right whitespace-nowrap"><div className="content-mobile-value">
                         <div className="inline-flex items-center justify-end gap-1 shrink-0">
                           <button
                             type="button"
@@ -704,7 +705,7 @@ const BannerManagement = () => {
                             <Trash2 size={12} />
                           </button>
                         </div>
-                      </td>
+                      </div></td>
                     </tr>
                   );
                 })}
@@ -716,7 +717,7 @@ const BannerManagement = () => {
 
       {/* Clean Add / Edit Modal */}
       {modalState.open && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs content-phone-modal">
           <div className="bg-[var(--bg-surface)] w-full max-w-lg rounded-2xl border border-[var(--border)] shadow-xl overflow-hidden animate-fade-in">
             {/* Modal Header */}
             <div className="flex items-center justify-between px-5 py-3.5 border-b border-[var(--border)]">
@@ -871,7 +872,7 @@ const BannerManagement = () => {
               </div>
 
               {/* Placement & Priority */}
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div className="space-y-1">
                   <label className="text-xs font-semibold text-[var(--text-primary)]">Placement Position *</label>
                   <select
@@ -909,7 +910,7 @@ const BannerManagement = () => {
               </div>
 
               {/* Action / Link */}
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div className="space-y-1">
                   <label className="text-xs font-semibold text-[var(--text-primary)]">Tap Action</label>
                   <select
@@ -986,7 +987,7 @@ const BannerManagement = () => {
 
       {/* Delete Single Modal */}
       {deleteModal.open && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs content-phone-modal">
           <div className="bg-[var(--bg-surface)] w-full max-w-sm rounded-xl border border-[var(--border)] p-5 shadow-xl space-y-3">
             <h3 className="text-sm font-bold text-[var(--text-primary)]">Delete Banner</h3>
             <p className="text-xs text-[var(--text-muted)]">
@@ -1015,7 +1016,7 @@ const BannerManagement = () => {
 
       {/* Bulk Delete Modal */}
       {showBulkDeleteModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs content-phone-modal">
           <div className="bg-[var(--bg-surface)] w-full max-w-sm rounded-xl border border-[var(--border)] p-5 shadow-xl space-y-3">
             <h3 className="text-sm font-bold text-[var(--text-primary)]">Delete Selected Banners</h3>
             <p className="text-xs text-[var(--text-muted)]">

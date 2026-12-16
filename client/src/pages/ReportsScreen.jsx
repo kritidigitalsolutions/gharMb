@@ -1,3 +1,4 @@
+import './AdminDataResponsive.css';
 import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import AdminLoader from '../components/common/AdminLoader';
 import API from '../api/api';
@@ -808,7 +809,7 @@ const ReportsScreen = () => {
   };
 
   return (
-    <div className="space-y-5 pb-12">
+    <div className="admin-data-page space-y-5 pb-12">
       {/* ── 01. TOAST NOTIFICATION ── */}
       {toast && (
         <div className="fixed bottom-6 right-6 z-[80] flex items-center gap-2.5 px-4 py-3 rounded-2xl shadow-2xl backdrop-blur-md border border-[var(--border)] bg-[var(--bg-surface)] text-[var(--text-primary)] animate-slide-down">
@@ -930,7 +931,7 @@ const ReportsScreen = () => {
                   <Icon size={18} strokeWidth={2.2} />
                 </div>
               </div>
-              <div className="mt-3 pt-2.5 border-t border-[var(--border)] flex items-center justify-between text-[11px]">
+              <div className="data-mobile-footer mt-3 pt-2.5 border-t border-[var(--border)] flex items-center justify-between text-[11px]">
                 <span className="text-[var(--text-muted)]">{card.sub}</span>
                 {card.badge}
               </div>
@@ -972,25 +973,27 @@ const ReportsScreen = () => {
           </div>
 
           {/* Date Range Inputs */}
-          <div className="flex items-center gap-1.5 text-xs text-[var(--text-muted)]">
+          <div className="grid w-full min-w-0 grid-cols-2 items-center gap-1.5 text-xs text-[var(--text-muted)] sm:flex sm:w-auto">
             <input
               type="date"
+              aria-label="From date"
               value={startDate}
               onChange={(e) => {
                 setStartDate(e.target.value);
                 setActiveDatePreset('custom');
               }}
-              className="h-7.5 px-2.5 bg-[var(--bg-muted)]/80 text-[11px] font-medium text-[var(--text-primary)] rounded-lg border border-[var(--border)] focus:outline-none focus:border-brand cursor-pointer"
+              className="h-10 w-full min-w-0 px-1.5 bg-[var(--bg-muted)]/80 text-[11px] sm:h-7.5 sm:w-auto sm:px-2.5 font-medium text-[var(--text-primary)] rounded-lg border border-[var(--border)] focus:outline-none focus:border-brand cursor-pointer"
             />
-            <span className="text-[11px] text-[var(--text-muted)] font-medium">to</span>
+            <span aria-hidden="true" className="hidden text-[11px] text-[var(--text-muted)] font-medium sm:inline">to</span>
             <input
               type="date"
+              aria-label="To date"
               value={endDate}
               onChange={(e) => {
                 setEndDate(e.target.value);
                 setActiveDatePreset('custom');
               }}
-              className="h-7.5 px-2.5 bg-[var(--bg-muted)]/80 text-[11px] font-medium text-[var(--text-primary)] rounded-lg border border-[var(--border)] focus:outline-none focus:border-brand cursor-pointer"
+              className="h-10 w-full min-w-0 px-1.5 bg-[var(--bg-muted)]/80 text-[11px] sm:h-7.5 sm:w-auto sm:px-2.5 font-medium text-[var(--text-primary)] rounded-lg border border-[var(--border)] focus:outline-none focus:border-brand cursor-pointer"
             />
             {(startDate || endDate) && (
               <button
@@ -1009,7 +1012,7 @@ const ReportsScreen = () => {
         </div>
 
         {/* Direct Download Buttons (Pastel Badge Token Styled) */}
-        <div className="flex items-center gap-2 self-start lg:self-auto">
+        <div className="flex max-w-full flex-wrap items-center gap-2 self-start lg:self-auto">
           {/* Export Excel (.xlsx) */}
           <button
             type="button"
@@ -1096,8 +1099,8 @@ const ReportsScreen = () => {
         </div>
 
         {/* Fluid Responsive Table */}
-        <div className="w-full overflow-x-auto custom-scrollbar">
-          <table className="w-full text-left border-collapse table-fixed min-w-[850px]">
+        <div className="adaptive-data-scroll w-full overflow-x-auto custom-scrollbar">
+          <table role="table" className="adaptive-data-table w-full text-left border-collapse table-fixed min-w-[850px]">
             <colgroup>
               {reportType === 'properties' ? (
                 <>
@@ -1137,10 +1140,10 @@ const ReportsScreen = () => {
                 </>
               )}
             </colgroup>
-            <thead className="bg-[var(--bg-muted)]/40 text-[var(--text-muted)] uppercase text-[9.5px] font-semibold tracking-wider border-b border-[var(--border)] select-none">
-              <tr>
+            <thead role="rowgroup" className="bg-[var(--bg-muted)]/40 text-[var(--text-muted)] uppercase text-[9.5px] font-semibold tracking-wider border-b border-[var(--border)] select-none">
+              <tr role="row">
                 {getTableHeaders().map((header, i) => (
-                  <th
+                  <th role="columnheader" scope="col"
                     key={i}
                     className={`py-2 px-3 align-middle ${
                       (i === 3 && reportType === 'properties') || (i === 3 && reportType === 'revenue') ? 'text-right' : i === 4 ? 'text-center' : i === 5 ? 'text-right' : ''
@@ -1151,10 +1154,10 @@ const ReportsScreen = () => {
                 ))}
               </tr>
             </thead>
-            <tbody className="divide-y divide-[var(--border)]/60 text-xs">
+            <tbody role="rowgroup" className="divide-y divide-[var(--border)]/60 text-xs">
               {isLoadingData ? (
-                <tr>
-                  <td colSpan={6} className="py-14 text-center">
+                <tr role="row">
+                  <td role="cell" colSpan={6} className="py-14 text-center">
                     <AdminLoader
                       text={`Loading ${reportType} reports dataset...`}
                       subtext="Reconciling schemas, metrics, and timestamps"
@@ -1163,8 +1166,8 @@ const ReportsScreen = () => {
                   </td>
                 </tr>
               ) : filteredRecords.length === 0 ? (
-                <tr>
-                  <td colSpan={6} className="py-12 text-center text-xs text-[var(--text-muted)]">
+                <tr role="row">
+                  <td role="cell" colSpan={6} className="py-12 text-center text-xs text-[var(--text-muted)]">
                     {searchQuery ? `No records found matching "${searchQuery}".` : 'No records found for current filters and scope.'}
                   </td>
                 </tr>
@@ -1252,28 +1255,28 @@ const ReportsScreen = () => {
                   }
 
                   return (
-                    <tr
+                    <tr role="row"
                       key={idx}
                       className="hover:bg-[var(--bg-muted)]/35 transition-colors group"
                     >
-                      <td className="py-1.5 px-3 align-middle overflow-hidden">
+                      <td role="cell" data-mobile-label={getTableHeaders()[0]} data-mobile-lead="" className="py-1.5 px-3 align-middle overflow-hidden"><div className="adaptive-data-value">
                         {col1}
-                      </td>
-                      <td className="py-1.5 px-3 align-middle overflow-hidden">
+                      </div></td>
+                      <td role="cell" data-mobile-label={getTableHeaders()[1]} className="py-1.5 px-3 align-middle overflow-hidden"><div className="adaptive-data-value">
                         {col2}
-                      </td>
-                      <td className="py-1.5 px-3 align-middle overflow-hidden">
+                      </div></td>
+                      <td role="cell" data-mobile-label={getTableHeaders()[2]} className="py-1.5 px-3 align-middle overflow-hidden"><div className="adaptive-data-value">
                         {col3}
-                      </td>
-                      <td className={`py-1.5 px-3 align-middle overflow-hidden ${(reportType === 'properties' || reportType === 'revenue') ? 'text-right' : ''}`}>
+                      </div></td>
+                      <td role="cell" data-mobile-label={getTableHeaders()[3]} className={`py-1.5 px-3 align-middle overflow-hidden ${(reportType === 'properties' || reportType === 'revenue') ? 'text-right' : ''}`}><div className="adaptive-data-value">
                         {col4}
-                      </td>
-                      <td className="py-1.5 px-3 align-middle text-center whitespace-nowrap overflow-hidden">
+                      </div></td>
+                      <td role="cell" data-mobile-label={getTableHeaders()[4]} className="py-1.5 px-3 align-middle text-center whitespace-nowrap overflow-hidden"><div className="adaptive-data-value">
                         {col5}
-                      </td>
-                      <td className="py-1.5 px-3 align-middle text-right whitespace-nowrap overflow-hidden">
+                      </div></td>
+                      <td role="cell" data-mobile-label={getTableHeaders()[5]} className="py-1.5 px-3 align-middle text-right whitespace-nowrap overflow-hidden"><div className="adaptive-data-value">
                         {col6}
-                      </td>
+                      </div></td>
                     </tr>
                   );
                 })
@@ -1283,7 +1286,7 @@ const ReportsScreen = () => {
         </div>
 
         {/* Minimal Clean Footer */}
-        <div className="p-2 px-3 border-t border-[var(--border)] bg-[var(--bg-surface)] flex items-center justify-between text-[10.5px] text-[var(--text-muted)]">
+        <div className="data-mobile-footer p-2 px-3 border-t border-[var(--border)] bg-[var(--bg-surface)] flex items-center justify-between text-[10.5px] text-[var(--text-muted)]">
           <span>Live preview sample (up to 100 entries) • Complete dataset compiled upon export</span>
           <div className="flex items-center gap-2">
             <span>Scope:</span>

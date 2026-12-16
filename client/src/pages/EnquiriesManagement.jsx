@@ -1,3 +1,4 @@
+import './AdminDataResponsive.css';
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import AdminLoader from '../components/common/AdminLoader';
 import CallContactModal from '../components/common/CallContactModal';
@@ -751,7 +752,7 @@ export default function EnquiriesManagement() {
   };
 
   return (
-    <div className="w-full space-y-4 pb-16 select-none animate-fadeIn">
+    <div className="admin-data-page w-full space-y-4 pb-16 select-none animate-fadeIn">
       {/* Toast Feedback */}
       {toast.show && (
         <div
@@ -853,7 +854,7 @@ export default function EnquiriesManagement() {
                 </div>
               </div>
 
-              <div className="mt-2 sm:mt-2.5 pt-1.5 sm:pt-2 border-t border-[var(--border)] flex items-center justify-between text-[10px] sm:text-[11px] gap-1">
+              <div className="data-mobile-footer mt-2 sm:mt-2.5 pt-1.5 sm:pt-2 border-t border-[var(--border)] flex items-center justify-between text-[10px] sm:text-[11px] gap-1">
                 <span className="text-[var(--text-muted)] truncate max-w-[85px] sm:max-w-[150px]">
                   {card.subtitle}
                 </span>
@@ -868,7 +869,7 @@ export default function EnquiriesManagement() {
 
       {/* ─── MAIN MASTER CONTAINER: CLEAN TOOLBAR + DATA DISPLAY ─── */}
       <div className="bg-[var(--bg-surface)] border border-[var(--border)] rounded-xl shadow-2xs overflow-hidden transition-all duration-200">
-        
+
         {/* Header Toolbar */}
         <div className="p-3 border-b border-[var(--border)] space-y-2.5 bg-[var(--bg-surface)]">
           {/* Top Row: Category Tabs & Action Buttons */}
@@ -1039,8 +1040,8 @@ export default function EnquiriesManagement() {
         ) : (
           <>
             {/* ─── DESKTOP DATA TABLE: (Hidden on Mobile, Visible on Desktop/Tablet) ─── */}
-            <div className="hidden md:block w-full overflow-x-auto min-h-[300px]">
-              <table className="w-full text-left border-collapse table-fixed min-w-[760px]">
+            <div className="adaptive-data-scroll w-full overflow-x-auto min-h-[300px]">
+              <table role="table" className="adaptive-data-table w-full text-left border-collapse table-fixed min-w-[760px]">
                 <colgroup>
                   <col className="w-[14%]" />
                   <col className="w-[22%]" />
@@ -1049,30 +1050,30 @@ export default function EnquiriesManagement() {
                   <col className="w-[14%]" />
                   <col className="w-[12%]" />
                 </colgroup>
-                <thead>
-                  <tr className="border-b border-[var(--border)] text-[var(--text-muted)] text-[9.5px] font-semibold uppercase tracking-wider bg-[var(--bg-muted)]/40 select-none">
-                    <th className="py-2 px-3 align-middle">Lead ID & Stream</th>
-                    <th className="py-2 px-3 align-middle">Client Details</th>
-                    <th className="py-2 px-3 align-middle">Interest / Subject</th>
-                    <th className="py-2 px-3 align-middle">Date</th>
-                    <th className="py-2 px-3 align-middle text-center">Status</th>
-                    <th className="py-2 pl-2 pr-3 align-middle text-right">Actions</th>
+                <thead role="rowgroup">
+                  <tr role="row" className="border-b border-[var(--border)] text-[var(--text-muted)] text-[9.5px] font-semibold uppercase tracking-wider bg-[var(--bg-muted)]/40 select-none">
+                    <th role="columnheader" scope="col" className="py-2 px-3 align-middle">Lead ID & Stream</th>
+                    <th role="columnheader" scope="col" className="py-2 px-3 align-middle">Client Details</th>
+                    <th role="columnheader" scope="col" className="py-2 px-3 align-middle">Interest / Subject</th>
+                    <th role="columnheader" scope="col" className="py-2 px-3 align-middle">Date</th>
+                    <th role="columnheader" scope="col" className="py-2 px-3 align-middle text-center">Status</th>
+                    <th role="columnheader" scope="col" className="py-2 pl-2 pr-3 align-middle text-right">Actions</th>
                   </tr>
                 </thead>
 
-                <tbody className="divide-y divide-[var(--border)]/60 text-xs">
+                <tbody role="rowgroup" className="divide-y divide-[var(--border)]/60 text-xs">
                   {filteredEnquiries.map((enquiry) => {
                     const statusCfg = getStatusBadge(enquiry.status);
                     const isUpdating = statusUpdatingId === enquiry.id;
 
                     return (
-                      <tr
+                      <tr role="row"
                         key={enquiry.id}
                         onClick={() => setSelectedEnquiry(enquiry)}
                         className="group hover:bg-[var(--bg-muted)]/35 transition-colors duration-150 cursor-pointer"
                       >
                         {/* 1. Lead Code & Category */}
-                        <td className="py-1.5 px-3 align-middle overflow-hidden">
+                        <td role="cell" data-mobile-label="Lead and source" data-mobile-lead="" className="py-1.5 px-3 align-middle overflow-hidden"><div className="adaptive-data-value">
                           <span className="font-mono text-xs font-semibold text-[var(--text-primary)] group-hover:text-brand transition-colors block leading-tight truncate">
                             {enquiry.code}
                           </span>
@@ -1081,10 +1082,10 @@ export default function EnquiriesManagement() {
                               {enquiry.categoryLabel}
                             </Badge>
                           </div>
-                        </td>
+                        </div></td>
 
                         {/* 2. Client Name & Phone */}
-                        <td className="py-1.5 px-3 align-middle overflow-hidden">
+                        <td role="cell" data-mobile-label="Client details" className="py-1.5 px-3 align-middle overflow-hidden"><div className="adaptive-data-value">
                           <div className="min-w-0">
                             <p className="font-semibold text-xs text-[var(--text-primary)] group-hover:text-brand transition-colors truncate">
                               {enquiry.clientName}
@@ -1093,10 +1094,10 @@ export default function EnquiriesManagement() {
                               {enquiry.clientPhone || enquiry.clientEmail || '—'}
                             </p>
                           </div>
-                        </td>
+                        </div></td>
 
                         {/* 3. Interest / Subject */}
-                        <td className="py-1.5 px-3 align-middle overflow-hidden">
+                        <td role="cell" data-mobile-label="Interest / subject" className="py-1.5 px-3 align-middle overflow-hidden"><div className="adaptive-data-value">
                           <div className="min-w-0">
                             <p className="font-semibold text-xs text-[var(--text-primary)] group-hover:text-brand transition-colors truncate" title={enquiry.title}>
                               {enquiry.title}
@@ -1105,17 +1106,17 @@ export default function EnquiriesManagement() {
                               {enquiry.subtitle || enquiry.budget || 'Direct Consultation'}
                             </p>
                           </div>
-                        </td>
+                        </div></td>
 
                         {/* 4. Date */}
-                        <td className="py-1.5 px-3 align-middle whitespace-nowrap overflow-hidden">
+                        <td role="cell" data-mobile-label="Date" className="py-1.5 px-3 align-middle whitespace-nowrap overflow-hidden"><div className="adaptive-data-value">
                           <span className="text-[10.5px] text-[var(--text-muted)] font-medium">
                             {formatRelativeTime(enquiry.createdAt)}
                           </span>
-                        </td>
+                        </div></td>
 
                         {/* 5. Interactive Status Pill */}
-                        <td className="py-1.5 px-3 align-middle text-center whitespace-nowrap overflow-hidden" onClick={(e) => e.stopPropagation()}>
+                        <td role="cell" data-mobile-label="Status" className="py-1.5 px-3 align-middle text-center whitespace-nowrap overflow-hidden" onClick={(e) => e.stopPropagation()}><div className="adaptive-data-value">
                           <div className="inline-flex items-center justify-center relative">
                             <select
                               value={normalizeStatus(enquiry.status)}
@@ -1133,10 +1134,10 @@ export default function EnquiriesManagement() {
                             <span className={`absolute left-2 top-1/2 -translate-y-1/2 w-1.5 h-1.5 rounded-full pointer-events-none ${statusCfg.dot} ${isUpdating ? 'animate-ping' : ''}`} />
                             <ChevronDown size={9} className="absolute right-1 top-1/2 -translate-y-1/2 opacity-50 pointer-events-none" />
                           </div>
-                        </td>
+                        </div></td>
 
                         {/* 6. Actions */}
-                        <td className="py-1.5 pl-2 pr-3 align-middle text-right whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
+                        <td role="cell" data-mobile-label="Actions" data-mobile-actions="" className="py-1.5 pl-2 pr-3 align-middle text-right whitespace-nowrap" onClick={(e) => e.stopPropagation()}><div className="adaptive-data-value">
                           <div className="inline-flex items-center gap-1 justify-end shrink-0">
                             {/* WhatsApp Trigger */}
                             {enquiry.clientPhone && (
@@ -1183,7 +1184,7 @@ export default function EnquiriesManagement() {
                               <Trash2 size={11} />
                             </button>
                           </div>
-                        </td>
+                        </div></td>
                       </tr>
                     );
                   })}
@@ -1191,151 +1192,7 @@ export default function EnquiriesManagement() {
               </table>
             </div>
 
-            {/* ─── MOBILE CARDS VIEW: (Visible on Mobile, Hidden on Desktop) ─── */}
-            <div className="block md:hidden divide-y divide-[var(--border)]/70">
-              {filteredEnquiries.map((enquiry) => {
-                const statusCfg = getStatusBadge(enquiry.status);
-                const isUpdating = statusUpdatingId === enquiry.id;
-
-                return (
-                  <div
-                    key={enquiry.id}
-                    onClick={() => setSelectedEnquiry(enquiry)}
-                    className="p-3.5 space-y-2.5 hover:bg-[var(--bg-muted)]/20 transition-colors cursor-pointer active:bg-[var(--bg-muted)]/35"
-                  >
-                    {/* Top Row: Code, Category, Time & Status Pill */}
-                    <div className="flex items-center justify-between gap-2">
-                      <div className="flex items-center gap-1.5 flex-wrap min-w-0">
-                        <span className="font-mono text-xs font-bold text-[var(--text-primary)]">
-                          {enquiry.code}
-                        </span>
-                        <Badge color={enquiry.categoryColor || 'peach'} variant="pastel" size="2xs">
-                          {enquiry.categoryLabel}
-                        </Badge>
-                        <span className="text-[10px] text-[var(--text-muted)] font-medium">
-                          • {formatRelativeTime(enquiry.createdAt)}
-                        </span>
-                      </div>
-
-                      {/* Interactive Status Pill */}
-                      <div onClick={(e) => e.stopPropagation()} className="shrink-0 relative">
-                        <select
-                          value={normalizeStatus(enquiry.status)}
-                          onChange={(e) => handleUpdateStatus(enquiry, e.target.value)}
-                          disabled={isUpdating}
-                          className={`appearance-none inline-flex items-center pl-4.5 pr-4.5 py-0.5 rounded-full text-[10px] font-bold border shadow-2xs cursor-pointer transition-all ${statusCfg.pill}`}
-                          title="Click to update status"
-                        >
-                          <option value="pending">Pending</option>
-                          <option value="contacted">In Follow-Up</option>
-                          <option value="confirmed">Confirmed</option>
-                          <option value="resolved">Completed</option>
-                          <option value="cancelled">Cancelled</option>
-                        </select>
-                        <span className={`absolute left-2 top-1/2 -translate-y-1/2 w-1.5 h-1.5 rounded-full pointer-events-none ${statusCfg.dot} ${isUpdating ? 'animate-ping' : ''}`} />
-                        <ChevronDown size={10} className="absolute right-1 top-1/2 -translate-y-1/2 opacity-60 pointer-events-none" />
-                      </div>
-                    </div>
-
-                    {/* Middle: Client Info & Subject */}
-                    <div className="space-y-1.5">
-                      <div className="flex items-center justify-between gap-2">
-                        <h4 className="font-bold text-xs text-[var(--text-primary)] truncate">
-                          {enquiry.clientName}
-                        </h4>
-                        {enquiry.budget && (
-                          <span className="text-[10px] font-bold text-brand bg-brand/10 border border-brand/20 px-1.5 py-0.5 rounded shrink-0">
-                            {enquiry.budget}
-                          </span>
-                        )}
-                      </div>
-
-                      {/* Phone & Email */}
-                      <div className="flex items-center gap-3 text-[11px] text-[var(--text-muted)] font-mono flex-wrap">
-                        {enquiry.clientPhone && (
-                          <span className="flex items-center gap-1">
-                            <Phone size={10} className="text-slate-400" />
-                            {enquiry.clientPhone}
-                          </span>
-                        )}
-                        {enquiry.clientEmail && (
-                          <span className="flex items-center gap-1 truncate max-w-[180px]">
-                            <Mail size={10} className="text-slate-400" />
-                            <span className="truncate">{enquiry.clientEmail}</span>
-                          </span>
-                        )}
-                      </div>
-
-                      {/* Property/Service Subject */}
-                      <div className="p-2 rounded-lg bg-[var(--bg-muted)]/50 border border-[var(--border)]/60 text-xs">
-                        <p className="font-semibold text-[var(--text-primary)] truncate">
-                          {enquiry.title}
-                        </p>
-                        {enquiry.subtitle && (
-                          <p className="text-[10px] text-[var(--text-muted)] truncate mt-0.5">
-                            {enquiry.subtitle}
-                          </p>
-                        )}
-                      </div>
-
-                      {/* Customer Note */}
-                      {enquiry.message && (
-                        <p className="text-[11px] text-[var(--text-muted)] line-clamp-2 italic px-0.5">
-                          "{enquiry.message}"
-                        </p>
-                      )}
-                    </div>
-
-                    {/* Bottom: Action Buttons */}
-                    <div className="flex items-center justify-between pt-1 border-t border-[var(--border)]/40" onClick={(e) => e.stopPropagation()}>
-                      <div className="flex items-center gap-1.5">
-                        {enquiry.clientPhone && (
-                          <a
-                            href={`https://wa.me/${enquiry.clientPhone.replace(/[^0-9]/g, '')}`}
-                            target="_blank"
-                            rel="noreferrer"
-                            className="h-7 px-2.5 rounded-lg flex items-center gap-1.5 text-xs font-semibold text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 hover:bg-emerald-500 hover:text-white border border-emerald-500/20 transition-all active:scale-95"
-                          >
-                            <MessageCircle size={12} />
-                            <span>WhatsApp</span>
-                          </a>
-                        )}
-                        {enquiry.clientPhone && (
-                          <button
-                            type="button"
-                            onClick={() => setCallTarget(enquiry)}
-                            className="h-7 px-2.5 rounded-lg flex items-center gap-1.5 text-xs font-semibold text-sky-600 dark:text-sky-400 bg-sky-500/10 hover:bg-sky-500 hover:text-white border border-sky-500/20 transition-all active:scale-95 cursor-pointer"
-                          >
-                            <Phone size={12} />
-                            <span>Call</span>
-                          </button>
-                        )}
-                      </div>
-
-                      <div className="flex items-center gap-1">
-                        <button
-                          type="button"
-                          onClick={() => setSelectedEnquiry(enquiry)}
-                          className="h-7 px-2.5 rounded-lg flex items-center gap-1 text-xs font-semibold bg-[var(--bg-muted)] hover:bg-brand hover:text-white text-[var(--text-secondary)] border border-[var(--border)] transition-all cursor-pointer active:scale-95"
-                        >
-                          <Eye size={12} />
-                          <span>Details</span>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setDeleteTarget(enquiry)}
-                          className="w-7 h-7 rounded-lg flex items-center justify-center text-rose-600 dark:text-rose-400 bg-rose-500/10 hover:bg-rose-500 hover:text-white border border-rose-500/20 transition-all cursor-pointer active:scale-95"
-                          title="Delete"
-                        >
-                          <Trash2 size={12} />
-                        </button>
-                      </div>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          </>
+                      </>
         )}
 
         {/* Footer summary bar */}
@@ -1367,13 +1224,13 @@ export default function EnquiriesManagement() {
 
       {/* ─── SLIDE-OVER DRAWER: DETAILED INSPECTION & FOLLOW-UP ─── */}
       {selectedEnquiry && (
-        <div className="fixed inset-0 z-50 flex justify-end">
+        <div className="data-mobile-drawer fixed inset-0 z-50 flex justify-end">
           <div
             className="fixed inset-0 bg-black/40 backdrop-blur-xs transition-opacity animate-fadeIn"
             onClick={() => setSelectedEnquiry(null)}
           />
 
-          <div className="relative w-full max-w-md bg-[var(--bg-surface)] border-l border-[var(--border)] shadow-2xl h-full flex flex-col z-10 animate-slide-down">
+          <div className="data-mobile-drawer-body relative w-full max-w-md bg-[var(--bg-surface)] border-l border-[var(--border)] shadow-2xl h-full flex flex-col z-10 animate-slide-down">
             {/* Drawer Header */}
             <div className="py-3 px-4 border-b border-[var(--border)] flex items-center justify-between shrink-0 bg-[var(--bg-muted)]/40">
               <div className="flex items-center gap-2">
@@ -1395,7 +1252,7 @@ export default function EnquiriesManagement() {
 
             {/* Drawer Body */}
             <div className="flex-1 overflow-y-auto p-4 space-y-4 custom-scrollbar">
-              
+
               {/* Client Profile Card */}
               <div className="p-3.5 rounded-xl bg-[var(--bg-muted)]/40 border border-[var(--border)] space-y-3">
                 <div className="flex items-center gap-3">
@@ -1497,7 +1354,7 @@ export default function EnquiriesManagement() {
                   </div>
 
                   {selectedEnquiry.stream === 'service' && (
-                    <div className="pt-2 border-t border-[var(--border)] flex items-center justify-between text-[11px]">
+                    <div className="data-mobile-footer pt-2 border-t border-[var(--border)] flex items-center justify-between text-[11px]">
                       <span className="text-[var(--text-muted)]">
                         Assigned: <strong className="text-[var(--text-primary)]">{selectedEnquiry.assignedTo}</strong>
                       </span>
@@ -1573,7 +1430,7 @@ export default function EnquiriesManagement() {
             </div>
 
             {/* Drawer Footer */}
-            <div className="py-3 px-4 border-t border-[var(--border)] bg-[var(--bg-muted)]/40 flex items-center justify-between shrink-0">
+            <div className="data-mobile-footer py-3 px-4 border-t border-[var(--border)] bg-[var(--bg-muted)]/40 flex items-center justify-between shrink-0">
               <button
                 type="button"
                 onClick={() => setDeleteTarget(selectedEnquiry)}
@@ -1597,7 +1454,7 @@ export default function EnquiriesManagement() {
 
       {/* ─── MODAL: MANUAL ADD LEAD ─── */}
       {showAddModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4">
+        <div className="data-mobile-sheet fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4">
           <div
             className="fixed inset-0 bg-black/50 backdrop-blur-xs transition-opacity animate-fadeIn"
             onClick={() => setShowAddModal(false)}
@@ -1750,7 +1607,7 @@ export default function EnquiriesManagement() {
 
       {/* ─── MODAL: DELETE CONFIRMATION ─── */}
       {deleteTarget && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+        <div className="data-mobile-sheet fixed inset-0 z-50 flex items-center justify-center p-4">
           <div
             className="fixed inset-0 bg-black/50 backdrop-blur-xs transition-opacity animate-fadeIn"
             onClick={() => setDeleteTarget(null)}

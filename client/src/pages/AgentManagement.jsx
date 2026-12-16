@@ -1,3 +1,4 @@
+import './AdminDataResponsive.css';
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import AdminLoader from '../components/common/AdminLoader';
 import CallContactModal from '../components/common/CallContactModal';
@@ -256,7 +257,7 @@ const AgentManagement = () => {
   ];
 
   return (
-    <div className="max-w-6xl mx-auto space-y-5 pb-16 px-4 sm:px-6">
+    <div className="admin-data-page max-w-6xl mx-auto space-y-5 pb-10 px-0 sm:px-2">
       {/* Toast Notification */}
       {toast && (
         <div className="fixed bottom-6 right-6 z-50 py-2.5 px-4 rounded-xl shadow-lg flex items-center gap-2.5 text-xs font-medium border bg-[var(--bg-surface)] text-[var(--text-primary)] border-[var(--border)] animate-slide-down">
@@ -403,105 +404,11 @@ const AgentManagement = () => {
       ) : (
         /* RESPONSIVE AGENT DIRECTORY: MOBILE CARDS + DESKTOP DATA TABLE */
         <div className="rounded-xl border border-[var(--border)] bg-[var(--bg-surface)] overflow-hidden shadow-2xs">
-          
-          {/* ── MOBILE CARDS VIEW: (Visible on Mobile < md, Hidden on Desktop) ── */}
-          <div className="block md:hidden divide-y divide-[var(--border)]/70">
-            {filteredAgents.map((agent) => (
-              <div
-                key={agent._id}
-                onClick={() => setSelectedAgent(agent)}
-                className="p-3.5 sm:p-4 hover:bg-[var(--bg-muted)]/40 transition-colors cursor-pointer space-y-2.5"
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-2.5 min-w-0">
-                    <div className="w-8 h-8 rounded-lg bg-[var(--bg-muted)] border border-[var(--border)] flex items-center justify-center font-bold text-xs text-[var(--text-primary)] shrink-0 overflow-hidden">
-                      {agent.avatar ? (
-                        <img src={agent.avatar} alt="" className="w-full h-full object-cover" />
-                      ) : (
-                        <span>{agent.name.slice(0, 2).toUpperCase()}</span>
-                      )}
-                    </div>
-                    <div className="min-w-0">
-                      <p className="font-semibold text-xs text-[var(--text-primary)] truncate">
-                        {agent.name}
-                      </p>
-                      <p className="text-[11px] text-[var(--text-muted)] font-mono truncate">
-                        {agent.phone}
-                      </p>
-                    </div>
-                  </div>
-                  <div className="shrink-0">
-                    {agent.verificationStatus === 'approved' || agent.isVerified ? (
-                      <Badge.Active size="xs">Verified</Badge.Active>
-                    ) : agent.verificationStatus === 'pending' ? (
-                      <Badge color="amber" variant="pastel" size="xs" dot pulse icon={<Clock size={10} className="shrink-0" />}>
-                        Pending
-                      </Badge>
-                    ) : agent.verificationStatus === 'rejected' ? (
-                      <Badge.Offline size="xs">Declined</Badge.Offline>
-                    ) : (
-                      <Badge color="slate" variant="pastel" size="xs">
-                        Unverified
-                      </Badge>
-                    )}
-                  </div>
-                </div>
 
-                <div className="flex items-center justify-between text-xs text-[var(--text-muted)] pt-1">
-                  <div className="flex items-center gap-1 font-mono text-[11px]">
-                    <ShieldCheck size={12} className="text-brand shrink-0" />
-                    <span className="truncate">{agent.reraNumber || 'Not Provided'}</span>
-                  </div>
-                  <span>{agent.cityOfOperation || agent.city || 'India'} {agent.experience ? `• ${agent.experience} yrs` : ''}</span>
-                </div>
-
-                <div className="flex items-center gap-2 pt-1" onClick={(e) => e.stopPropagation()}>
-                  <button
-                    type="button"
-                    onClick={() => setSelectedAgent(agent)}
-                    className="flex-1 py-1.5 px-3 rounded-lg text-xs font-semibold bg-[var(--bg-muted)] hover:bg-brand hover:text-white text-[var(--text-primary)] border border-[var(--border)] transition-all cursor-pointer flex items-center justify-center gap-1.5 shadow-2xs active:scale-98"
-                  >
-                    <Eye size={13} />
-                    <span>Inspect</span>
-                  </button>
-                  {agent.phone && agent.phone !== 'N/A' && (
-                    <button
-                      type="button"
-                      onClick={() => setCallTarget(agent)}
-                      className="py-1.5 px-3 rounded-lg text-xs font-semibold bg-sky-500/10 hover:bg-sky-500 hover:text-white text-sky-600 dark:text-sky-400 border border-sky-500/20 transition-all cursor-pointer flex items-center justify-center gap-1 active:scale-98"
-                    >
-                      <PhoneCall size={12} />
-                      <span>Call</span>
-                    </button>
-                  )}
-                  {agent.verificationStatus === 'pending' && (
-                    <>
-                      <button
-                        type="button"
-                        onClick={() => handleUpdateStatus(agent, 'approved')}
-                        className="py-1.5 px-3 rounded-lg text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white transition-all cursor-pointer flex items-center justify-center gap-1 shadow-2xs active:scale-98"
-                      >
-                        <Check size={12} strokeWidth={2.5} />
-                        <span>Approve</span>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setRejectPrompt(agent)}
-                        className="py-1.5 px-3 rounded-lg text-xs font-semibold bg-rose-500/15 hover:bg-rose-600 text-rose-700 dark:text-rose-400 hover:text-white border border-rose-500/25 transition-all cursor-pointer flex items-center justify-center gap-1 active:scale-98"
-                      >
-                        <X size={12} strokeWidth={2.5} />
-                        <span>Decline</span>
-                      </button>
-                    </>
-                  )}
-                </div>
-              </div>
-            ))}
-          </div>
 
           {/* ── DESKTOP & TABLET DATA TABLE: (Hidden on Mobile, Visible on md+) ── */}
-          <div className="hidden md:block w-full overflow-x-auto custom-scrollbar">
-            <table className="w-full text-left border-collapse table-fixed min-w-[780px]">
+          <div className="adaptive-data-scroll w-full overflow-x-auto custom-scrollbar">
+            <table role="table" className="adaptive-data-table w-full text-left border-collapse table-fixed min-w-[780px]">
               <colgroup>
                 <col className="w-[24%]" />
                 <col className="w-[18%]" />
@@ -510,25 +417,25 @@ const AgentManagement = () => {
                 <col className="w-[10%]" />
                 <col className="w-[10%]" />
               </colgroup>
-              <thead>
-                <tr className="border-b border-[var(--border)] bg-[var(--bg-muted)]/40 text-[var(--text-muted)] text-[9.5px] font-semibold uppercase tracking-wider select-none">
-                  <th className="py-2 px-3">Agent Profile</th>
-                  <th className="py-2 px-3">RERA Number</th>
-                  <th className="py-2 px-3">City & Experience</th>
-                  <th className="py-2 px-3">Submitted Docs</th>
-                  <th className="py-2 px-3">Status</th>
-                  <th className="py-2 pl-2 pr-3 text-right">Actions</th>
+              <thead role="rowgroup">
+                <tr role="row" className="border-b border-[var(--border)] bg-[var(--bg-muted)]/40 text-[var(--text-muted)] text-[9.5px] font-semibold uppercase tracking-wider select-none">
+                  <th role="columnheader" scope="col" className="py-2 px-3">Agent Profile</th>
+                  <th role="columnheader" scope="col" className="py-2 px-3">RERA Number</th>
+                  <th role="columnheader" scope="col" className="py-2 px-3">City & Experience</th>
+                  <th role="columnheader" scope="col" className="py-2 px-3">Submitted Docs</th>
+                  <th role="columnheader" scope="col" className="py-2 px-3">Status</th>
+                  <th role="columnheader" scope="col" className="py-2 pl-2 pr-3 text-right">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[var(--border)]/60 text-xs">
+              <tbody role="rowgroup" className="divide-y divide-[var(--border)]/60 text-xs">
                 {filteredAgents.map((agent) => (
-                  <tr
+                  <tr role="row"
                     key={agent._id}
                     onClick={() => setSelectedAgent(agent)}
                     className="hover:bg-[var(--bg-muted)]/35 transition-colors cursor-pointer group"
                   >
                     {/* 1. Agent Profile */}
-                    <td className="py-1.5 px-3 align-middle overflow-hidden">
+                    <td role="cell" data-mobile-label="Agent profile" data-mobile-lead="" className="py-1.5 px-3 align-middle overflow-hidden"><div className="adaptive-data-value">
                       <div className="flex items-center gap-2.5 min-w-0">
                         <div className="w-7 h-7 rounded-lg bg-[var(--bg-muted)] border border-[var(--border)] flex items-center justify-center font-bold text-xs text-[var(--text-primary)] shrink-0 overflow-hidden">
                           {agent.avatar ? (
@@ -567,10 +474,10 @@ const AgentManagement = () => {
                           </div>
                         </div>
                       </div>
-                    </td>
+                    </div></td>
 
                     {/* 2. RERA License */}
-                    <td className="py-1.5 px-3 align-middle overflow-hidden">
+                    <td role="cell" data-mobile-label="RERA number" className="py-1.5 px-3 align-middle overflow-hidden"><div className="adaptive-data-value">
                       <div className="min-w-0">
                         <div className="inline-flex items-center gap-1 font-mono text-xs font-semibold text-[var(--text-primary)] truncate">
                           <span className="truncate">{agent.reraNumber}</span>
@@ -592,10 +499,10 @@ const AgentManagement = () => {
                           {agent.id}
                         </span>
                       </div>
-                    </td>
+                    </div></td>
 
                     {/* 3. City & Experience */}
-                    <td className="py-1.5 px-3 align-middle overflow-hidden">
+                    <td role="cell" data-mobile-label="City and experience" className="py-1.5 px-3 align-middle overflow-hidden"><div className="adaptive-data-value">
                       <div className="min-w-0">
                         <div className="flex items-center gap-1 text-xs font-medium text-[var(--text-primary)] truncate">
                           <MapPin size={11} className="text-brand shrink-0 opacity-80" />
@@ -605,10 +512,10 @@ const AgentManagement = () => {
                           {agent.experience}
                         </span>
                       </div>
-                    </td>
+                    </div></td>
 
                     {/* 4. Submitted Docs */}
-                    <td className="py-2 px-3 align-middle whitespace-nowrap overflow-hidden" onClick={(e) => e.stopPropagation()}>
+                    <td role="cell" data-mobile-label="Submitted documents" className="py-2 px-3 align-middle whitespace-nowrap overflow-hidden" onClick={(e) => e.stopPropagation()}><div className="adaptive-data-value">
                       {!agent.hasReraDoc && !agent.hasAadhaarDoc && !agent.hasPhotoDoc ? (
                         <span className="text-[11px] text-[var(--text-muted)] italic">No docs uploaded</span>
                       ) : (
@@ -684,10 +591,10 @@ const AgentManagement = () => {
                           ) : null}
                         </div>
                       )}
-                    </td>
+                    </div></td>
 
                     {/* 5. Status */}
-                    <td className="py-1.5 px-3 align-middle whitespace-nowrap overflow-hidden">
+                    <td role="cell" data-mobile-label="Status" className="py-1.5 px-3 align-middle whitespace-nowrap overflow-hidden"><div className="adaptive-data-value">
                       {agent.verificationStatus === 'approved' || agent.isVerified ? (
                         <Badge.Active size="xs">Verified</Badge.Active>
                       ) : agent.verificationStatus === 'pending' ? (
@@ -701,10 +608,10 @@ const AgentManagement = () => {
                           Unverified
                         </Badge>
                       )}
-                    </td>
+                    </div></td>
 
                     {/* 6. Actions (Standard Icon-Only Action Buttons) */}
-                    <td className="py-1.5 pl-2 pr-3 align-middle text-right whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
+                    <td role="cell" data-mobile-label="Actions" data-mobile-actions="" className="py-1.5 pl-2 pr-3 align-middle text-right whitespace-nowrap" onClick={(e) => e.stopPropagation()}><div className="adaptive-data-value">
                       <div className="inline-flex items-center justify-end gap-1 shrink-0">
                         <button
                           type="button"
@@ -736,7 +643,7 @@ const AgentManagement = () => {
                           </>
                         )}
                       </div>
-                    </td>
+                    </div></td>
                   </tr>
                 ))}
               </tbody>
@@ -753,8 +660,8 @@ const AgentManagement = () => {
             onClick={() => setSelectedAgent(null)}
           />
 
-          <div className="fixed inset-y-0 right-0 max-w-full flex pl-8">
-            <div className="w-screen max-w-md bg-[var(--bg-surface)] border-l border-[var(--border)] shadow-2xl flex flex-col">
+          <div className="data-mobile-drawer fixed inset-y-0 right-0 max-w-full flex pl-8">
+            <div className="data-mobile-drawer-body w-screen max-w-md bg-[var(--bg-surface)] border-l border-[var(--border)] shadow-2xl flex flex-col">
               {/* Header */}
               <div className="p-4 border-b border-[var(--border)] flex items-center justify-between shrink-0">
                 <div className="flex items-center gap-2.5 min-w-0">
@@ -1077,7 +984,7 @@ const AgentManagement = () => {
               </div>
 
               {/* Bottom Footer Action */}
-              <div className="p-3.5 border-t border-[var(--border)] bg-[var(--bg-surface)] shrink-0 flex items-center justify-between gap-2">
+              <div className="data-mobile-footer p-3.5 border-t border-[var(--border)] bg-[var(--bg-surface)] shrink-0 flex items-center justify-between gap-2">
                 <button
                   type="button"
                   onClick={() => setSelectedAgent(null)}
@@ -1118,7 +1025,7 @@ const AgentManagement = () => {
 
       {/* REJECTION MODAL */}
       {rejectPrompt && (
-        <div className="fixed inset-0 z-60 flex items-center justify-center p-4 bg-black/50 backdrop-blur-2xs">
+        <div className="data-mobile-sheet fixed inset-0 z-60 flex items-center justify-center p-4 bg-black/50 backdrop-blur-2xs">
           <div className="w-full max-w-md rounded-xl bg-[var(--bg-surface)] border border-[var(--border)] shadow-xl p-5 space-y-3.5 animate-slide-down">
             <div className="flex items-center justify-between border-b border-[var(--border)] pb-2.5">
               <h3 className="font-semibold text-sm text-[var(--text-primary)]">
@@ -1224,7 +1131,7 @@ const AgentManagement = () => {
 
       {/* LIGHTBOX MODAL */}
       {lightboxDoc && (
-        <div className="fixed inset-0 z-100 flex items-center justify-center bg-black/80 backdrop-blur-xs p-4">
+        <div className="data-mobile-sheet fixed inset-0 z-100 flex items-center justify-center bg-black/80 backdrop-blur-xs p-4">
           <div className="relative w-full max-w-3xl max-h-[88vh] flex flex-col bg-[var(--bg-surface)] border border-[var(--border)] rounded-xl shadow-2xl overflow-hidden animate-slide-down">
             {/* Toolbar */}
             <div className="flex items-center justify-between p-3 border-b border-[var(--border)] bg-[var(--bg-muted)]/70">

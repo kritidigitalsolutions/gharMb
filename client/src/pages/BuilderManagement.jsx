@@ -1,3 +1,5 @@
+import { createPortal } from 'react-dom';
+import './ListingWorkspace.css';
 import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import { useLocation, useSearchParams, useNavigate } from 'react-router-dom';
 import AdminLoader from '../components/common/AdminLoader';
@@ -189,6 +191,24 @@ function getPossessionDateOptions(today = new Date()) {
   });
 }
 
+function BuilderPriority({ builder, saving, onSave }) {
+  const rank = builder.priority || 0;
+  return (
+    <div className="listing-priority">
+      <input type="number" min="0" max="999" inputMode="numeric" key={`${builder._id}-${rank}`}
+        defaultValue={rank} disabled={saving} aria-label={`App priority rank for ${builder.name}`}
+        title="0 uses the default order. 1 is the top position on the app."
+        onBlur={(event) => {
+          const value = Math.max(0, parseInt(event.target.value, 10) || 0);
+          if (value !== rank) onSave(builder, value, event.target);
+        }}
+        onKeyDown={(event) => { if (event.key === 'Enter') event.currentTarget.blur(); }}
+      />
+      <span className="listing-priority-rank">{rank > 0 ? `Rank ${rank}` : 'Default order'}</span>
+    </div>
+  );
+}
+
 export default function BuilderManagement() {
   const location = useLocation();
   const [searchParams] = useSearchParams();
@@ -222,6 +242,7 @@ export default function BuilderManagement() {
   const [drawerInventoryType, setDrawerInventoryType] = useState('ALL'); // 'ALL' | 'PROJECTS' | 'PROPERTIES'
   const [togglingLiveId, setTogglingLiveId] = useState(null);
   const [savingPriorityId, setSavingPriorityId] = useState(null);
+  const [showAllColumns, setShowAllColumns] = useState(false);
   const [viewMode, setViewMode] = useState(() => {
     try {
       return localStorage.getItem('builders_projects_view') || 'table';
@@ -2186,9 +2207,9 @@ export default function BuilderManagement() {
       )}
 
       {/* ── 02. TOP HEADER & PIPELINE SLIDING SWITCH ── */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3.5 pb-2 border-b border-[var(--border)]">
+      <div className="flex min-w-0 flex-col xl:flex-row xl:items-center justify-between gap-3.5 pb-2 border-b border-[var(--border)]">
         <div>
-          <div className="flex items-center gap-2.5">
+          <div className="flex flex-wrap items-center gap-2.5">
             <h1 className="text-xl font-bold tracking-tight text-[var(--text-primary)]">
               Builders & Projects
             </h1>
@@ -2203,8 +2224,8 @@ export default function BuilderManagement() {
         </div>
 
         {/* Pipeline Toggle (Builders vs Builder Projects Sliding Switch) + Add Builder */}
-        <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
-          <div className="relative inline-flex items-center p-1 bg-[var(--bg-muted)]/80 rounded-full border border-[var(--border)] text-xs font-semibold select-none shadow-inner-xs">
+        <div className="flex w-full min-w-0 flex-wrap items-center gap-2 self-start xl:w-auto xl:self-auto">
+          <div className="relative flex w-full min-w-0 items-stretch p-1 bg-[var(--bg-muted)]/80 rounded-2xl sm:w-auto border border-[var(--border)] text-xs font-semibold select-none shadow-inner-xs">
             {/* Sliding Pill Indicator */}
             <span
               className={`absolute top-1 bottom-1 rounded-full shadow-xs transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] pointer-events-none ${
@@ -2227,7 +2248,7 @@ export default function BuilderManagement() {
                 setSelectedBuilder(null);
                 setSelectedProject(null);
               }}
-              className={`relative z-10 px-3.5 py-1.5 rounded-full transition-colors duration-200 cursor-pointer flex items-center justify-center gap-1.5 whitespace-nowrap ${
+              className={`relative z-10 min-h-11 min-w-0 flex-1 px-2 sm:px-3.5 py-1.5 rounded-xl transition-colors duration-200 cursor-pointer flex items-center justify-center gap-1 text-center whitespace-normal leading-tight xl:min-h-0 xl:flex-initial xl:whitespace-nowrap ${
                 activeTab === 'builders'
                   ? 'text-[#064e3b] dark:text-[#6ee7b7] font-bold'
                   : 'text-[var(--text-muted)] hover:text-[var(--text-primary)] font-medium'
@@ -2255,14 +2276,14 @@ export default function BuilderManagement() {
                 setSelectedBuilder(null);
                 setSelectedProject(null);
               }}
-              className={`relative z-10 px-3.5 py-1.5 rounded-full transition-colors duration-200 cursor-pointer flex items-center justify-center gap-1.5 whitespace-nowrap ${
+              className={`relative z-10 min-h-11 min-w-0 flex-1 px-2 sm:px-3.5 py-1.5 rounded-xl transition-colors duration-200 cursor-pointer flex items-center justify-center gap-1 text-center whitespace-normal leading-tight xl:min-h-0 xl:flex-initial xl:whitespace-nowrap ${
                 activeTab === 'projects'
                   ? 'text-[#4c1d95] dark:text-[#ddd6fe] font-bold'
                   : 'text-[var(--text-muted)] hover:text-[var(--text-primary)] font-medium'
               }`}
             >
               <Layers size={13} className="shrink-0" />
-              <span>Builder Projects & Properties</span>
+              <span className="min-w-0">Builder Projects &amp; Properties</span>
               <span className={`px-1.5 py-0.2 rounded-full text-[10px] font-bold transition-colors ${
                 activeTab === 'projects'
                   ? 'bg-[#4c1d95]/15 text-[#4c1d95] dark:bg-[#ddd6fe]/25 dark:text-[#ddd6fe]'
@@ -2277,7 +2298,7 @@ export default function BuilderManagement() {
             <button
               type="button"
               onClick={() => openAddListingModal(null, inventoryTypeFilter === 'PROPERTIES' ? 'property' : 'project')}
-              className="h-8 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs transition-all flex items-center gap-1.5 cursor-pointer active:scale-95 whitespace-nowrap"
+              className="min-h-11 xl:min-h-8 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs transition-all flex items-center gap-1.5 cursor-pointer active:scale-95 whitespace-nowrap"
               title="Add new property or project for a builder"
             >
               <Plus size={14} strokeWidth={2.5} />
@@ -2288,7 +2309,7 @@ export default function BuilderManagement() {
           <button
             type="button"
             onClick={openAddBuilderModal}
-            className="h-8 px-3 rounded-xl bg-brand hover:bg-brand-dark text-white text-xs font-bold shadow-xs transition-all flex items-center gap-1.5 cursor-pointer active:scale-95 whitespace-nowrap"
+            className="min-h-11 xl:min-h-8 px-3 rounded-xl bg-brand hover:bg-brand-dark text-white text-xs font-bold shadow-xs transition-all flex items-center gap-1.5 cursor-pointer active:scale-95 whitespace-nowrap"
             title="Add new builder / developer partner"
           >
             <Plus size={14} strokeWidth={2.5} />
@@ -2535,7 +2556,7 @@ export default function BuilderManagement() {
         </div>
 
         {/* Secondary Category Filters & Desktop View Switcher */}
-        <div className="flex items-center justify-between gap-2 overflow-x-auto scrollbar-none w-full md:w-auto -mx-1 px-1 md:mx-0 md:px-0">
+        <div className="flex min-w-0 items-center justify-between gap-2 overflow-x-auto scrollbar-none w-full xl:w-auto -mx-1 px-1 xl:mx-0 xl:px-0">
           <div className="flex items-center gap-1.5 sm:gap-2">
             {activeTab === 'builders' ? (
               [
@@ -2699,7 +2720,14 @@ export default function BuilderManagement() {
           /* Table View: Responsive Display (Mobile Cards on < md + Desktop Data Table on >= md) */
           <div className="bg-[var(--bg-surface)] border border-[var(--border)] rounded-xl overflow-hidden shadow-2xs">
             {/* ── MOBILE CARDS VIEW: (Visible on Mobile < md, Hidden on Desktop) ── */}
-            <div className="block md:hidden divide-y divide-[var(--border)]/70">
+            <div className="flex items-center justify-between gap-2 border-b border-[var(--border)]/70 px-3 py-2 xl:hidden">
+              <p className="text-[11px] text-[var(--text-muted)]">{showAllColumns ? 'Swipe the table to see every column.' : 'Tap a card to view its details.'}</p>
+              <button type="button" aria-pressed={showAllColumns} onClick={() => setShowAllColumns((visible) => !visible)}
+                className="min-h-11 shrink-0 rounded-lg border border-[var(--border)] px-3 text-xs font-semibold text-brand">
+                {showAllColumns ? 'Show cards' : 'Show all columns'}
+              </button>
+            </div>
+            <div className={`${showAllColumns ? 'hidden' : 'block'} xl:hidden divide-y divide-[var(--border)]/70`}>
               {filteredBuilders.map((b) => {
                 const bListings = getBuilderListings(b);
                 const totalCount = bListings.all.length;
@@ -2710,7 +2738,7 @@ export default function BuilderManagement() {
                   <div
                     key={b._id}
                     onClick={() => { setSelectedBuilder(b); setBuilderDrawerTab('overview'); }}
-                    className="p-3.5 sm:p-4 hover:bg-[var(--bg-muted)]/35 transition-colors cursor-pointer space-y-3"
+                    className="listing-mobile-record p-3.5 sm:p-4 hover:bg-[var(--bg-muted)]/35 transition-colors cursor-pointer space-y-3"
                   >
                     {/* Top Row: Logo, Name, ID, City & Status/Live Pill */}
                     <div className="flex items-start justify-between gap-2.5">
@@ -2725,15 +2753,15 @@ export default function BuilderManagement() {
                           )}
                         </div>
                         <div className="min-w-0">
-                          <h3 className="font-bold text-sm text-[var(--text-primary)] hover:text-brand transition-colors truncate" title={b.name}>
+                          <h3 className="font-bold text-sm text-[var(--text-primary)] hover:text-brand transition-colors [overflow-wrap:anywhere]" title={b.name}>
                             {b.name}
                           </h3>
-                          <div className="flex items-center gap-1.5 text-[11px] text-[var(--text-muted)] mt-0.5 truncate">
+                          <div className="flex items-center gap-1.5 text-[11px] text-[var(--text-muted)] mt-0.5 [overflow-wrap:anywhere]">
                             <span className="font-mono font-semibold text-[10.5px] text-brand">{b.id}</span>
                             <span>•</span>
-                            <span className="flex items-center gap-0.5 truncate">
+                            <span className="flex items-center gap-0.5 [overflow-wrap:anywhere]">
                               <MapPin size={10} className="text-brand shrink-0" />
-                              <span className="truncate">{b.cityOfOperation}</span>
+                              <span className="[overflow-wrap:anywhere]">{b.cityOfOperation}</span>
                             </span>
                           </div>
                         </div>
@@ -2766,8 +2794,8 @@ export default function BuilderManagement() {
                       {/* RERA License */}
                       <div className="bg-[var(--bg-muted)]/40 border border-[var(--border)]/60 rounded-lg p-2 min-w-0">
                         <span className="text-[9.5px] font-bold uppercase tracking-wider text-[var(--text-muted)] block">RERA License</span>
-                        <div className="flex items-center gap-1 mt-0.5 truncate">
-                          <span className="font-mono text-[11px] font-medium text-[var(--text-primary)] truncate">{b.rera}</span>
+                        <div className="flex items-center gap-1 mt-0.5 [overflow-wrap:anywhere]">
+                          <span className="font-mono text-[11px] font-medium text-[var(--text-primary)] [overflow-wrap:anywhere]">{b.rera}</span>
                         </div>
                         {b.builderDocs?.reraCertificate && (
                           <button
@@ -2817,37 +2845,12 @@ export default function BuilderManagement() {
                     </div>
 
                     {/* Priority Setting Strip */}
-                    <div className="flex items-center justify-between gap-2 py-1.5 px-2.5 rounded-lg bg-[var(--bg-muted)]/30 border border-[var(--border)]/60" onClick={(e) => e.stopPropagation()}>
-                      <div className="flex items-center gap-2">
-                        <span className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)]">Priority Rank:</span>
-                        <input
-                          type="number"
-                          min="0"
-                          max="999"
-                          defaultValue={b.priority || 0}
-                          key={`mob-prio-${b._id}-${b.priority}`}
-                          onBlur={(e) => {
-                            const val = Math.max(0, parseInt(e.target.value, 10) || 0);
-                            if (val !== (b.priority || 0)) {
-                              handleSavePriority(b, val, e.target);
-                            }
-                          }}
-                          onKeyDown={(e) => {
-                            if (e.key === 'Enter') e.target.blur();
-                          }}
-                          disabled={savingPriorityId === b._id}
-                          className="w-12 h-6 text-center font-bold text-xs rounded-md border border-[var(--border)] bg-[var(--bg-surface)] text-[var(--text-primary)] focus:border-brand focus:ring-1 focus:ring-brand shadow-2xs"
-                          title="Priority Rank on Mobile App Screen"
-                        />
-                        {b.priority > 0 && (
-                          <span className="text-[9.5px] font-black px-1.5 py-0.5 rounded-md bg-amber-500/15 text-amber-700 dark:text-amber-400 border border-amber-500/25">
-                            #{b.priority}
-                          </span>
-                        )}
+                    <div className="listing-priority-card" onClick={(event) => event.stopPropagation()}>
+                      <div className="min-w-0">
+                        <p className="text-xs font-semibold text-[var(--text-primary)]">App Priority</p>
+                        <p className="mt-0.5 text-[11px] text-[var(--text-muted)]">1 is the top position</p>
                       </div>
-                      <span className="text-[10px] text-[var(--text-muted)] font-medium">
-                        {b.priority > 0 ? 'Active in App Top' : 'Default (0)'}
-                      </span>
+                      <BuilderPriority builder={b} saving={savingPriorityId === b._id} onSave={handleSavePriority} />
                     </div>
 
                     {/* Action Buttons Grid (2-column touch-friendly layout, zero clipping) */}
@@ -2855,7 +2858,7 @@ export default function BuilderManagement() {
                       <button
                         type="button"
                         onClick={() => { setSelectedBuilder(b); setBuilderDrawerTab('overview'); }}
-                        className="h-8 px-2 rounded-lg text-xs font-semibold bg-[var(--bg-muted)] hover:bg-brand hover:text-white text-[var(--text-secondary)] border border-[var(--border)] transition-all cursor-pointer flex items-center justify-center gap-1.5 shadow-2xs active:scale-95"
+                        className="h-11 px-2 rounded-lg text-xs font-semibold bg-[var(--bg-muted)] hover:bg-brand hover:text-white text-[var(--text-secondary)] border border-[var(--border)] transition-all cursor-pointer flex items-center justify-center gap-1.5 shadow-2xs active:scale-95"
                         title="View Builder & Projects"
                       >
                         <Eye size={12} />
@@ -2865,7 +2868,7 @@ export default function BuilderManagement() {
                       <button
                         type="button"
                         onClick={() => openAddListingModal(b)}
-                        className="h-8 px-2 rounded-lg text-xs font-semibold bg-emerald-500/10 hover:bg-emerald-600 text-emerald-700 dark:text-emerald-400 hover:text-white border border-emerald-500/20 transition-all cursor-pointer flex items-center justify-center gap-1.5 shadow-2xs active:scale-95"
+                        className="h-11 px-2 rounded-lg text-xs font-semibold bg-emerald-500/10 hover:bg-emerald-600 text-emerald-700 dark:text-emerald-400 hover:text-white border border-emerald-500/20 transition-all cursor-pointer flex items-center justify-center gap-1.5 shadow-2xs active:scale-95"
                         title="Add Property or Project for this Builder"
                       >
                         <Plus size={12} strokeWidth={2.5} />
@@ -2875,7 +2878,7 @@ export default function BuilderManagement() {
                       <button
                         type="button"
                         onClick={() => setEditTargetBuilder(b)}
-                        className="h-8 px-2 rounded-lg text-xs font-semibold bg-amber-500/10 hover:bg-amber-600 text-amber-700 dark:text-amber-400 hover:text-white border border-amber-500/20 transition-all cursor-pointer flex items-center justify-center gap-1.5 shadow-2xs active:scale-95"
+                        className="h-11 px-2 rounded-lg text-xs font-semibold bg-amber-500/10 hover:bg-amber-600 text-amber-700 dark:text-amber-400 hover:text-white border border-amber-500/20 transition-all cursor-pointer flex items-center justify-center gap-1.5 shadow-2xs active:scale-95"
                         title="Edit Builder or Projects / Properties"
                       >
                         <Pencil size={12} />
@@ -2887,7 +2890,7 @@ export default function BuilderManagement() {
                           type="button"
                           onClick={() => updateBuilderStatus(b, 'Approved')}
                           disabled={isSubmittingAction}
-                          className="h-8 px-2 rounded-lg text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white transition-all cursor-pointer flex items-center justify-center gap-1.5 shadow-2xs active:scale-95 disabled:opacity-50"
+                          className="h-11 px-2 rounded-lg text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white transition-all cursor-pointer flex items-center justify-center gap-1.5 shadow-2xs active:scale-95 disabled:opacity-50"
                           title="Approve Builder"
                         >
                           <Check size={12} strokeWidth={2.5} />
@@ -2900,7 +2903,7 @@ export default function BuilderManagement() {
                           type="button"
                           onClick={() => setRejectPrompt({ item: b, type: 'builder' })}
                           disabled={isSubmittingAction}
-                          className={`h-8 px-2 rounded-lg text-xs font-semibold bg-rose-500/10 hover:bg-rose-600 text-rose-700 dark:text-rose-400 hover:text-white border border-rose-500/20 transition-all cursor-pointer flex items-center justify-center gap-1.5 shadow-2xs active:scale-95 disabled:opacity-50 ${
+                          className={`h-11 px-2 rounded-lg text-xs font-semibold bg-rose-500/10 hover:bg-rose-600 text-rose-700 dark:text-rose-400 hover:text-white border border-rose-500/20 transition-all cursor-pointer flex items-center justify-center gap-1.5 shadow-2xs active:scale-95 disabled:opacity-50 ${
                             b.status !== 'Approved' ? 'col-span-2' : ''
                           }`}
                           title="Suspend License"
@@ -2916,8 +2919,8 @@ export default function BuilderManagement() {
             </div>
 
             {/* ── DESKTOP DATA TABLE: (Hidden on Mobile < md, Visible on Desktop >= md) ── */}
-            <div className="hidden md:block w-full overflow-x-auto custom-scrollbar">
-              <table className="w-full text-left border-collapse table-fixed min-w-[1140px]">
+            <div role="region" aria-label="All listing table columns" tabIndex={0} className={`${showAllColumns ? 'block' : 'hidden'} xl:block w-full max-w-full overflow-x-auto overscroll-x-contain custom-scrollbar focus-visible:outline-2 focus-visible:outline-brand`}>
+              <table className="listing-data-table w-full text-left border-collapse table-fixed min-w-[1140px]">
                 <colgroup>
                   <col className="w-[17%]" />
                   <col className="w-[10%]" />
@@ -2931,15 +2934,15 @@ export default function BuilderManagement() {
                 </colgroup>
                 <thead className="bg-[var(--bg-muted)]/40 text-[var(--text-muted)] uppercase text-[9.5px] font-bold tracking-wider border-b border-[var(--border)] select-none whitespace-nowrap">
                   <tr>
-                    <th className="py-2.5 px-3.5 text-left">Company / Legal Entity</th>
-                    <th className="py-2.5 px-3 text-left">RERA License</th>
-                    <th className="py-2.5 px-3 text-left">Portfolio & Listings</th>
-                    <th className="py-2.5 px-3 text-left">Verification Proofs</th>
-                    <th className="py-2.5 px-3 text-left">Experience</th>
-                    <th className="py-2.5 px-3 text-left">Trust Rating</th>
-                    <th className="py-2.5 px-3 text-left">Status</th>
-                    <th className="py-2.5 px-2 text-center">Priority</th>
-                    <th className="py-2.5 pl-2 pr-3.5 text-right">Actions</th>
+                    <th scope="col">Company / Legal Entity</th>
+                    <th scope="col">RERA License</th>
+                    <th scope="col">Portfolio & Listings</th>
+                    <th scope="col">Verification Proofs</th>
+                    <th scope="col">Experience</th>
+                    <th scope="col">Trust Rating</th>
+                    <th scope="col">Status</th>
+                    <th scope="col" className="listing-priority-cell" title="0 uses the default order; 1 is the top position">App Priority</th>
+                    <th scope="col" className="py-2.5 pl-2 pr-3.5 text-right">Actions</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[var(--border)]/60 text-xs">
@@ -2950,9 +2953,9 @@ export default function BuilderManagement() {
                       className="hover:bg-[var(--bg-muted)]/35 transition-colors cursor-pointer group"
                     >
                       {/* Column 1: Company Logo / Name */}
-                      <td className="py-2.5 px-3.5 align-middle overflow-hidden">
+                      <td className="listing-data-cell">
                         <div className="flex items-center gap-2.5 min-w-0">
-                          <div className="relative w-8 h-8 rounded-lg overflow-hidden bg-[var(--bg-muted)] shrink-0 border border-[var(--border)] flex items-center justify-center">
+                          <div className="relative w-8 h-8 rounded-lg min-w-0 bg-[var(--bg-muted)] shrink-0 border border-[var(--border)] flex items-center justify-center">
                             {b.builderDocs?.companyLogo ? (
                               <SmoothImage src={b.builderDocs.companyLogo} alt={b.name} className="w-full h-full object-cover" />
                             ) : (
@@ -2963,7 +2966,7 @@ export default function BuilderManagement() {
                           </div>
                           <div className="min-w-0 flex-1">
                             <div className="flex items-center gap-1.5 min-w-0">
-                              <span className="font-bold text-xs text-[var(--text-primary)] group-hover:text-brand transition-colors truncate" title={b.name}>
+                              <span className="font-bold text-xs text-[var(--text-primary)] group-hover:text-brand transition-colors [overflow-wrap:anywhere]" title={b.name}>
                                 {b.name}
                               </span>
                               {b.isIsoCertified && (
@@ -2972,10 +2975,10 @@ export default function BuilderManagement() {
                                 </span>
                               )}
                             </div>
-                            <div className="flex items-center gap-1.5 text-[10px] text-[var(--text-muted)] truncate font-mono mt-0.5 leading-tight">
+                            <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[11px] text-[var(--text-muted)] [overflow-wrap:anywhere] font-mono mt-0.5 leading-tight">
                               <span className="text-brand font-semibold">{b.id}</span>
                               <span className="text-[var(--border)] font-sans">•</span>
-                              <span className="font-sans truncate flex items-center gap-0.5">
+                              <span className="font-sans [overflow-wrap:anywhere] flex items-center gap-0.5">
                                 <MapPin size={10} className="shrink-0 text-[var(--text-muted)]" /> {b.cityOfOperation}
                               </span>
                             </div>
@@ -2984,10 +2987,10 @@ export default function BuilderManagement() {
                       </td>
 
                       {/* Column 2: RERA License */}
-                      <td className="py-2.5 px-3 align-middle overflow-hidden">
+                      <td className="listing-data-cell">
                         <div className="min-w-0 flex flex-col justify-center">
-                          <div className="flex items-center gap-1 font-mono font-semibold text-xs text-[var(--text-primary)] truncate">
-                            <span className="truncate">{b.rera}</span>
+                          <div className="flex items-center gap-1 font-mono font-semibold text-xs text-[var(--text-primary)] [overflow-wrap:anywhere]">
+                            <span className="[overflow-wrap:anywhere]">{b.rera}</span>
                             {b.rera && b.rera !== 'Pending Check' && (
                               <button
                                 type="button"
@@ -3021,7 +3024,7 @@ export default function BuilderManagement() {
                       </td>
 
                       {/* Column 3: Portfolio & Listings */}
-                      <td className="py-2.5 px-3 align-middle overflow-hidden">
+                      <td className="listing-data-cell">
                         {(() => {
                           const listings = getBuilderListings(b);
                           const totalCount = listings.all.length;
@@ -3060,7 +3063,7 @@ export default function BuilderManagement() {
                       </td>
 
                       {/* Column 4: Verification Proofs */}
-                      <td className="py-2.5 px-3 align-middle overflow-hidden">
+                      <td className="listing-data-cell">
                         <div className="min-w-0 flex flex-col justify-center">
                           {b.hasPanDoc ? (
                             <button
@@ -3076,14 +3079,14 @@ export default function BuilderManagement() {
                           ) : (
                             <span className="text-[9.5px] text-[var(--text-muted)] italic">No PAN Upload</span>
                           )}
-                          <span className="text-[9.5px] text-[var(--text-muted)] font-mono truncate mt-1">
+                          <span className="text-[9.5px] text-[var(--text-muted)] font-mono [overflow-wrap:anywhere] mt-1">
                             GST: {b.gstin !== 'Pending Submission' ? b.gstin : 'None'}
                           </span>
                         </div>
                       </td>
 
                       {/* Column 5: Experience */}
-                      <td className="py-2.5 px-3 align-middle whitespace-nowrap overflow-hidden">
+                      <td className="listing-data-cell">
                         <div className="min-w-0 flex flex-col justify-center">
                           <span className="font-semibold text-xs text-[var(--text-primary)] block leading-tight">
                             {b.yearsInBusinessText}
@@ -3095,14 +3098,14 @@ export default function BuilderManagement() {
                       </td>
 
                       {/* Column 6: Trust Rating */}
-                      <td className="py-2.5 px-3 align-middle whitespace-nowrap">
+                      <td className="listing-data-cell">
                         <div className="flex items-center">
                           {getTrustBadge(b.trust, 'xs')}
                         </div>
                       </td>
 
                       {/* Column 7: Status & App Screen Permission */}
-                      <td className="py-2.5 px-3 align-middle whitespace-nowrap">
+                      <td className="listing-data-cell">
                         <div className="flex flex-col gap-1 items-start">
                           {getBuilderStatusBadge(b.status, 'xs')}
                           {b.status === 'Approved' && (
@@ -3125,40 +3128,13 @@ export default function BuilderManagement() {
                       </td>
 
                       {/* Column 8: App Priority / Rank */}
-                      <td className="py-2.5 px-2 align-middle text-center whitespace-nowrap overflow-hidden" onClick={(e) => e.stopPropagation()}>
-                        <div className="inline-flex items-center gap-1 justify-center">
-                          <input
-                            type="number"
-                            min="0"
-                            max="999"
-                            defaultValue={b.priority || 0}
-                            key={`prio-${b._id}-${b.priority}`}
-                            onBlur={(e) => {
-                              const val = Math.max(0, parseInt(e.target.value, 10) || 0);
-                              if (val !== (b.priority || 0)) {
-                                handleSavePriority(b, val, e.target);
-                              }
-                            }}
-                            onKeyDown={(e) => {
-                              if (e.key === 'Enter') {
-                                e.target.blur();
-                              }
-                            }}
-                            disabled={savingPriorityId === b._id}
-                            className="w-11 h-6 text-center font-bold text-xs rounded-md border border-[var(--border)] bg-[var(--bg-surface)] text-[var(--text-primary)] focus:border-brand focus:ring-1 focus:ring-brand shadow-2xs shrink-0"
-                            title="Set Priority Rank on App (1 = Top position on mobile app screen)"
-                          />
-                          {b.priority > 0 && (
-                            <span className="text-[9px] font-black px-1.5 py-0.5 rounded-md bg-amber-500/15 text-amber-700 dark:text-amber-400 border border-amber-500/25 shrink-0">
-                              #{b.priority}
-                            </span>
-                          )}
-                        </div>
+                      <td className="listing-priority-cell" onClick={(event) => event.stopPropagation()}>
+                        <BuilderPriority builder={b} saving={savingPriorityId === b._id} onSave={handleSavePriority} />
                       </td>
 
                       {/* Column 9: Actions */}
-                      <td className="py-2.5 pl-3 pr-3.5 align-middle text-right whitespace-nowrap">
-                        <div className="inline-flex items-center justify-end gap-1.5" onClick={(e) => e.stopPropagation()}>
+                      <td className="listing-data-cell">
+                        <div className="listing-row-actions" onClick={(e) => e.stopPropagation()}>
                           <button
                             type="button"
                             onClick={() => { setSelectedBuilder(b); setBuilderDrawerTab('overview'); }}
@@ -3223,7 +3199,7 @@ export default function BuilderManagement() {
           </div>
         ) : (
           /* Grid View: Clean, Interactive Cards */
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-5 gap-3.5">
+          <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-3.5">
             {filteredBuilders.map((b) => {
               const bListings = getBuilderListings(b);
               const totalCount = bListings.all.length;
@@ -3406,7 +3382,14 @@ export default function BuilderManagement() {
           /* Projects Table View: Responsive Display (Mobile Cards on < md + Desktop Data Table on >= md) */
           <div className="bg-[var(--bg-surface)] border border-[var(--border)] rounded-xl overflow-hidden shadow-2xs">
             {/* ── MOBILE CARDS VIEW: (Visible on Mobile < md, Hidden on Desktop) ── */}
-            <div className="block md:hidden divide-y divide-[var(--border)]/70">
+            <div className="flex items-center justify-between gap-2 border-b border-[var(--border)]/70 px-3 py-2 xl:hidden">
+              <p className="text-[11px] text-[var(--text-muted)]">{showAllColumns ? 'Swipe the table to see every column.' : 'Tap a card to view its details.'}</p>
+              <button type="button" aria-pressed={showAllColumns} onClick={() => setShowAllColumns((visible) => !visible)}
+                className="min-h-11 shrink-0 rounded-lg border border-[var(--border)] px-3 text-xs font-semibold text-brand">
+                {showAllColumns ? 'Show cards' : 'Show all columns'}
+              </button>
+            </div>
+            <div className={`${showAllColumns ? 'hidden' : 'block'} xl:hidden divide-y divide-[var(--border)]/70`}>
               {filteredProjects.map((p) => {
                 const heroImage = getCardHeroImage(p);
 
@@ -3414,7 +3397,7 @@ export default function BuilderManagement() {
                   <div
                     key={p._id}
                     onClick={() => { setSelectedProject(p); setProjectDrawerTab('overview'); }}
-                    className="p-3.5 sm:p-4 hover:bg-[var(--bg-muted)]/35 transition-colors cursor-pointer space-y-3"
+                    className="listing-mobile-record p-3.5 sm:p-4 hover:bg-[var(--bg-muted)]/35 transition-colors cursor-pointer space-y-3"
                   >
                     {/* Top Row: Thumbnail, Title, ID, Builder & Status */}
                     <div className="flex items-start justify-between gap-2.5">
@@ -3434,13 +3417,13 @@ export default function BuilderManagement() {
                           )}
                         </div>
                         <div className="min-w-0">
-                          <h3 className="font-bold text-sm text-[var(--text-primary)] hover:text-brand transition-colors truncate" title={p.title}>
+                          <h3 className="font-bold text-sm text-[var(--text-primary)] hover:text-brand transition-colors [overflow-wrap:anywhere]" title={p.title}>
                             {p.title}
                           </h3>
-                          <div className="flex items-center gap-1.5 text-[11px] text-[var(--text-muted)] mt-0.5 truncate">
+                          <div className="flex items-center gap-1.5 text-[11px] text-[var(--text-muted)] mt-0.5 [overflow-wrap:anywhere]">
                             <span className="font-mono font-semibold text-[10.5px] text-brand">{p.id}</span>
                             <span>•</span>
-                            <span className="truncate">{p.builder}</span>
+                            <span className="[overflow-wrap:anywhere]">{p.builder}</span>
                           </div>
                         </div>
                       </div>
@@ -3455,11 +3438,11 @@ export default function BuilderManagement() {
                       {/* Location & RERA */}
                       <div className="bg-[var(--bg-muted)]/40 border border-[var(--border)]/60 rounded-lg p-2 min-w-0">
                         <span className="text-[9.5px] font-bold uppercase tracking-wider text-[var(--text-muted)] block">Location</span>
-                        <div className="flex items-center gap-1 mt-0.5 truncate">
+                        <div className="flex items-center gap-1 mt-0.5 [overflow-wrap:anywhere]">
                           <MapPin size={10} className="text-brand shrink-0 opacity-80" />
-                          <span className="text-[11px] font-medium text-[var(--text-primary)] truncate">{p.location}</span>
+                          <span className="text-[11px] font-medium text-[var(--text-primary)] [overflow-wrap:anywhere]">{p.location}</span>
                         </div>
-                        <span className="text-[9.5px] text-[var(--text-muted)] block font-mono mt-0.5 truncate">
+                        <span className="text-[9.5px] text-[var(--text-muted)] block font-mono mt-0.5 [overflow-wrap:anywhere]">
                           RERA: {p.reraNumber || 'N/A'}
                         </span>
                       </div>
@@ -3467,10 +3450,10 @@ export default function BuilderManagement() {
                       {/* Units & Stage */}
                       <div className="bg-[var(--bg-muted)]/40 border border-[var(--border)]/60 rounded-lg p-2 min-w-0">
                         <span className="text-[9.5px] font-bold uppercase tracking-wider text-[var(--text-muted)] block">Inventory</span>
-                        <span className="font-semibold text-xs text-[var(--text-primary)] block mt-0.5 truncate">
+                        <span className="font-semibold text-xs text-[var(--text-primary)] block mt-0.5 [overflow-wrap:anywhere]">
                           {p.units}
                         </span>
-                        <span className="text-[9.5px] font-medium text-[var(--text-muted)] block mt-0.5 truncate">
+                        <span className="text-[9.5px] font-medium text-[var(--text-muted)] block mt-0.5 [overflow-wrap:anywhere]">
                           {p.stage}
                         </span>
                       </div>
@@ -3503,7 +3486,7 @@ export default function BuilderManagement() {
                       <button
                         type="button"
                         onClick={() => { setSelectedProject(p); setProjectDrawerTab('overview'); }}
-                        className="h-8 px-2 rounded-lg text-xs font-semibold bg-[var(--bg-muted)] hover:bg-brand hover:text-white text-[var(--text-secondary)] border border-[var(--border)] transition-all cursor-pointer flex items-center justify-center gap-1.5 shadow-2xs active:scale-95"
+                        className="h-11 px-2 rounded-lg text-xs font-semibold bg-[var(--bg-muted)] hover:bg-brand hover:text-white text-[var(--text-secondary)] border border-[var(--border)] transition-all cursor-pointer flex items-center justify-center gap-1.5 shadow-2xs active:scale-95"
                         title="Inspect Project"
                       >
                         <Eye size={12} />
@@ -3513,7 +3496,7 @@ export default function BuilderManagement() {
                       <button
                         type="button"
                         onClick={() => openEditInventoryModal(p)}
-                        className="h-8 px-2 rounded-lg text-xs font-semibold bg-amber-500/10 hover:bg-amber-600 text-amber-700 dark:text-amber-400 hover:text-white border border-amber-500/20 transition-all cursor-pointer flex items-center justify-center gap-1.5 shadow-2xs active:scale-95"
+                        className="h-11 px-2 rounded-lg text-xs font-semibold bg-amber-500/10 hover:bg-amber-600 text-amber-700 dark:text-amber-400 hover:text-white border border-amber-500/20 transition-all cursor-pointer flex items-center justify-center gap-1.5 shadow-2xs active:scale-95"
                         title="Edit Property / Project"
                       >
                         <Pencil size={12} />
@@ -3526,7 +3509,7 @@ export default function BuilderManagement() {
                           type="button"
                           onClick={() => toggleProjectSoldStatus(p, true)}
                           disabled={isSubmittingAction}
-                          className="h-8 px-2 rounded-lg text-xs font-semibold bg-amber-500/10 hover:bg-amber-600 text-amber-700 dark:text-amber-400 hover:text-white border border-amber-500/20 transition-all cursor-pointer flex items-center justify-center gap-1.5 shadow-2xs active:scale-95 disabled:opacity-50"
+                          className="h-11 px-2 rounded-lg text-xs font-semibold bg-amber-500/10 hover:bg-amber-600 text-amber-700 dark:text-amber-400 hover:text-white border border-amber-500/20 transition-all cursor-pointer flex items-center justify-center gap-1.5 shadow-2xs active:scale-95 disabled:opacity-50"
                           title="Mark Sold Out"
                         >
                           <Tag size={12} strokeWidth={2.2} />
@@ -3539,7 +3522,7 @@ export default function BuilderManagement() {
                           type="button"
                           onClick={() => toggleProjectSoldStatus(p, false)}
                           disabled={isSubmittingAction}
-                          className="h-8 px-2 rounded-lg text-xs font-semibold bg-emerald-500/10 hover:bg-emerald-600 text-emerald-700 dark:text-emerald-400 hover:text-white border border-emerald-500/20 transition-all cursor-pointer flex items-center justify-center gap-1.5 shadow-2xs active:scale-95 disabled:opacity-50"
+                          className="h-11 px-2 rounded-lg text-xs font-semibold bg-emerald-500/10 hover:bg-emerald-600 text-emerald-700 dark:text-emerald-400 hover:text-white border border-emerald-500/20 transition-all cursor-pointer flex items-center justify-center gap-1.5 shadow-2xs active:scale-95 disabled:opacity-50"
                           title="Relist Project"
                         >
                           <RotateCcw size={12} />
@@ -3552,7 +3535,7 @@ export default function BuilderManagement() {
                           type="button"
                           onClick={() => updateProjectStatus(p, 'Published')}
                           disabled={isSubmittingAction}
-                          className="h-8 px-2 rounded-lg text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white transition-all cursor-pointer flex items-center justify-center gap-1.5 shadow-2xs active:scale-95 disabled:opacity-50"
+                          className="h-11 px-2 rounded-lg text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white transition-all cursor-pointer flex items-center justify-center gap-1.5 shadow-2xs active:scale-95 disabled:opacity-50"
                           title="Publish Live"
                         >
                           <Check size={12} strokeWidth={2.5} />
@@ -3565,7 +3548,7 @@ export default function BuilderManagement() {
                           type="button"
                           onClick={() => setRejectPrompt({ item: p, type: 'project' })}
                           disabled={isSubmittingAction}
-                          className={`h-8 px-2 rounded-lg text-xs font-semibold bg-rose-500/10 hover:bg-rose-600 text-rose-700 dark:text-rose-400 hover:text-white border border-rose-500/20 transition-all cursor-pointer flex items-center justify-center gap-1.5 shadow-2xs active:scale-95 disabled:opacity-50 ${
+                          className={`h-11 px-2 rounded-lg text-xs font-semibold bg-rose-500/10 hover:bg-rose-600 text-rose-700 dark:text-rose-400 hover:text-white border border-rose-500/20 transition-all cursor-pointer flex items-center justify-center gap-1.5 shadow-2xs active:scale-95 disabled:opacity-50 ${
                             p.status === 'Published' && !p.isSold ? '' : 'col-span-2'
                           }`}
                           title="Archive Project"
@@ -3581,8 +3564,8 @@ export default function BuilderManagement() {
             </div>
 
             {/* ── DESKTOP DATA TABLE: (Hidden on Mobile < md, Visible on Desktop >= md) ── */}
-            <div className="hidden md:block w-full overflow-x-auto custom-scrollbar">
-              <table className="w-full text-left border-collapse table-fixed min-w-[1000px]">
+            <div role="region" aria-label="All listing table columns" tabIndex={0} className={`${showAllColumns ? 'block' : 'hidden'} xl:block w-full max-w-full overflow-x-auto overscroll-x-contain custom-scrollbar focus-visible:outline-2 focus-visible:outline-brand`}>
+              <table className="listing-data-table w-full text-left border-collapse table-fixed min-w-[1000px]">
                 <colgroup>
                   <col className="w-[25%]" />
                   <col className="w-[16%]" />
@@ -3593,12 +3576,12 @@ export default function BuilderManagement() {
                 </colgroup>
                 <thead className="bg-[var(--bg-muted)]/40 text-[var(--text-muted)] uppercase text-[9.5px] font-bold tracking-wider border-b border-[var(--border)] select-none whitespace-nowrap">
                   <tr>
-                    <th className="py-2.5 px-3.5 text-left">Project Title / ID</th>
-                    <th className="py-2.5 px-3.5 text-left">Location</th>
-                    <th className="py-2.5 px-3.5 text-left">Inventory & Stage</th>
-                    <th className="py-2.5 px-3.5 text-left">Investment Score</th>
-                    <th className="py-2.5 px-3.5 text-left">Status</th>
-                    <th className="py-2.5 pl-2 pr-3.5 text-right">Actions</th>
+                    <th scope="col">Project Title / ID</th>
+                    <th scope="col">Location</th>
+                    <th scope="col">Inventory & Stage</th>
+                    <th scope="col">Investment Score</th>
+                    <th scope="col">Status</th>
+                    <th scope="col" className="py-2.5 pl-2 pr-3.5 text-right">Actions</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[var(--border)]/60 text-xs">
@@ -3612,9 +3595,9 @@ export default function BuilderManagement() {
                         className="hover:bg-[var(--bg-muted)]/35 transition-colors cursor-pointer group"
                       >
                         {/* Column 1: Thumbnail & Project Info */}
-                        <td className="py-2.5 px-3.5 align-middle overflow-hidden">
+                        <td className="listing-data-cell">
                           <div className="flex items-center gap-2.5 min-w-0">
-                            <div className="relative w-8 h-8 rounded-lg overflow-hidden bg-[var(--bg-muted)] shrink-0 border border-[var(--border)]">
+                            <div className="relative w-8 h-8 rounded-lg min-w-0 bg-[var(--bg-muted)] shrink-0 border border-[var(--border)]">
                               {heroImage ? (
                                 <SmoothImage src={heroImage} alt={p.title} className="w-full h-full object-cover" />
                               ) : (
@@ -3630,14 +3613,14 @@ export default function BuilderManagement() {
                             </div>
                             <div className="min-w-0 flex-1">
                               <div className="flex items-center gap-1.5 min-w-0">
-                                <span className="font-semibold text-xs text-[var(--text-primary)] group-hover:text-brand transition-colors truncate" title={p.title}>
+                                <span className="font-semibold text-xs text-[var(--text-primary)] group-hover:text-brand transition-colors [overflow-wrap:anywhere]" title={p.title}>
                                   {p.title}
                                 </span>
                               </div>
-                              <div className="flex items-center gap-1.5 text-[10.5px] text-[var(--text-muted)] truncate font-mono mt-0.5 leading-tight">
+                              <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[11px] text-[var(--text-muted)] [overflow-wrap:anywhere] font-mono mt-0.5 leading-tight">
                                 <span className="text-brand font-semibold">{p.id}</span>
                                 <span className="text-[var(--border)] font-sans">•</span>
-                                <span className="font-sans truncate text-[var(--text-muted)]">{p.builder}</span>
+                                <span className="font-sans [overflow-wrap:anywhere] text-[var(--text-muted)]">{p.builder}</span>
                                 {p.itemType === 'property' && p.keyHandover && (
                                   <span className="inline-flex items-center gap-0.5 font-sans font-bold text-[9px] px-1.5 py-0.2 rounded bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/25 shrink-0">
                                     <Key size={8} /> Key Ready
@@ -3649,20 +3632,20 @@ export default function BuilderManagement() {
                         </td>
 
                         {/* Column 2: Location */}
-                        <td className="py-2.5 px-3.5 align-middle overflow-hidden">
+                        <td className="listing-data-cell">
                           <div className="min-w-0">
-                            <div className="flex items-center gap-1 text-xs font-medium text-[var(--text-primary)] truncate">
+                            <div className="flex items-center gap-1 text-xs font-medium text-[var(--text-primary)] [overflow-wrap:anywhere]">
                               <MapPin size={11} className="text-brand shrink-0 opacity-80" />
-                              <span className="truncate">{p.location}</span>
+                              <span className="[overflow-wrap:anywhere]">{p.location}</span>
                             </div>
-                            <span className="text-[10px] text-[var(--text-muted)] block pl-3.5 truncate leading-tight mt-0.5 font-mono">
+                            <span className="text-[10px] text-[var(--text-muted)] block pl-3.5 [overflow-wrap:anywhere] leading-tight mt-0.5 font-mono">
                               RERA: {p.reraNumber || 'N/A'}
                             </span>
                           </div>
                         </td>
 
                         {/* Column 3: Inventory & Stage */}
-                        <td className="py-2.5 px-3.5 align-middle whitespace-nowrap overflow-hidden">
+                        <td className="listing-data-cell">
                           <span className="font-semibold text-xs text-[var(--text-primary)] block leading-tight">
                             {p.units}
                           </span>
@@ -3672,7 +3655,7 @@ export default function BuilderManagement() {
                         </td>
 
                         {/* Column 4: Investment Score */}
-                        <td className="py-2.5 px-3.5 align-middle whitespace-nowrap overflow-hidden">
+                        <td className="listing-data-cell">
                           <div
                             onClick={(e) => { e.stopPropagation(); openScoreModal(p); }}
                             className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-[#52c99b]/20 text-[#064e3b] dark:bg-[#1a4a38] dark:text-[#6ee7b7] border border-[#52c99b]/30 hover:scale-105 transition-transform cursor-pointer"
@@ -3685,13 +3668,13 @@ export default function BuilderManagement() {
                         </td>
 
                         {/* Column 5: Status */}
-                        <td className="py-2.5 px-3.5 align-middle whitespace-nowrap">
+                        <td className="listing-data-cell">
                           {getProjectStatusBadge(p.status, 'xs')}
                         </td>
 
                         {/* Column 6: Actions */}
-                        <td className="py-2.5 pl-2 pr-3.5 align-middle text-right whitespace-nowrap">
-                          <div className="inline-flex items-center justify-end gap-1.5" onClick={(e) => e.stopPropagation()}>
+                        <td className="listing-data-cell">
+                          <div className="listing-row-actions" onClick={(e) => e.stopPropagation()}>
                             <button
                               type="button"
                               onClick={() => { setSelectedProject(p); setProjectDrawerTab('overview'); }}
@@ -3795,7 +3778,7 @@ export default function BuilderManagement() {
           </div>
         ) : (
           /* Projects Grid View: Modern Responsive Cards */
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-5 gap-3.5">
+          <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-3.5">
             {filteredProjects.map((p) => {
               const heroImage = getCardHeroImage(p);
 
@@ -3896,8 +3879,8 @@ export default function BuilderManagement() {
 
       {/* ── 08. BUILDER REVIEW & AUDIT DRAWER (Slide-Over Panel) ── */}
       {selectedBuilder && (
-        <div className="fixed inset-0 bg-black/60 backdrop-blur-xs z-50 flex items-center justify-end">
-          <div className="bg-[var(--bg-surface)] text-[var(--text-primary)] h-full max-w-xl sm:max-w-2xl w-full shadow-2xl border-l border-[var(--border)] flex flex-col justify-between animate-slide-left">
+        createPortal((<div className="listing-viewport-overlay fixed inset-0 bg-black/60 backdrop-blur-xs z-[60] flex items-center justify-end">
+          <div className="bg-[var(--bg-surface)] text-[var(--text-primary)] h-dvh max-w-xl sm:max-w-2xl w-full min-w-0 shadow-2xl sm:border-l border-[var(--border)] flex flex-col justify-between animate-slide-left">
             {/* Drawer Top Header (Mobile-Responsive: stacked rows < sm, inline >= sm) */}
             <div className="p-3.5 sm:p-5 border-b border-[var(--border)] flex flex-col sm:flex-row sm:items-start justify-between gap-2.5 sm:gap-3 shrink-0">
               <div className="flex items-start justify-between gap-2.5 min-w-0 w-full sm:flex-1">
@@ -4021,7 +4004,7 @@ export default function BuilderManagement() {
             </div>
 
             {/* Drawer Scrollable Content */}
-            <div className="flex-1 overflow-y-auto overflow-x-hidden p-3.5 sm:p-5 space-y-4">
+            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain overflow-x-hidden p-3.5 sm:p-5 space-y-4">
               {/* Pending Action Banner in Drawer */}
               {selectedBuilder.status === 'Pending' && (
                 <div className="p-3.5 rounded-xl bg-amber-500/10 border border-amber-500/30 flex items-start gap-2.5 text-xs text-amber-900 dark:text-amber-300">
@@ -4746,13 +4729,13 @@ export default function BuilderManagement() {
               </div>
             </div>
           </div>
-        </div>
+        </div>), document.body)
       )}
 
       {/* ── 09. PROJECT REVIEW & MODERATION DRAWER (Slide-Over Panel) ── */}
       {selectedProject && (
-        <div className="fixed inset-0 bg-black/60 backdrop-blur-xs z-50 flex items-center justify-end">
-          <div className="bg-[var(--bg-surface)] text-[var(--text-primary)] h-full max-w-xl sm:max-w-2xl w-full shadow-2xl border-l border-[var(--border)] flex flex-col justify-between animate-slide-left">
+        createPortal((<div className="listing-viewport-overlay fixed inset-0 bg-black/60 backdrop-blur-xs z-[60] flex items-center justify-end">
+          <div className="bg-[var(--bg-surface)] text-[var(--text-primary)] h-dvh max-w-xl sm:max-w-2xl w-full min-w-0 shadow-2xl sm:border-l border-[var(--border)] flex flex-col justify-between animate-slide-left">
             {/* Drawer Top Header (Mobile-Responsive) */}
             <div className="p-3.5 sm:p-5 border-b border-[var(--border)] flex flex-col sm:flex-row sm:items-start justify-between gap-2.5 sm:gap-3 shrink-0">
               <div className="flex items-start justify-between gap-2 min-w-0 w-full sm:flex-1">
@@ -4839,7 +4822,7 @@ export default function BuilderManagement() {
             </div>
 
             {/* Drawer Scrollable Content */}
-            <div className="flex-1 overflow-y-auto p-5 space-y-4">
+            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-5 space-y-4">
               {projectDrawerTab === 'overview' && (
                 <div className="space-y-4">
                   {/* Key Metrics */}
@@ -5114,13 +5097,13 @@ export default function BuilderManagement() {
               </div>
             </div>
           </div>
-        </div>
+        </div>), document.body)
       )}
 
       {/* ── 10. REJECTION / SUSPENSION MODAL ── */}
       {rejectPrompt && (
-        <div className="fixed inset-0 bg-black/60 backdrop-blur-xs z-[70] flex items-center justify-center p-3 sm:p-4">
-          <div className="bg-[var(--bg-surface)] border border-[var(--border)] rounded-2xl max-w-md w-full p-4 sm:p-5 shadow-2xl space-y-4 animate-scale-up max-h-[90vh] overflow-y-auto custom-scrollbar">
+        createPortal((<div className="listing-viewport-overlay fixed inset-0 bg-black/60 backdrop-blur-xs z-[70] flex items-center justify-center p-3 sm:p-4">
+          <div className="bg-[var(--bg-surface)] border border-[var(--border)] rounded-2xl max-w-md w-full p-4 sm:p-5 shadow-2xl space-y-4 animate-scale-up max-h-[calc(100dvh-1.5rem)] overflow-y-auto overscroll-contain custom-scrollbar">
             <div className="flex items-center gap-2.5 text-rose-500">
               <div className="w-8 h-8 rounded-xl bg-rose-500/10 flex items-center justify-center">
                 <Ban size={18} />
@@ -5196,13 +5179,13 @@ export default function BuilderManagement() {
               </button>
             </div>
           </div>
-        </div>
+        </div>), document.body)
       )}
 
       {/* ── 11. DELETION CONFIRMATION MODAL ── */}
       {deleteConfirm && (
-        <div className="fixed inset-0 bg-black/60 backdrop-blur-xs z-[70] flex items-center justify-center p-4">
-          <div className="bg-[var(--bg-surface)] border border-[var(--border)] rounded-2xl max-w-sm w-full p-5 shadow-2xl space-y-4 text-center">
+        createPortal((<div className="listing-viewport-overlay fixed inset-0 bg-black/60 backdrop-blur-xs z-[70] flex items-center justify-center p-4">
+          <div className="bg-[var(--bg-surface)] border border-[var(--border)] rounded-2xl max-w-sm w-full p-5 shadow-2xl space-y-4 text-center max-h-[calc(100dvh-2rem)] overflow-y-auto overscroll-contain">
             <div className="w-10 h-10 rounded-xl bg-rose-500/10 text-rose-500 flex items-center justify-center mx-auto">
               <Trash2 size={20} />
             </div>
@@ -5247,13 +5230,13 @@ export default function BuilderManagement() {
               </button>
             </div>
           </div>
-        </div>
+        </div>), document.body)
       )}
 
       {/* ── 12. INVESTMENT SCORE METRICS MODAL ── */}
       {editingScoreProject && (
-        <div className="fixed inset-0 bg-black/60 backdrop-blur-xs z-[70] flex items-center justify-center p-3 sm:p-4">
-          <div className="bg-[var(--bg-surface)] text-[var(--text-primary)] max-w-lg w-full rounded-2xl shadow-2xl border border-[var(--border)] p-4 sm:p-6 space-y-4 sm:space-y-5 animate-scale-up max-h-[90vh] overflow-y-auto custom-scrollbar">
+        createPortal((<div className="listing-viewport-overlay fixed inset-0 bg-black/60 backdrop-blur-xs z-[70] flex items-center justify-center p-3 sm:p-4">
+          <div className="bg-[var(--bg-surface)] text-[var(--text-primary)] max-w-lg w-full rounded-2xl shadow-2xl border border-[var(--border)] p-4 sm:p-6 space-y-4 sm:space-y-5 animate-scale-up max-h-[calc(100dvh-1.5rem)] overflow-y-auto overscroll-contain custom-scrollbar">
             <div className="flex justify-between items-start border-b border-[var(--border)] pb-3.5">
               <div className="flex items-center gap-2.5">
                 <div className="w-9 h-9 rounded-xl bg-emerald-500/10 text-emerald-500 flex items-center justify-center">
@@ -5366,14 +5349,14 @@ export default function BuilderManagement() {
               </button>
             </div>
           </div>
-        </div>
+        </div>), document.body)
       )}
 
       {/* ── 13. IN-APP DOCUMENT & VIDEO LIGHTBOX PREVIEW MODAL ── */}
       {lightboxDoc && (
-        <div
+        createPortal((<div
           onClick={(e) => { if (e.target === e.currentTarget) setLightboxDoc(null); }}
-          className="fixed inset-0 bg-black/85 backdrop-blur-md z-[90] flex flex-col items-center justify-between p-3 sm:p-6 animate-fade-in"
+          className="listing-viewport-overlay fixed inset-0 bg-black/85 backdrop-blur-md z-[90] flex flex-col items-center justify-between p-3 sm:p-6 animate-fade-in"
         >
           {/* Lightbox Topbar (Mobile-Responsive: title + close on row 1, controls on row 2 < sm) */}
           <div className="w-full max-w-5xl flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-white pb-3 border-b border-white/10 shrink-0">
@@ -5494,16 +5477,16 @@ export default function BuilderManagement() {
             <span>Use Zoom & Rotate to audit license numbers, registration dates, and statutory seals</span>
             <span className="font-mono truncate max-w-full sm:max-w-xs">{lightboxDoc.title}</span>
           </div>
-        </div>
+        </div>), document.body)
       )}
 
       {/* ── 14. ADD BUILDER 3-STEP WIZARD MODAL (MOBILE APP PARITY) ── */}
       {isAddBuilderOpen && (
-        <div
+        createPortal((<div
           onClick={(e) => { if (e.target === e.currentTarget) closeAddBuilderModal(); }}
-          className="fixed inset-0 z-50 bg-black/55 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 animate-in fade-in duration-150"
+          className="listing-viewport-overlay fixed inset-0 z-[70] bg-black/55 backdrop-blur-xs flex items-center justify-center p-0 sm:p-4 animate-in fade-in duration-150"
         >
-          <div className="w-full max-w-xl bg-[var(--bg-surface)] border border-[var(--border)] rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[92vh]">
+          <div className="w-full min-w-0 max-h-[100dvh] max-sm:h-dvh sm:max-h-[92dvh] sm:max-w-xl bg-[var(--bg-surface)] sm:border border-[var(--border)] sm:rounded-2xl shadow-2xl overflow-hidden flex flex-col">
             {/* Modal Header + 3-Step Indicator */}
             <div className="p-4 sm:p-5 border-b border-[var(--border)] bg-[var(--bg-muted)]/30 space-y-3 shrink-0">
               <div className="flex items-start justify-between gap-3">
@@ -5569,7 +5552,7 @@ export default function BuilderManagement() {
 
             {/* Modal Form Body */}
             <form onSubmit={handleCreateBuilderSubmit} className="flex flex-col flex-1 min-h-0">
-              <div className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-4 custom-scrollbar text-xs">
+              <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-4 sm:p-5 space-y-4 custom-scrollbar text-xs">
                 {/* STEP 1: COMPANY & BASIC DETAILS */}
                 {addBuilderStep === 1 && (
                   <div className="space-y-3.5">
@@ -5942,7 +5925,7 @@ export default function BuilderManagement() {
               </div>
 
               {/* Sticky Modal Footer */}
-              <div className="p-3.5 sm:p-4 border-t border-[var(--border)] bg-[var(--bg-muted)]/30 flex items-center justify-between gap-2 shrink-0">
+              <div className="px-3 pt-3 pb-[max(.75rem,env(safe-area-inset-bottom))] sm:p-4 border-t border-[var(--border)] bg-[var(--bg-surface)] flex flex-wrap items-center justify-between gap-2 shrink-0">
                 {addBuilderStep > 1 ? (
                   <button
                     type="button"
@@ -5999,16 +5982,16 @@ export default function BuilderManagement() {
               </div>
             </form>
           </div>
-        </div>
+        </div>), document.body)
       )}
 
       {/* ── 15. ADD / EDIT PROPERTY & PROJECT 5-STEP MOBILE-PARITY WIZARD MODAL ── */}
       {isAddListingOpen && (
-        <div
+        createPortal((<div
           onClick={(e) => { if (e.target === e.currentTarget && !isCreatingListing) closeAddListingModal(); }}
-          className="fixed inset-0 z-50 bg-black/55 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 animate-in fade-in duration-150"
+          className="listing-viewport-overlay fixed inset-0 z-[70] bg-black/55 backdrop-blur-xs flex items-center justify-center p-0 sm:p-4 animate-in fade-in duration-150"
         >
-          <div className="w-full max-w-3xl bg-[var(--bg-surface)] border border-[var(--border)] rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[92vh]">
+          <div role="dialog" aria-modal="true" aria-labelledby="listing-wizard-title" className="w-full min-w-0 max-h-[100dvh] max-sm:h-dvh sm:max-h-[92dvh] sm:max-w-3xl bg-[var(--bg-surface)] sm:border border-[var(--border)] sm:rounded-2xl shadow-2xl overflow-hidden flex flex-col">
             {/* Modal Header */}
             <div className="p-4 sm:p-5 border-b border-[var(--border)] bg-[var(--bg-muted)]/30 flex items-start justify-between gap-3 shrink-0">
               <div className="flex items-center gap-2.5 min-w-0">
@@ -6020,10 +6003,10 @@ export default function BuilderManagement() {
                   {editingListingId ? <Pencil size={17} /> : <Plus size={18} strokeWidth={2.5} />}
                 </div>
                 <div className="min-w-0">
-                  <h3 className="text-sm font-bold text-[var(--text-primary)] truncate">
-                    {editingListingId ? 'Edit' : 'Add'} {addListingForm.itemType === 'project' ? 'Developer Project' : 'Builder Property'} (Step {addListingStep} of 5)
+                  <h3 id="listing-wizard-title" className="text-sm font-bold text-[var(--text-primary)]">
+                    {editingListingId ? 'Edit' : 'Add'} {addListingForm.itemType === 'project' ? 'Developer Project' : 'Builder Property'}<span className="hidden sm:inline"> (Step {addListingStep} of 5)</span>
                   </h3>
-                  <p className="text-[11px] text-[var(--text-muted)] truncate">
+                  <p className="text-[11px] text-[var(--text-muted)] sm:truncate">
                     {editingListingId
                       ? 'Full 5-step mobile-parity editor • Update specs, BHK pricing, landmarks & media'
                       : 'Mobile-app 5-step developer submission flow • Publishes directly under selected builder'}
@@ -6034,14 +6017,38 @@ export default function BuilderManagement() {
                 type="button"
                 disabled={isCreatingListing}
                 onClick={closeAddListingModal}
-                className="p-1.5 rounded-lg text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-muted)] transition-colors cursor-pointer shrink-0 disabled:opacity-50"
+                aria-label="Close listing form"
+                 className="min-h-11 min-w-11 inline-grid place-items-center sm:min-h-0 sm:min-w-0 p-1.5 rounded-lg text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-muted)] transition-colors cursor-pointer shrink-0 disabled:opacity-50"
               >
                 <X size={16} />
               </button>
             </div>
 
             {/* 5-Step Progress Indicator Bar */}
-            <div className="px-4 sm:px-5 py-2.5 border-b border-[var(--border)] bg-[var(--bg-muted)]/15 flex items-center gap-1.5 overflow-x-auto custom-scrollbar shrink-0">
+            <div className="shrink-0 space-y-2 border-b border-[var(--border)] px-4 pb-3 pt-2 sm:hidden">
+              <div className="flex items-center justify-between gap-2 text-xs">
+                <span className="font-semibold text-[var(--text-primary)]">{['Basic & RERA', 'Property Specs', 'Amenities & Nearby', 'Media & Plans', 'Publish Review'][addListingStep - 1]}</span>
+                <span className="text-[var(--text-muted)]">Step {addListingStep} of 5</span>
+              </div>
+              <nav aria-label="Listing steps" className="grid grid-cols-5 gap-1">
+                {['Basic & RERA', 'Property Specs', 'Amenities & Nearby', 'Media & Plans', 'Publish Review'].map((label, index) => {
+                  const step = index + 1;
+                  return <button
+                    key={label}
+                    type="button"
+                    aria-label={`Step ${step}: ${label}`}
+                    aria-current={step === addListingStep ? 'step' : undefined}
+                    onClick={() => {
+                      if (step < addListingStep || (step > addListingStep && validateAddListingStep(addListingStep))) setAddListingStep(step);
+                    }}
+                    className="flex min-h-8 items-center rounded-lg focus-visible:outline-2 focus-visible:outline-brand"
+                  >
+                    <span className={`h-1.5 w-full rounded-full ${step <= addListingStep ? 'bg-brand' : 'bg-[var(--bg-muted)]'}`} />
+                  </button>;
+                })}
+              </nav>
+            </div>
+            <div className="hidden sm:flex px-4 sm:px-5 py-2.5 border-b border-[var(--border)] bg-[var(--bg-muted)]/15 items-center gap-1.5 overflow-x-auto custom-scrollbar shrink-0">
               {[
                 { num: 1, label: 'Basic & RERA' },
                 { num: 2, label: 'Property Specs' },
@@ -6081,7 +6088,7 @@ export default function BuilderManagement() {
             </div>
 
             <form onSubmit={handleCreateListingSubmit} className="flex flex-col flex-1 min-h-0">
-              <div className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-4 custom-scrollbar text-xs">
+              <div key={addListingStep} className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-3 sm:p-5 space-y-4 custom-scrollbar text-xs">
                 {/* ──────── STEP 1: BASIC INFO, MULTIPLE RERA & LOCATION ──────── */}
                 {addListingStep === 1 && (
                   <>
@@ -7291,14 +7298,14 @@ export default function BuilderManagement() {
                 )}
               </div>
 
-              <div className="p-3.5 sm:p-4 border-t border-[var(--border)] bg-[var(--bg-muted)]/30 flex items-center justify-between gap-2 shrink-0">
+              <div className="px-3 pt-3 pb-[max(.75rem,env(safe-area-inset-bottom))] sm:p-4 border-t border-[var(--border)] bg-[var(--bg-surface)] flex items-center justify-between gap-2 shrink-0">
                 <div>
                   {addListingStep > 1 && (
                     <button
                       type="button"
                       disabled={isCreatingListing}
                       onClick={() => setAddListingStep((prev) => Math.max(1, prev - 1))}
-                      className="h-9 px-3.5 rounded-xl border border-[var(--border)] bg-[var(--bg-surface)] hover:bg-[var(--bg-muted)] text-xs font-semibold text-[var(--text-primary)] flex items-center gap-1 cursor-pointer transition-colors disabled:opacity-50"
+                      className="min-h-11 sm:min-h-9 px-3.5 rounded-xl border border-[var(--border)] bg-[var(--bg-surface)] hover:bg-[var(--bg-muted)] text-xs font-semibold text-[var(--text-primary)] flex items-center gap-1 cursor-pointer transition-colors disabled:opacity-50"
                     >
                       <ChevronLeft size={14} />
                       <span>Back</span>
@@ -7306,12 +7313,12 @@ export default function BuilderManagement() {
                   )}
                 </div>
 
-                <div className="flex items-center gap-2">
+                <div className="flex min-w-0 items-center justify-end gap-2 max-sm:flex-1">
                   <button
                     type="button"
                     disabled={isCreatingListing}
                     onClick={closeAddListingModal}
-                    className="h-9 px-3.5 rounded-xl border border-[var(--border)] bg-[var(--bg-surface)] hover:bg-[var(--bg-muted)] text-xs font-semibold text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer transition-colors disabled:opacity-50"
+                    className="min-h-11 sm:min-h-9 px-3.5 rounded-xl border border-[var(--border)] bg-[var(--bg-surface)] hover:bg-[var(--bg-muted)] text-xs font-semibold text-[var(--text-muted)]  hover:text-[var(--text-primary)] cursor-pointer transition-colors disabled:opacity-50"
                   >
                     Cancel
                   </button>
@@ -7324,7 +7331,7 @@ export default function BuilderManagement() {
                         e.preventDefault();
                         handleNextListingStep();
                       }}
-                      className="h-9 px-4 rounded-xl bg-brand hover:bg-brand-dark text-white text-xs font-bold shadow-xs flex items-center gap-1.5 cursor-pointer transition-all active:scale-95"
+                      className="min-h-11 sm:min-h-9 px-3 sm:px-4 min-w-0 justify-center max-sm:flex-1 rounded-xl bg-brand hover:bg-brand-dark text-white text-xs font-bold shadow-xs flex items-center gap-1.5 cursor-pointer transition-all active:scale-95"
                     >
                       <span>Next Step</span>
                       <ChevronRight size={14} />
@@ -7334,7 +7341,7 @@ export default function BuilderManagement() {
                       key="listing-submit-btn"
                       type="submit"
                       disabled={isCreatingListing}
-                      className="h-9 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs flex items-center gap-1.5 cursor-pointer transition-all active:scale-95 disabled:opacity-60"
+                      className="min-h-11 sm:min-h-9 px-3 sm:px-4 min-w-0 justify-center max-sm:flex-1 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs flex items-center gap-1.5 cursor-pointer transition-all active:scale-95 disabled:opacity-60"
                     >
                       <ShieldCheck size={14} />
                       <span>
@@ -7352,7 +7359,7 @@ export default function BuilderManagement() {
               </div>
             </form>
           </div>
-        </div>
+        </div>), document.body)
       )}
       {/* ── 17. EDIT TARGET CHOOSER MODAL (Builder vs Projects / Properties) ── */}
       <ProjectLocationPicker
@@ -7373,11 +7380,11 @@ export default function BuilderManagement() {
       {editTargetBuilder && (() => {
         const targetListings = getBuilderListings(editTargetBuilder);
         return (
-          <div
+          createPortal((<div
             onClick={(e) => { if (e.target === e.currentTarget) setEditTargetBuilder(null); }}
-            className="fixed inset-0 z-50 bg-black/55 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 animate-in fade-in duration-150"
+            className="listing-viewport-overlay fixed inset-0 z-[70] bg-black/55 backdrop-blur-xs flex items-center justify-center p-0 sm:p-4 animate-in fade-in duration-150"
           >
-            <div className="w-full max-w-lg bg-[var(--bg-surface)] border border-[var(--border)] rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[85vh]">
+            <div className="w-full min-w-0 max-h-[100dvh] max-sm:h-dvh sm:max-h-[85dvh] sm:max-w-lg bg-[var(--bg-surface)] sm:border border-[var(--border)] sm:rounded-2xl shadow-2xl overflow-hidden flex flex-col">
               <div className="p-4 border-b border-[var(--border)] bg-[var(--bg-muted)]/30 flex items-start justify-between gap-3 shrink-0">
                 <div className="flex items-center gap-2.5 min-w-0">
                   <div className="w-9 h-9 rounded-xl bg-amber-500/15 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
@@ -7517,7 +7524,7 @@ export default function BuilderManagement() {
                 </div>
               </div>
             </div>
-          </div>
+          </div>), document.body)
         );
       })()}
     </div>

@@ -1,3 +1,4 @@
+import './AdminDataResponsive.css';
 import React, { useState, useEffect, useMemo } from 'react';
 import AdminLoader from '../components/common/AdminLoader';
 import CallContactModal from '../components/common/CallContactModal';
@@ -393,7 +394,7 @@ const ReferenceWorkflow = () => {
   };
 
   return (
-    <div className="w-full space-y-4">
+    <div className="admin-data-page w-full space-y-4">
 
       {/* ─── TOAST NOTIFICATION ─── */}
       {toast && (
@@ -542,7 +543,7 @@ const ReferenceWorkflow = () => {
                 </div>
               </div>
 
-              <div className="mt-2.5 pt-2 border-t border-[var(--border)] flex items-center justify-between text-[11px]">
+              <div className="data-mobile-footer mt-2.5 pt-2 border-t border-[var(--border)] flex items-center justify-between text-[11px]">
                 <span className="text-[var(--text-muted)] truncate max-w-[150px]">
                   {card.subtitle}
                 </span>
@@ -616,223 +617,10 @@ const ReferenceWorkflow = () => {
 
         </div>
 
-        {/* ── MOBILE CARDS VIEW: (Visible on Mobile < md, Hidden on Desktop >= md) ── */}
-        <div className="block md:hidden divide-y divide-[var(--border)]/70">
-          {isLoading ? (
-            <div className="py-12 text-center">
-              <AdminLoader
-                text="Fetching real referral records..."
-                subtext="Loading ambassador rewards and linked transactions"
-                minHeight="min-h-[180px]"
-              />
-            </div>
-          ) : filteredRefs.length === 0 ? (
-            <div className="p-8 text-center text-[var(--text-muted)] space-y-2">
-              <div className="w-10 h-10 mx-auto rounded-full bg-[var(--bg-muted)] flex items-center justify-center text-[var(--text-muted)] border border-[var(--border)]">
-                <Gift size={18} />
-              </div>
-              <p className="font-semibold text-sm text-[var(--text-primary)]">
-                {references.length === 0 ? 'No Referral Deals Registered' : 'No matching referral records found'}
-              </p>
-              <p className="text-xs text-[var(--text-muted)] max-w-sm mx-auto">
-                {references.length === 0
-                  ? 'Referrals submitted by community ambassadors or channel partners will securely appear here in real time.'
-                  : 'Try changing your search query or switching the payout status filter.'}
-              </p>
-              {references.length === 0 ? (
-                <button
-                  type="button"
-                  onClick={() => setIsAddModalOpen(true)}
-                  className="mt-2 px-3.5 py-1.5 rounded-lg bg-brand text-white text-xs font-semibold inline-flex items-center gap-1.5 shadow-sm cursor-pointer hover:bg-brand-dark"
-                >
-                  <Plus size={13} />
-                  <span>Register First Referral Deal</span>
-                </button>
-              ) : (
-                (searchQuery || statusFilter !== 'All') && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setSearchQuery('');
-                      setStatusFilter('All');
-                    }}
-                    className="mt-1 text-xs font-semibold text-brand hover:underline cursor-pointer"
-                  >
-                    Clear all filters
-                  </button>
-                )
-              )}
-            </div>
-          ) : (
-            filteredRefs.map((r) => (
-              <div
-                key={r.id || r.mongoId}
-                onClick={() => setSelectedRef(r)}
-                className="p-3.5 sm:p-4 hover:bg-[var(--bg-muted)]/35 transition-colors cursor-pointer space-y-3"
-              >
-                {/* Top Row: Ref ID + Date & Payout Status Badge */}
-                <div className="flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-1.5 flex-wrap min-w-0">
-                    <span className="font-mono text-[11px] font-bold text-brand bg-brand/10 border border-brand/20 px-2 py-0.5 rounded-md">
-                      {r.id}
-                    </span>
-                    <span className="text-[11px] text-[var(--text-muted)]">
-                      {r.createdDate}
-                    </span>
-                  </div>
-                  <div className="shrink-0">
-                    {renderStatusBadge(r.payoutStatus, 'xs')}
-                  </div>
-                </div>
-
-                {/* Referrer & Referee Grid */}
-                <div className="grid grid-cols-2 gap-2 text-xs">
-                  {/* Referrer Box */}
-                  <div className="bg-[var(--bg-muted)]/40 border border-[var(--border)]/60 rounded-lg p-2.5 min-w-0">
-                    <span className="text-[9.5px] font-bold uppercase tracking-wider text-[var(--text-muted)] block">
-                      Referrer
-                    </span>
-                    <p className="font-bold text-xs text-[var(--text-primary)] truncate mt-0.5" title={r.referrerName}>
-                      {r.referrerName}
-                    </p>
-                    <span className="text-[10px] text-[var(--text-muted)] block truncate mt-0.5">
-                      {r.referrerRole || 'Advocate'}
-                    </span>
-                    {r.referralCode && (
-                      <div className="mt-1.5" onClick={(e) => e.stopPropagation()}>
-                        <button
-                          type="button"
-                          onClick={() => handleCopyCode(r.referralCode)}
-                          className="inline-flex items-center gap-1 font-mono text-[10px] font-bold bg-[var(--bg-surface)] hover:bg-brand/10 hover:border-brand/30 hover:text-brand px-1.5 py-0.5 rounded border border-[var(--border)] transition-all cursor-pointer shadow-2xs max-w-full truncate"
-                          title="Click to copy code"
-                        >
-                          {copiedCode === r.referralCode ? (
-                            <Check size={10} className="text-emerald-500 shrink-0" />
-                          ) : (
-                            <Copy size={10} className="text-slate-400 shrink-0" />
-                          )}
-                          <span className="truncate">{r.referralCode}</span>
-                        </button>
-                      </div>
-                    )}
-                  </div>
-
-                  {/* Referee Box */}
-                  <div className="bg-[var(--bg-muted)]/40 border border-[var(--border)]/60 rounded-lg p-2.5 min-w-0">
-                    <span className="text-[9.5px] font-bold uppercase tracking-wider text-[var(--text-muted)] block">
-                      Referee (Client)
-                    </span>
-                    <p className="font-bold text-xs text-[var(--text-primary)] truncate mt-0.5" title={r.refereeName}>
-                      {r.refereeName}
-                    </p>
-                    <p className="text-[10.5px] text-[var(--text-muted)] font-mono mt-0.5 truncate">
-                      {r.refereePhone || 'No Phone'}
-                    </p>
-                    {r.refereePhone && (
-                      <div className="mt-1.5" onClick={(e) => e.stopPropagation()}>
-                        <button
-                          type="button"
-                          onClick={() => setCallTarget(r)}
-                          className="inline-flex items-center gap-1 text-[10px] font-semibold text-emerald-600 dark:text-emerald-400 hover:underline cursor-pointer"
-                        >
-                          <Phone size={10} /> Call Referee
-                        </button>
-                      </div>
-                    )}
-                  </div>
-                </div>
-
-                {/* Linked Deal & Commission Reward Strip */}
-                <div className="flex items-center justify-between gap-2.5 p-2.5 rounded-lg bg-[var(--bg-muted)]/30 border border-[var(--border)]/60 text-xs">
-                  <div className="min-w-0 flex-1">
-                    <span className="text-[9.5px] font-bold uppercase tracking-wider text-[var(--text-muted)] block">
-                      Linked Property Deal
-                    </span>
-                    <p className="font-semibold text-xs text-[var(--text-primary)] truncate mt-0.5" title={r.linkedProperty}>
-                      {r.linkedProperty || 'Direct Registration'}
-                    </p>
-                    <span className="text-[10.5px] font-bold text-emerald-600 block mt-0.5 truncate">
-                      {r.dealValue || 'Pending Value'}
-                    </span>
-                  </div>
-
-                  <div className="text-right shrink-0">
-                    <span className="text-[9.5px] font-bold uppercase tracking-wider text-[var(--text-muted)] block">
-                      Reward Payout
-                    </span>
-                    <span className="text-sm font-black text-emerald-600 dark:text-emerald-400 block mt-0.5">
-                      ₹{(r.rewardAmount || 0).toLocaleString()}
-                    </span>
-                    <span className="text-[9.5px] text-[var(--text-muted)] block">
-                      Commission
-                    </span>
-                  </div>
-                </div>
-
-                {/* Action Buttons Grid (Full-width, zero cutoff) */}
-                <div className="grid grid-cols-2 gap-2 pt-1 border-t border-[var(--border)]/50" onClick={(e) => e.stopPropagation()}>
-                  <button
-                    type="button"
-                    onClick={() => setSelectedRef(r)}
-                    className="h-8 px-2 rounded-lg text-xs font-semibold bg-[var(--bg-muted)] hover:bg-brand hover:text-white text-[var(--text-secondary)] border border-[var(--border)] transition-all cursor-pointer flex items-center justify-center gap-1.5 shadow-2xs active:scale-95"
-                    title="Inspect Referral Deal"
-                  >
-                    <Eye size={12} />
-                    <span>Inspect Deal</span>
-                  </button>
-
-                  {r.payoutStatus === 'Eligible for Payout' ? (
-                    <button
-                      type="button"
-                      onClick={() => setPayoutModal(r)}
-                      className="h-8 px-2 rounded-lg text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white transition-all cursor-pointer flex items-center justify-center gap-1.5 shadow-2xs active:scale-95"
-                      title="Settle Reward Payout"
-                    >
-                      <Gift size={12} />
-                      <span>Settle Payout</span>
-                    </button>
-                  ) : r.refereePhone ? (
-                    <button
-                      type="button"
-                      onClick={() => setCallTarget(r)}
-                      className="h-8 px-2 rounded-lg text-xs font-semibold bg-emerald-500/10 hover:bg-emerald-600 text-emerald-700 dark:text-emerald-400 hover:text-white border border-emerald-500/20 transition-all cursor-pointer flex items-center justify-center gap-1.5 shadow-2xs active:scale-95"
-                      title="Call Referee"
-                    >
-                      <Phone size={12} />
-                      <span>Call Client</span>
-                    </button>
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={() => setDeleteModal(r)}
-                      className="h-8 px-2 rounded-lg text-xs font-semibold bg-rose-500/10 hover:bg-rose-600 text-rose-700 dark:text-rose-400 hover:text-white border border-rose-500/20 transition-all cursor-pointer flex items-center justify-center gap-1.5 shadow-2xs active:scale-95"
-                      title="Delete Referral Record"
-                    >
-                      <Trash2 size={12} />
-                      <span>Delete</span>
-                    </button>
-                  )}
-
-                  {r.payoutStatus === 'Eligible for Payout' && (
-                    <button
-                      type="button"
-                      onClick={() => setDeleteModal(r)}
-                      className="col-span-2 h-7 px-2 rounded-lg text-xs font-semibold bg-rose-500/10 hover:bg-rose-600 text-rose-700 dark:text-rose-400 hover:text-white border border-rose-500/20 transition-all cursor-pointer flex items-center justify-center gap-1.5 shadow-2xs active:scale-95"
-                      title="Delete Referral Record"
-                    >
-                      <Trash2 size={11} />
-                      <span>Delete Record</span>
-                    </button>
-                  )}
-                </div>
-              </div>
-            ))
-          )}
-        </div>
 
         {/* ─── DATA TABLE: 100% REAL DATA (Desktop >= md Only) ─── */}
-        <div className="hidden md:block w-full overflow-x-auto custom-scrollbar min-h-[220px]">
-          <table className="w-full text-left border-collapse table-fixed min-w-[700px]">
+        <div className="adaptive-data-scroll w-full overflow-x-auto custom-scrollbar min-h-[220px]">
+          <table role="table" className="adaptive-data-table w-full text-left border-collapse table-fixed min-w-[700px]">
             <colgroup>
               <col className="w-[10%]" />
               <col className="w-[16%]" />
@@ -843,23 +631,23 @@ const ReferenceWorkflow = () => {
               <col className="w-[12%]" />
               <col className="w-[10%]" />
             </colgroup>
-            <thead>
-              <tr className="border-b border-[var(--border)] text-[var(--text-muted)] text-[10px] font-bold uppercase tracking-wider bg-[var(--bg-muted)]/40">
-                <th className="py-2 px-3 align-middle whitespace-nowrap">Ref ID</th>
-                <th className="py-2 px-3 align-middle">Referrer</th>
-                <th className="py-2 px-3 align-middle">Referral Code</th>
-                <th className="py-2 px-3 align-middle">Referee</th>
-                <th className="py-2 px-3 align-middle">Linked Deal</th>
-                <th className="py-2 px-3 align-middle">Reward</th>
-                <th className="py-2 px-3 align-middle text-center whitespace-nowrap">Payout Status</th>
-                <th className="py-2 px-3 align-middle text-right whitespace-nowrap">Actions</th>
+            <thead role="rowgroup">
+              <tr role="row" className="border-b border-[var(--border)] text-[var(--text-muted)] text-[10px] font-bold uppercase tracking-wider bg-[var(--bg-muted)]/40">
+                <th role="columnheader" scope="col" className="py-2 px-3 align-middle whitespace-nowrap">Ref ID</th>
+                <th role="columnheader" scope="col" className="py-2 px-3 align-middle">Referrer</th>
+                <th role="columnheader" scope="col" className="py-2 px-3 align-middle">Referral Code</th>
+                <th role="columnheader" scope="col" className="py-2 px-3 align-middle">Referee</th>
+                <th role="columnheader" scope="col" className="py-2 px-3 align-middle">Linked Deal</th>
+                <th role="columnheader" scope="col" className="py-2 px-3 align-middle">Reward</th>
+                <th role="columnheader" scope="col" className="py-2 px-3 align-middle text-center whitespace-nowrap">Payout Status</th>
+                <th role="columnheader" scope="col" className="py-2 px-3 align-middle text-right whitespace-nowrap">Actions</th>
               </tr>
             </thead>
 
-            <tbody className="divide-y divide-[var(--border)] text-xs">
+            <tbody role="rowgroup" className="divide-y divide-[var(--border)] text-xs">
               {isLoading ? (
-                <tr>
-                  <td colSpan="8" className="py-12 text-center">
+                <tr role="row">
+                  <td role="cell" colSpan="8" className="py-12 text-center">
                     <AdminLoader
                       text="Fetching real referral records..."
                       subtext="Loading ambassador rewards and linked transactions"
@@ -868,8 +656,8 @@ const ReferenceWorkflow = () => {
                   </td>
                 </tr>
               ) : filteredRefs.length === 0 ? (
-                <tr>
-                  <td colSpan="8" className="py-14 text-center text-[var(--text-muted)]">
+                <tr role="row">
+                  <td role="cell" colSpan="8" className="py-14 text-center text-[var(--text-muted)]">
                     <div className="flex flex-col items-center justify-center space-y-2 animate-in fade-in duration-200">
                       <div className="w-10 h-10 rounded-full bg-[var(--bg-muted)] flex items-center justify-center text-[var(--text-muted)] border border-[var(--border)]">
                         <Gift size={18} />
@@ -911,13 +699,13 @@ const ReferenceWorkflow = () => {
               ) : (
                 filteredRefs.map((r) => {
                   return (
-                    <tr
+                    <tr role="row"
                       key={r.id || r.mongoId}
                       onClick={() => setSelectedRef(r)}
                       className="group hover:bg-[var(--bg-muted)]/40 transition-colors duration-150 cursor-pointer"
                     >
                       {/* 1. Ref ID */}
-                      <td className="py-1.5 px-3 align-middle whitespace-nowrap min-w-0">
+                      <td role="cell" data-mobile-label="Referral ID" data-mobile-lead="" className="py-1.5 px-3 align-middle whitespace-nowrap min-w-0"><div className="adaptive-data-value">
                         <div className="leading-tight">
                           <span className="font-mono text-[11px] font-semibold text-[var(--text-primary)] group-hover:text-brand transition-colors duration-150 block truncate">
                             {r.id}
@@ -926,10 +714,10 @@ const ReferenceWorkflow = () => {
                             {r.createdDate}
                           </span>
                         </div>
-                      </td>
+                      </div></td>
 
                       {/* 2. Referrer */}
-                      <td className="py-1.5 px-3 align-middle whitespace-nowrap min-w-0">
+                      <td role="cell" data-mobile-label="Referrer" className="py-1.5 px-3 align-middle whitespace-nowrap min-w-0"><div className="adaptive-data-value">
                         <div className="leading-tight">
                           <p className="font-semibold text-[var(--text-primary)] group-hover:text-brand transition-colors duration-150 truncate">
                             {r.referrerName}
@@ -938,10 +726,10 @@ const ReferenceWorkflow = () => {
                             {r.referrerRole} {r.referrerPhone ? `• ${r.referrerPhone}` : ''}
                           </span>
                         </div>
-                      </td>
+                      </div></td>
 
                       {/* 3. Referral Code (Click to Copy) */}
-                      <td className="py-1.5 px-3 align-middle whitespace-nowrap min-w-0" onClick={(e) => e.stopPropagation()}>
+                      <td role="cell" data-mobile-label="Referral code" className="py-1.5 px-3 align-middle whitespace-nowrap min-w-0" onClick={(e) => e.stopPropagation()}><div className="adaptive-data-value">
                         <button
                           type="button"
                           onClick={() => handleCopyCode(r.referralCode)}
@@ -955,10 +743,10 @@ const ReferenceWorkflow = () => {
                           )}
                           <span className="truncate">{r.referralCode}</span>
                         </button>
-                      </td>
+                      </div></td>
 
                       {/* 4. Referee (Client) */}
-                      <td className="py-1.5 px-3 align-middle whitespace-nowrap min-w-0">
+                      <td role="cell" data-mobile-label="Referee" className="py-1.5 px-3 align-middle whitespace-nowrap min-w-0"><div className="adaptive-data-value">
                         <div className="leading-tight">
                           <p className="font-medium text-[var(--text-primary)] truncate">
                             {r.refereeName}
@@ -967,10 +755,10 @@ const ReferenceWorkflow = () => {
                             {r.refereePhone}
                           </p>
                         </div>
-                      </td>
+                      </div></td>
 
                       {/* 5. Linked Deal */}
-                      <td className="py-1.5 px-3 align-middle min-w-0">
+                      <td role="cell" data-mobile-label="Linked deal" className="py-1.5 px-3 align-middle min-w-0"><div className="adaptive-data-value">
                         <div className="min-w-0">
                           <p className="font-medium text-[var(--text-primary)] truncate" title={r.linkedProperty}>
                             {r.linkedProperty}
@@ -979,10 +767,10 @@ const ReferenceWorkflow = () => {
                             {r.dealValue}
                           </span>
                         </div>
-                      </td>
+                      </div></td>
 
                       {/* 6. Reward Amount */}
-                      <td className="py-1.5 px-3 align-middle whitespace-nowrap min-w-0">
+                      <td role="cell" data-mobile-label="Reward" className="py-1.5 px-3 align-middle whitespace-nowrap min-w-0"><div className="adaptive-data-value">
                         <div className="leading-tight">
                           <span className="text-xs font-bold text-emerald-600 dark:text-emerald-400 block truncate">
                             ₹{(r.rewardAmount || 0).toLocaleString()}
@@ -991,15 +779,15 @@ const ReferenceWorkflow = () => {
                             Commission
                           </span>
                         </div>
-                      </td>
+                      </div></td>
 
                       {/* 7. Payout Status */}
-                      <td className="py-1.5 px-3 align-middle text-center whitespace-nowrap">
+                      <td role="cell" data-mobile-label="Payout status" className="py-1.5 px-3 align-middle text-center whitespace-nowrap"><div className="adaptive-data-value">
                         {renderStatusBadge(r.payoutStatus, 'xs')}
-                      </td>
+                      </div></td>
 
                       {/* 8. Actions */}
-                      <td className="py-1.5 px-3 align-middle text-right whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
+                      <td role="cell" data-mobile-label="Actions" data-mobile-actions="" className="py-1.5 px-3 align-middle text-right whitespace-nowrap" onClick={(e) => e.stopPropagation()}><div className="adaptive-data-value">
                         <div className="inline-flex items-center justify-end gap-1 shrink-0">
                           {r.refereePhone && (
                             <button
@@ -1041,7 +829,7 @@ const ReferenceWorkflow = () => {
                             <Trash2 size={11} />
                           </button>
                         </div>
-                      </td>
+                      </div></td>
                     </tr>
                   );
                 })
@@ -1051,7 +839,7 @@ const ReferenceWorkflow = () => {
         </div>
 
         {/* Clean Aligned Footer */}
-        <div className="p-3 px-4 border-t border-[var(--border)] flex items-center justify-between text-xs text-[var(--text-muted)] bg-[var(--bg-surface)]">
+        <div className="data-mobile-footer p-3 px-4 border-t border-[var(--border)] flex items-center justify-between text-xs text-[var(--text-muted)] bg-[var(--bg-surface)]">
           <span>Showing <strong className="text-[var(--text-primary)] font-semibold">{filteredRefs.length}</strong> of {references.length} referrals recorded in MongoDB</span>
           <span className="flex items-center gap-1.5 font-medium">
             <span className="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
@@ -1063,7 +851,7 @@ const ReferenceWorkflow = () => {
 
       {/* ─── MODAL: PAYOUT SETTLEMENT ─── */}
       {payoutModal && (
-        <div className="fixed inset-0 z-50 bg-black/45 backdrop-blur-xs flex items-center justify-center p-4 transition-all duration-200">
+        <div className="data-mobile-sheet fixed inset-0 z-50 bg-black/45 backdrop-blur-xs flex items-center justify-center p-4 transition-all duration-200">
           <div className="bg-[var(--bg-surface)] text-[var(--text-primary)] rounded-xl max-w-sm w-full shadow-2xl border border-[var(--border)] p-5 space-y-3.5 animate-in fade-in zoom-in-95 duration-200">
             <div className="flex items-center justify-between border-b border-[var(--border)] pb-2.5">
               <div>
@@ -1157,7 +945,7 @@ const ReferenceWorkflow = () => {
 
       {/* ─── MODAL: REGISTER NEW REFERRAL ─── */}
       {isAddModalOpen && (
-        <div className="fixed inset-0 z-50 bg-black/45 backdrop-blur-xs flex items-center justify-center p-4 transition-all duration-200">
+        <div className="data-mobile-sheet fixed inset-0 z-50 bg-black/45 backdrop-blur-xs flex items-center justify-center p-4 transition-all duration-200">
           <div className="bg-[var(--bg-surface)] text-[var(--text-primary)] rounded-xl max-w-lg w-full shadow-2xl border border-[var(--border)] p-5 space-y-4 animate-in fade-in zoom-in-95 duration-200 max-h-[90vh] overflow-y-auto custom-scrollbar">
             <div className="flex items-center justify-between border-b border-[var(--border)] pb-2.5">
               <div>
@@ -1370,7 +1158,7 @@ const ReferenceWorkflow = () => {
 
       {/* ─── MODAL: DELETE CONFIRMATION ─── */}
       {deleteModal && (
-        <div className="fixed inset-0 z-50 bg-black/45 backdrop-blur-xs flex items-center justify-center p-4 transition-all duration-200">
+        <div className="data-mobile-sheet fixed inset-0 z-50 bg-black/45 backdrop-blur-xs flex items-center justify-center p-4 transition-all duration-200">
           <div className="bg-[var(--bg-surface)] text-[var(--text-primary)] rounded-xl max-w-sm w-full shadow-2xl border border-[var(--border)] p-5 space-y-3.5 animate-in fade-in zoom-in-95 duration-200">
             <div className="flex items-center gap-2.5 text-rose-600">
               <div className="w-8 h-8 rounded-full bg-rose-500/10 flex items-center justify-center shrink-0">
@@ -1409,7 +1197,7 @@ const ReferenceWorkflow = () => {
 
       {/* ─── MODAL: EDIT REFERRAL OFFER MESSAGE & SETTINGS ─── */}
       {isMessageModalOpen && (
-        <div className="fixed inset-0 z-50 bg-black/45 backdrop-blur-xs flex items-center justify-center p-4 transition-all duration-200">
+        <div className="data-mobile-sheet fixed inset-0 z-50 bg-black/45 backdrop-blur-xs flex items-center justify-center p-4 transition-all duration-200">
           <div className="bg-[var(--bg-surface)] text-[var(--text-primary)] rounded-xl max-w-lg w-full shadow-2xl border border-[var(--border)] p-5 space-y-4 animate-in fade-in zoom-in-95 duration-200">
             {/* Header */}
             <div className="flex items-center justify-between pb-3 border-b border-[var(--border)]">
@@ -1533,8 +1321,8 @@ const ReferenceWorkflow = () => {
 
       {/* ─── DRAWER: INSPECT REFERRAL ─── */}
       {selectedRef && (
-        <div className="fixed inset-0 z-50 bg-black/45 backdrop-blur-xs flex justify-end transition-opacity duration-300">
-          <div className="bg-[var(--bg-surface)] text-[var(--text-primary)] h-full max-w-md w-full shadow-2xl border-l border-[var(--border)] flex flex-col justify-between animate-in slide-in-from-right duration-250 ease-out">
+        <div className="data-mobile-drawer fixed inset-0 z-50 bg-black/45 backdrop-blur-xs flex justify-end transition-opacity duration-300">
+          <div className="data-mobile-drawer-body bg-[var(--bg-surface)] text-[var(--text-primary)] h-full max-w-md w-full shadow-2xl border-l border-[var(--border)] flex flex-col justify-between animate-in slide-in-from-right duration-250 ease-out">
 
             {/* Drawer Header */}
             <div className="p-4 border-b border-[var(--border)] flex items-start justify-between">
@@ -1677,7 +1465,7 @@ const ReferenceWorkflow = () => {
             </div>
 
             {/* Drawer Actions */}
-            <div className="p-3.5 border-t border-[var(--border)] flex items-center justify-between gap-2 bg-[var(--bg-surface)]">
+            <div className="data-mobile-footer p-3.5 border-t border-[var(--border)] flex items-center justify-between gap-2 bg-[var(--bg-surface)]">
               {selectedRef.payoutStatus === 'Eligible for Payout' ? (
                 <button
                   type="button"

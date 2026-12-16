@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { Search, ChevronDown, Sparkles, Inbox, RefreshCw } from 'lucide-react';
 import BlogCard from '../../components/blog/BlogCard';
@@ -43,8 +43,6 @@ export default function Blog() {
   const [activeCategorySlug, setActiveCategorySlug] = useState('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
-  const [isMoreOpen, setIsMoreOpen] = useState(false);
-  const moreDropdownRef = useRef(null);
 
   // Articles state
   const [articles, setArticles] = useState([]);
@@ -52,17 +50,6 @@ export default function Blog() {
   const [currentPage, setCurrentPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [totalCount, setTotalCount] = useState(0);
-
-  // Close "More" dropdown when clicking outside
-  useEffect(() => {
-    function handleClickOutside(event) {
-      if (moreDropdownRef.current && !moreDropdownRef.current.contains(event.target)) {
-        setIsMoreOpen(false);
-      }
-    }
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, []);
 
   // Debounce search input
   useEffect(() => {
@@ -117,9 +104,10 @@ export default function Blog() {
   // Dynamic category slicing
   const visibleCategories = categories.slice(0, MAX_VISIBLE_CATEGORIES);
   const overflowCategories = categories.slice(MAX_VISIBLE_CATEGORIES);
+  const overflowValue = overflowCategories.some(({ slug }) => slug === activeCategorySlug) ? activeCategorySlug : "";
   // Featured article (only when isFeatured is true)
   const featuredArticle = articles.find((a) => Boolean(a.isFeatured));
-  const remainingArticles = featuredArticle
+  const remainingArticles = featuredArticle && currentPage === 1
     ? articles.filter((a) => (a._id || a.id) !== (featuredArticle._id || featuredArticle.id))
     : articles;
 
@@ -184,48 +172,19 @@ export default function Blog() {
                 </button>
               ))}
 
-              {/* More dropdown if categories > 6 */}
               {overflowCategories.length > 0 && (
-                <div className="relative shrink-0" ref={moreDropdownRef}>
-                  <button
-                    type="button"
-                    onClick={() => setIsMoreOpen(!isMoreOpen)}
-                    className={`inline-flex items-center gap-1 px-3 py-1.5 text-xs font-bold rounded-lg border transition-all cursor-pointer ${
-                      isOverflowActive
-                        ? 'bg-brand text-white border-brand'
-                        : 'border-border text-text-muted hover:text-text-primary hover:bg-section-bg'
-                    }`}
-                  >
-                    <span>{isOverflowActive ? activeCategoryObj?.name : 'More'}</span>
-                    <ChevronDown size={13} className={`transition-transform duration-200 ${isMoreOpen ? 'rotate-180' : ''}`} />
-                  </button>
-
-                  {isMoreOpen && (
-                    <div className="absolute left-0 mt-2 w-52 bg-white rounded-xl shadow-xl border border-border py-1.5 z-50 animate-in fade-in zoom-in-95 duration-150">
-                      {overflowCategories.map((cat) => (
-                        <button
-                          key={cat._id || cat.slug}
-                          type="button"
-                          onClick={() => {
-                            setActiveCategorySlug(cat.slug);
-                            setCurrentPage(1);
-                            setIsMoreOpen(false);
-                          }}
-                          className={`w-full text-left px-3.5 py-2 text-xs font-semibold transition-colors flex items-center justify-between ${
-                            activeCategorySlug === cat.slug
-                              ? 'bg-brand-light text-brand'
-                              : 'text-text-secondary hover:bg-section-bg hover:text-text-primary'
-                          }`}
-                        >
-                          <span>{cat.name}</span>
-                          {activeCategorySlug === cat.slug && (
-                            <span className="w-1.5 h-1.5 rounded-full bg-brand" />
-                          )}
-                        </button>
-                      ))}
-                    </div>
-                  )}
-                </div>
+                <label className="relative shrink-0">
+                  <span className="sr-only">More insight categories</span>
+                  <select value={overflowValue} onChange={(event) => {
+                    if (!event.target.value) return;
+                    setActiveCategorySlug(event.target.value);
+                    setCurrentPage(1);
+                  }} className="max-w-[180px] appearance-none rounded-lg border border-border bg-white py-1.5 pl-3 pr-7 text-xs font-bold text-text-secondary focus-visible:outline-brand" aria-label="More insight categories">
+                    <option value="" disabled>More categories</option>
+                    {overflowCategories.map((cat) => <option key={cat._id || cat.slug} value={cat.slug}>{cat.name}</option>)}
+                  </select>
+                  <ChevronDown size={13} className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2" aria-hidden="true" />
+                </label>
               )}
             </div>
 

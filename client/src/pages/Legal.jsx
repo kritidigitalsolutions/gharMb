@@ -1,3 +1,4 @@
+import './content-mobile.css';
 import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import AdminLoader from '../components/common/AdminLoader';
 import {
@@ -492,7 +493,7 @@ const LegalSettings = () => {
   }, [policyForm.content]);
 
   return (
-    <div className="h-[calc(100vh-126px)] max-h-[calc(100vh-126px)] flex flex-col gap-2 w-full overflow-hidden">
+    <div className="min-h-0 lg:h-[calc(100dvh-126px)] lg:max-h-[calc(100dvh-126px)] flex flex-col gap-2 w-full overflow-hidden">
       {/* Toast Notification */}
       {toast.show && (
         <div className={`fixed bottom-5 right-5 z-50 py-2.5 px-4 rounded-xl shadow-xl flex items-center gap-2.5 text-xs font-semibold border backdrop-blur-md ${
@@ -506,7 +507,7 @@ const LegalSettings = () => {
       {/* ── Custom Link URL Modal ── */}
       {linkModal.open && (
         <div
-          className="fixed inset-0 z-[999] flex items-center justify-center"
+          className="fixed inset-0 z-[999] flex items-center justify-center content-phone-modal"
           style={{ background: 'rgba(0,0,0,0.65)', backdropFilter: 'blur(8px)' }}
           onClick={() => setLinkModal({ open: false, value: '' })}
         >
@@ -851,12 +852,12 @@ const LegalSettings = () => {
       {/* ── 2. WORKSPACE: COMPACT EDITOR + ONE CLEAN PREVIEW ── */}
       <div className={`flex-1 min-h-0 grid gap-2.5 overflow-hidden ${
         viewMode === 'split'
-          ? 'grid-cols-1 lg:grid-cols-2 grid-rows-1 items-stretch'
+          ? 'grid-cols-1 lg:grid-cols-2 lg:grid-rows-1 items-stretch'
           : 'grid-cols-1 grid-rows-1 w-full'
       }`}>
         {/* ─── LEFT: COMPACT EDITOR ─── */}
         {(viewMode === 'split' || viewMode === 'editor') && (
-          <div className="h-full min-h-0 flex flex-col bg-[var(--bg-surface)] rounded-xl border border-[var(--border)] shadow-2xs overflow-hidden">
+          <div className="lg:h-full min-h-0 min-w-0 flex flex-col bg-[var(--bg-surface)] rounded-xl border border-[var(--border)] shadow-2xs overflow-hidden">
             {/* Toolbar - Compact & Neat */}
             <div className="shrink-0 px-2.5 py-1 border-b border-[var(--border)] bg-[var(--bg-muted)]/50 flex flex-wrap items-center justify-between gap-1 text-xs">
               <div className="flex items-center gap-0.5 flex-wrap">
@@ -980,7 +981,7 @@ const LegalSettings = () => {
 
         {/* ─── RIGHT: ONE SINGLE LIVE PREVIEW - Compact Typography ─── */}
         {(viewMode === 'split' || viewMode === 'preview') && (
-          <div className="h-full min-h-0 flex flex-col bg-[var(--bg-surface)] rounded-xl border border-[var(--border)] shadow-2xs overflow-hidden">
+          <div className="lg:h-full min-h-0 min-w-0 flex flex-col bg-[var(--bg-surface)] rounded-xl border border-[var(--border)] shadow-2xs overflow-hidden">
             {/* Header */}
             <div className="shrink-0 px-3.5 py-1.5 border-b border-[var(--border)] bg-[var(--bg-muted)]/50 flex items-center justify-between text-xs">
               <div className="flex items-center gap-1.5">
@@ -1026,7 +1027,7 @@ const LegalSettings = () => {
 
       {/* ── 4. CLEAN SETTINGS MODAL ── */}
       {showSettingsModal && (
-        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4 content-phone-modal">
           <div className="bg-[var(--bg-surface)] border border-[var(--border)] rounded-2xl p-5 max-w-md w-full shadow-2xl space-y-4">
             <div className="flex items-center justify-between border-b border-[var(--border)] pb-3">
               <h3 className="text-sm font-extrabold text-[var(--text-primary)]">Policy Configuration</h3>
@@ -1077,7 +1078,7 @@ const LegalSettings = () => {
               </div>
 
               {/* Platform & Status */}
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block text-[11px] font-bold text-[var(--text-subtle)] mb-1">Target Platform</label>
                   <select
@@ -1104,7 +1105,7 @@ const LegalSettings = () => {
               </div>
 
               {/* Footer Visibility & Order */}
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block text-[11px] font-bold text-[var(--text-subtle)] mb-1">Footer Link</label>
                   <select

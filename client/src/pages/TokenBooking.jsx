@@ -1,3 +1,4 @@
+import './AdminDataResponsive.css';
 import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import AdminLoader from '../components/common/AdminLoader';
@@ -662,7 +663,7 @@ export default function TokenBooking() {
   };
 
   return (
-    <div className="space-y-5 pb-12">
+    <div className="admin-data-page space-y-5 pb-12">
       {/* ── 01. TOAST NOTIFICATION ── */}
       {toast && (
         <div className="fixed bottom-6 right-6 z-[80] flex items-center gap-2.5 px-4 py-3 rounded-2xl shadow-2xl backdrop-blur-md border border-[var(--border)] bg-[var(--bg-surface)] text-[var(--text-primary)] animate-slide-down">
@@ -807,7 +808,7 @@ export default function TokenBooking() {
                 </div>
               </div>
 
-              <div className="mt-2.5 pt-2 border-t border-[var(--border)] flex items-center justify-between text-[11px]">
+              <div className="data-mobile-footer mt-2.5 pt-2 border-t border-[var(--border)] flex items-center justify-between text-[11px]">
                 <span className="text-[var(--text-muted)] truncate">{card.subtitle}</span>
                 <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded text-[var(--text-muted)]">
                   {card.tag}
@@ -927,7 +928,7 @@ export default function TokenBooking() {
         </div>
 
         {/* Secondary Category Filters & View Switcher */}
-        <div className="flex items-center gap-2 overflow-x-auto">
+        <div className="data-mobile-rail flex flex-wrap items-center gap-2 max-w-full">
           {[
             { key: 'ALL', label: 'All Requests' },
             { key: 'KYC_VERIFIED', label: 'KYC Attached' },
@@ -1030,8 +1031,8 @@ export default function TokenBooking() {
       ) : viewMode === 'table' ? (
         /* Table View: Responsive Scrollable Table */
         <div className="bg-[var(--bg-surface)] border border-[var(--border)] rounded-xl overflow-hidden shadow-2xs">
-          <div className="w-full overflow-x-auto custom-scrollbar">
-            <table className="w-full text-left border-collapse table-fixed min-w-[850px]">
+          <div className="adaptive-data-scroll w-full overflow-x-auto custom-scrollbar">
+            <table role="table" className="adaptive-data-table w-full text-left border-collapse table-fixed min-w-[850px]">
               <colgroup>
                 <col className="w-[13%]" />
                 <col className="w-[27%]" />
@@ -1040,38 +1041,38 @@ export default function TokenBooking() {
                 <col className="w-[11%]" />
                 <col className="w-[11%]" />
               </colgroup>
-              <thead className="bg-[var(--bg-muted)]/40 text-[var(--text-muted)] uppercase text-[9.5px] font-semibold tracking-wider border-b border-[var(--border)] select-none">
-                <tr>
-                  <th className="py-2 px-3">Token ID</th>
-                  <th className="py-2 px-3">Linked Property</th>
-                  <th className="py-2 px-3">Tenant Details</th>
-                  <th className="py-2 px-3">Financial Terms</th>
-                  <th className="py-2 px-3">Status</th>
-                  <th className="py-2 pl-2 pr-3 text-right">Actions</th>
+              <thead role="rowgroup" className="bg-[var(--bg-muted)]/40 text-[var(--text-muted)] uppercase text-[9.5px] font-semibold tracking-wider border-b border-[var(--border)] select-none">
+                <tr role="row">
+                  <th role="columnheader" scope="col" className="py-2 px-3">Token ID</th>
+                  <th role="columnheader" scope="col" className="py-2 px-3">Linked Property</th>
+                  <th role="columnheader" scope="col" className="py-2 px-3">Tenant Details</th>
+                  <th role="columnheader" scope="col" className="py-2 px-3">Financial Terms</th>
+                  <th role="columnheader" scope="col" className="py-2 px-3">Status</th>
+                  <th role="columnheader" scope="col" className="py-2 pl-2 pr-3 text-right">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[var(--border)]/60 text-xs">
+              <tbody role="rowgroup" className="divide-y divide-[var(--border)]/60 text-xs">
                 {filteredTokens.map((t) => {
                   const isMenuOpen = openMenuId === (t.id || t.mongoId);
 
                   return (
-                    <tr
+                    <tr role="row"
                       key={t.id || t.mongoId}
                       onClick={() => { setSelectedToken(t); setDrawerTab('overview'); }}
                       className="hover:bg-[var(--bg-muted)]/35 transition-colors cursor-pointer group"
                     >
                       {/* Column 1: Token ID & Date */}
-                      <td className="py-1.5 px-3 align-middle whitespace-nowrap overflow-hidden">
+                      <td role="cell" data-mobile-label="Token ID" data-mobile-lead="" className="py-1.5 px-3 align-middle whitespace-nowrap overflow-hidden"><div className="adaptive-data-value">
                         <span className="font-mono text-xs font-semibold text-[var(--text-primary)] group-hover:text-brand transition-colors block leading-tight">
                           {t.id}
                         </span>
                         <span className="text-[10px] text-[var(--text-muted)] block mt-0.5 leading-tight">
                           {t.bookingDate}
                         </span>
-                      </td>
+                      </div></td>
 
                       {/* Column 2: Linked Property */}
-                      <td className="py-1.5 px-3 align-middle overflow-hidden">
+                      <td role="cell" data-mobile-label="Linked property" className="py-1.5 px-3 align-middle overflow-hidden"><div className="adaptive-data-value">
                         <div className="min-w-0">
                           <p className="font-semibold text-xs text-[var(--text-primary)] group-hover:text-brand transition-colors truncate" title={t.propertyTitle}>
                             {t.propertyTitle}
@@ -1080,10 +1081,10 @@ export default function TokenBooking() {
                             {t.propertyCity ? `${t.propertyCity} • ` : ''}{t.propertyId || 'Direct Listing'}
                           </span>
                         </div>
-                      </td>
+                      </div></td>
 
                       {/* Column 3: Tenant Details */}
-                      <td className="py-1.5 px-3 align-middle overflow-hidden">
+                      <td role="cell" data-mobile-label="Tenant details" className="py-1.5 px-3 align-middle overflow-hidden"><div className="adaptive-data-value">
                         <div className="min-w-0">
                           <div className="flex items-center gap-1.5 min-w-0">
                             <span className="font-semibold text-xs text-[var(--text-primary)] truncate" title={t.buyerName}>
@@ -1100,10 +1101,10 @@ export default function TokenBooking() {
                             {t.currentCity && <span className="font-sans text-[10px]">({t.currentCity})</span>}
                           </div>
                         </div>
-                      </td>
+                      </div></td>
 
                       {/* Column 4: Financial Terms (Proposed Token & Agreed Rent Stacked) */}
-                      <td className="py-1.5 px-3 align-middle whitespace-nowrap overflow-hidden">
+                      <td role="cell" data-mobile-label="Financial terms" className="py-1.5 px-3 align-middle whitespace-nowrap overflow-hidden"><div className="adaptive-data-value">
                         <div className="flex items-baseline gap-1">
                           <span className="text-xs font-bold text-emerald-600 dark:text-emerald-400 leading-tight">
                             {t.tokenAmount && t.tokenAmount > 0 ? `₹${t.tokenAmount.toLocaleString()}` : '₹0'}
@@ -1115,15 +1116,15 @@ export default function TokenBooking() {
                         <span className="text-[10px] text-[var(--text-muted)] block mt-0.5 leading-tight truncate">
                           {t.totalAgreedPrice || (t.monthlyRent ? `₹${t.monthlyRent.toLocaleString()}/mo Rent` : 'Agreed Term')}
                         </span>
-                      </td>
+                      </div></td>
 
                       {/* Column 5: Status */}
-                      <td className="py-1.5 px-3 align-middle whitespace-nowrap overflow-hidden">
+                      <td role="cell" data-mobile-label="Status" className="py-1.5 px-3 align-middle whitespace-nowrap overflow-hidden"><div className="adaptive-data-value">
                         {getTokenStatusBadge(t.status, 'xs')}
-                      </td>
+                      </div></td>
 
                       {/* Column 6: Actions */}
-                      <td className="py-1.5 pl-2 pr-3 align-middle text-right whitespace-nowrap">
+                      <td role="cell" data-mobile-label="Actions" data-mobile-actions="" className="py-1.5 pl-2 pr-3 align-middle text-right whitespace-nowrap"><div className="adaptive-data-value">
                         <div className="relative inline-flex items-center justify-end gap-1 shrink-0 row-actions-dropdown" onClick={(e) => e.stopPropagation()}>
                           <button
                             type="button"
@@ -1259,14 +1260,14 @@ export default function TokenBooking() {
                             </div>
                           )}
                         </div>
-                      </td>
+                      </div></td>
                     </tr>
                   );
                 })}
               </tbody>
             </table>
           </div>
-          <div className="px-3.5 py-2 border-t border-[var(--border)] bg-[var(--bg-muted)]/20 flex items-center justify-between text-[11px] text-[var(--text-muted)] select-none">
+          <div className="data-mobile-footer px-3.5 py-2 border-t border-[var(--border)] bg-[var(--bg-muted)]/20 flex items-center justify-between text-[11px] text-[var(--text-muted)] select-none">
             <span>Showing <span className="font-semibold text-[var(--text-primary)]">{filteredTokens.length}</span> of {tokens.length} token booking requests</span>
             <span>Direct buyer-seller terms • No online platform escrow</span>
           </div>
@@ -1333,7 +1334,7 @@ export default function TokenBooking() {
               </div>
 
               {/* Card Footer Actions */}
-              <div className="mt-3.5 pt-2.5 border-t border-[var(--border)] flex items-center justify-between gap-1.5" onClick={(e) => e.stopPropagation()}>
+              <div className="data-mobile-footer mt-3.5 pt-2.5 border-t border-[var(--border)] flex items-center justify-between gap-1.5" onClick={(e) => e.stopPropagation()}>
                 <button
                   type="button"
                   onClick={() => { setSelectedToken(t); setDrawerTab('overview'); }}
@@ -1371,7 +1372,7 @@ export default function TokenBooking() {
       {/* ── 08. REVIEW DRAWER: 5-STEP AUDIT & OUTREACH HUB ── */}
       {selectedToken && (
         <div className="fixed inset-0 bg-black/60 backdrop-blur-xs z-50 flex items-center justify-end">
-          <div className="bg-[var(--bg-surface)] text-[var(--text-primary)] h-full max-w-xl w-full shadow-2xl border-l border-[var(--border)] flex flex-col justify-between animate-slide-left">
+          <div className="data-mobile-drawer-body bg-[var(--bg-surface)] text-[var(--text-primary)] h-full max-w-xl w-full shadow-2xl border-l border-[var(--border)] flex flex-col justify-between animate-slide-left">
             {/* Drawer Header */}
             <div className="p-5 border-b border-[var(--border)] flex items-start justify-between gap-3">
               <div>
@@ -1654,7 +1655,7 @@ export default function TokenBooking() {
             </div>
 
             {/* Drawer Bottom Actions */}
-            <div className="p-4 border-t border-[var(--border)] bg-[var(--bg-muted)]/20 flex items-center justify-between gap-2.5">
+            <div className="data-mobile-footer p-4 border-t border-[var(--border)] bg-[var(--bg-muted)]/20 flex items-center justify-between gap-2.5">
               <button
                 type="button"
                 onClick={() => setDeleteModal(selectedToken)}
@@ -1701,7 +1702,7 @@ export default function TokenBooking() {
 
       {/* ── 09. MODAL: OUT-OF-APP ACTION CONFIRMATION (CONTACT / ACCEPT / DECLINE) ── */}
       {actionModal && (
-        <div className="fixed inset-0 z-[70] bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
+        <div className="data-mobile-sheet fixed inset-0 z-[70] bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
           <div className="bg-[var(--bg-surface)] text-[var(--text-primary)] rounded-2xl max-w-sm w-full shadow-2xl border border-[var(--border)] p-5 space-y-3.5 animate-scale-up">
             <div className="flex items-center justify-between border-b border-[var(--border)] pb-2.5">
               <div>
@@ -1806,7 +1807,7 @@ export default function TokenBooking() {
 
       {/* ── 10. MODAL: DELETE CONFIRMATION ── */}
       {deleteModal && (
-        <div className="fixed inset-0 z-[70] bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
+        <div className="data-mobile-sheet fixed inset-0 z-[70] bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
           <div className="bg-[var(--bg-surface)] text-[var(--text-primary)] rounded-2xl max-w-sm w-full shadow-2xl border border-[var(--border)] p-5 space-y-3.5 text-center animate-scale-up">
             <div className="w-10 h-10 rounded-xl bg-rose-500/10 text-rose-500 flex items-center justify-center mx-auto">
               <AlertTriangle size={20} />
@@ -1841,7 +1842,7 @@ export default function TokenBooking() {
 
       {/* ── 11. MODAL: CONFIGURE TOKEN AMOUNTS ── */}
       {showConfigModal && (
-        <div className="fixed inset-0 z-[70] bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
+        <div className="data-mobile-sheet fixed inset-0 z-[70] bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
           <div className="bg-[var(--bg-surface)] text-[var(--text-primary)] rounded-2xl max-w-md w-full shadow-2xl border border-[var(--border)] p-5 space-y-4 animate-scale-up">
             <div className="flex items-center justify-between border-b border-[var(--border)] pb-2.5">
               <div>
@@ -1971,7 +1972,7 @@ export default function TokenBooking() {
 
       {/* ── 12. MODAL: RECORD MANUAL TOKEN BOOKING ── */}
       {showCreateModal && (
-        <div className="fixed inset-0 z-[70] bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
+        <div className="data-mobile-sheet fixed inset-0 z-[70] bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
           <div className="bg-[var(--bg-surface)] text-[var(--text-primary)] rounded-2xl max-w-lg w-full shadow-2xl border border-[var(--border)] p-5 space-y-4 animate-scale-up max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between border-b border-[var(--border)] pb-2.5">
               <div>

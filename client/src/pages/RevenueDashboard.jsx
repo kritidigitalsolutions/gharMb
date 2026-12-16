@@ -1,3 +1,4 @@
+import './AdminDataResponsive.css';
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import AdminLoader from '../components/common/AdminLoader';
 import API from '../api/api';
@@ -492,7 +493,7 @@ const RevenueDashboard = () => {
         </div>
 
         {/* Footer Card Actions */}
-        <div className="pt-2.5 border-t border-[var(--border)] flex items-center justify-between gap-2" onClick={(e) => e.stopPropagation()}>
+        <div className="data-mobile-footer pt-2.5 border-t border-[var(--border)] flex items-center justify-between gap-2" onClick={(e) => e.stopPropagation()}>
           <span className="text-[10px] text-[var(--text-muted)] truncate">{t.date}</span>
           <div className="flex items-center gap-1.5 shrink-0">
             <button
@@ -519,7 +520,7 @@ const RevenueDashboard = () => {
   };
 
   return (
-    <div className="space-y-4 sm:space-y-5 pb-12">
+    <div className="admin-data-page space-y-4 sm:space-y-5 pb-12">
       {/* ── 01. TOAST NOTIFICATION ── */}
       {toast && (
         <div className="fixed bottom-4 inset-x-3 sm:inset-x-auto sm:bottom-6 sm:right-6 z-[80] flex items-center justify-between gap-2.5 px-4 py-3 rounded-2xl shadow-2xl backdrop-blur-md border border-[var(--border)] bg-[var(--bg-surface)] text-[var(--text-primary)] animate-slide-down">
@@ -612,7 +613,7 @@ const RevenueDashboard = () => {
               <Wallet size={18} strokeWidth={2.2} />
             </div>
           </div>
-          <div className="mt-3 pt-2.5 border-t border-[var(--border)] flex items-center justify-between text-[11px]">
+          <div className="data-mobile-footer mt-3 pt-2.5 border-t border-[var(--border)] flex items-center justify-between text-[11px]">
             <Badge color="slate" variant="pastel" size="xs">All Streams</Badge>
             <span className="text-[10px] font-bold text-emerald-600 dark:text-emerald-400 flex items-center gap-0.5">
               <ArrowUpRight size={11} /> {stats?.changes?.revenueGrowth || '+0.0%'}
@@ -641,7 +642,7 @@ const RevenueDashboard = () => {
               <Sparkles size={18} strokeWidth={2.2} />
             </div>
           </div>
-          <div className="mt-3 pt-2.5 border-t border-[var(--border)] flex items-center justify-between text-[11px]">
+          <div className="data-mobile-footer mt-3 pt-2.5 border-t border-[var(--border)] flex items-center justify-between text-[11px]">
             <Badge color="purple" variant="pastel" size="xs">Recurring Tiers</Badge>
             <span className="text-[10px] font-bold text-[#4c1d95] dark:text-[#ddd6fe] truncate max-w-[120px]">
               {stats?.counts?.featuredCount || 0} Featured · {stats?.counts?.premiumCount || 0} Pro
@@ -670,7 +671,7 @@ const RevenueDashboard = () => {
               <Zap size={18} strokeWidth={2.2} />
             </div>
           </div>
-          <div className="mt-3 pt-2.5 border-t border-[var(--border)] flex items-center justify-between text-[11px]">
+          <div className="data-mobile-footer mt-3 pt-2.5 border-t border-[var(--border)] flex items-center justify-between text-[11px]">
             <Badge color="peach" variant="pastel" size="xs">Instant Addons</Badge>
             <span className="text-[10px] font-semibold text-[var(--text-muted)]">
               {stats?.counts?.boostCount || 0} promotions
@@ -699,7 +700,7 @@ const RevenueDashboard = () => {
               <ShieldCheck size={18} strokeWidth={2.2} />
             </div>
           </div>
-          <div className="mt-3 pt-2.5 border-t border-[var(--border)] flex items-center justify-between text-[11px]">
+          <div className="data-mobile-footer mt-3 pt-2.5 border-t border-[var(--border)] flex items-center justify-between text-[11px]">
             <Badge color="sky" variant="pastel" size="xs">Escrow Custody</Badge>
             <span className="text-[10px] font-bold text-sky-700 dark:text-sky-300">
               {counts.pending} held · {counts.approved} settled
@@ -809,7 +810,7 @@ const RevenueDashboard = () => {
         </div>
 
         {/* Value Tier Filters & View Mode Switcher */}
-        <div className="flex items-center justify-between sm:justify-end gap-2 w-full lg:w-auto">
+        <div className="flex flex-wrap items-center sm:justify-end gap-2 w-full lg:w-auto">
           {/* Secondary Filter: Value Tier (Horizontal Scroll on Narrow Mobile, Never Multi-Line) */}
           <div className="w-full sm:w-auto overflow-x-auto scrollbar-none">
             <div className="inline-flex items-center gap-1 p-0.5 bg-[var(--bg-muted)]/80 rounded-full border border-[var(--border)] text-[11px] font-medium w-max">
@@ -836,7 +837,7 @@ const RevenueDashboard = () => {
           </div>
 
           {/* View Toggle (Desktop / Tablet Only — Mobile Uses Adaptive Cards Automatically) */}
-          <div className="hidden md:inline-flex relative items-center p-0.5 bg-[var(--bg-muted)]/80 rounded-full border border-[var(--border)] text-xs font-semibold select-none shrink-0">
+          <div className="inline-flex relative items-center p-0.5 bg-[var(--bg-muted)]/80 rounded-full border border-[var(--border)] text-xs font-semibold select-none shrink-0">
             <span
               className="absolute top-0.5 bottom-0.5 rounded-full bg-[var(--bg-surface)] shadow-xs transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] pointer-events-none"
               style={{
@@ -936,15 +937,10 @@ const RevenueDashboard = () => {
             </div>
           ) : (
             <>
-              {/* Mobile Card List (Visible on Mobile, Hidden on md+) */}
-              <div className="grid grid-cols-1 gap-3 md:hidden">
-                {filteredTokens.map((t) => renderTransactionCard(t))}
-              </div>
 
-              {/* Desktop Table Container (Hidden on Mobile, Visible on md+) */}
-              <div className="hidden md:block bg-[var(--bg-surface)] border border-[var(--border)] rounded-xl overflow-hidden shadow-2xs">
-                <div className="w-full overflow-x-auto custom-scrollbar">
-                  <table className="w-full text-left border-collapse table-fixed min-w-[920px]">
+              <div className="bg-[var(--bg-surface)] border border-[var(--border)] rounded-xl overflow-hidden shadow-2xs">
+                <div className="adaptive-data-scroll w-full overflow-x-auto custom-scrollbar">
+                  <table role="table" className="adaptive-data-table w-full text-left border-collapse table-fixed min-w-[920px]">
                     <colgroup>
                       <col className="w-[11%]" />
                       <col className="w-[16%]" />
@@ -954,30 +950,30 @@ const RevenueDashboard = () => {
                       <col className="w-[13%]" />
                       <col className="w-[10%]" />
                     </colgroup>
-                    <thead className="bg-[var(--bg-muted)]/40 text-[var(--text-muted)] uppercase text-[9.5px] font-semibold tracking-wider border-b border-[var(--border)] select-none">
-                      <tr>
-                        <th className="py-2 px-3">Token ID</th>
-                        <th className="py-2 px-3">Buyer (Payer)</th>
-                        <th className="py-2 px-3">Seller / Builder</th>
-                        <th className="py-2 px-3">Property Listing</th>
-                        <th className="py-2 px-3">Financial Terms</th>
-                        <th className="py-2 px-3 text-center">Escrow Status</th>
-                        <th className="py-2 pl-2 pr-3.5 text-right">Actions</th>
+                    <thead role="rowgroup" className="bg-[var(--bg-muted)]/40 text-[var(--text-muted)] uppercase text-[9.5px] font-semibold tracking-wider border-b border-[var(--border)] select-none">
+                      <tr role="row">
+                        <th role="columnheader" scope="col" className="py-2 px-3">Token ID</th>
+                        <th role="columnheader" scope="col" className="py-2 px-3">Buyer (Payer)</th>
+                        <th role="columnheader" scope="col" className="py-2 px-3">Seller / Builder</th>
+                        <th role="columnheader" scope="col" className="py-2 px-3">Property Listing</th>
+                        <th role="columnheader" scope="col" className="py-2 px-3">Financial Terms</th>
+                        <th role="columnheader" scope="col" className="py-2 px-3 text-center">Escrow Status</th>
+                        <th role="columnheader" scope="col" className="py-2 pl-2 pr-3.5 text-right">Actions</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-[var(--border)]/60 text-xs">
+                    <tbody role="rowgroup" className="divide-y divide-[var(--border)]/60 text-xs">
                       {filteredTokens.map((t) => {
                         const isPending = t.status === 'Pending';
                         const isApproved = t.status === 'Approved' || t.status === 'Released';
 
                         return (
-                          <tr
+                          <tr role="row"
                             key={t.id}
                             onClick={() => setSelectedTransaction(t)}
                             className="hover:bg-[var(--bg-muted)]/35 transition-colors cursor-pointer group"
                           >
                             {/* Token ID & Date */}
-                            <td className="py-1.5 px-3 align-middle whitespace-nowrap overflow-hidden">
+                            <td role="cell" data-mobile-label="Token ID" data-mobile-lead="" className="py-1.5 px-3 align-middle whitespace-nowrap overflow-hidden"><div className="adaptive-data-value">
                               <div className="flex items-center gap-1">
                                 <span className="font-mono text-xs font-semibold text-[var(--text-primary)] group-hover:text-brand transition-colors leading-tight">
                                   {t.id}
@@ -997,10 +993,10 @@ const RevenueDashboard = () => {
                               <span className="text-[10px] text-[var(--text-muted)] block mt-0.5 leading-tight">
                                 {t.date}
                               </span>
-                            </td>
+                            </div></td>
 
                             {/* Buyer */}
-                            <td className="py-1.5 px-3 align-middle overflow-hidden">
+                            <td role="cell" data-mobile-label="Buyer (payer)" className="py-1.5 px-3 align-middle overflow-hidden"><div className="adaptive-data-value">
                               <div className="min-w-0">
                                 <p className="font-semibold text-xs text-[var(--text-primary)] group-hover:text-brand transition-colors truncate" title={t.buyer}>
                                   {t.buyer}
@@ -1009,10 +1005,10 @@ const RevenueDashboard = () => {
                                   {t.buyerPhone || 'Verified Payer'}
                                 </div>
                               </div>
-                            </td>
+                            </div></td>
 
                             {/* Seller */}
-                            <td className="py-1.5 px-3 align-middle overflow-hidden">
+                            <td role="cell" data-mobile-label="Seller / builder" className="py-1.5 px-3 align-middle overflow-hidden"><div className="adaptive-data-value">
                               <div className="min-w-0">
                                 <p className="font-medium text-xs text-[var(--text-primary)] truncate" title={t.seller}>
                                   {t.seller}
@@ -1021,10 +1017,10 @@ const RevenueDashboard = () => {
                                   {t.sellerPhone || 'Escrow Beneficiary'}
                                 </div>
                               </div>
-                            </td>
+                            </div></td>
 
                             {/* Property */}
-                            <td className="py-1.5 px-3 align-middle overflow-hidden">
+                            <td role="cell" data-mobile-label="Property" className="py-1.5 px-3 align-middle overflow-hidden"><div className="adaptive-data-value">
                               <div className="min-w-0">
                                 <p className="font-semibold text-xs text-[var(--text-primary)] group-hover:text-brand transition-colors truncate" title={t.property}>
                                   {t.property}
@@ -1033,10 +1029,10 @@ const RevenueDashboard = () => {
                                   {t.propertyPrice ? `Agreed: ${t.propertyPrice}` : 'Direct Listing'}
                                 </span>
                               </div>
-                            </td>
+                            </div></td>
 
                             {/* Escrow Amount & Payment Mode Stacked */}
-                            <td className="py-1.5 px-3 align-middle whitespace-nowrap overflow-hidden">
+                            <td role="cell" data-mobile-label="Financial terms" className="py-1.5 px-3 align-middle whitespace-nowrap overflow-hidden"><div className="adaptive-data-value">
                               <div className="flex items-baseline gap-1">
                                 <span className="text-xs font-bold text-emerald-600 dark:text-emerald-400 leading-tight">
                                   {t.amount}
@@ -1048,17 +1044,17 @@ const RevenueDashboard = () => {
                               <span className="text-[10px] text-[var(--text-muted)] block mt-0.5 leading-tight truncate">
                                 {t.paymentMethod || 'UPI / NetBanking'}{t.utrRef ? ` • ${t.utrRef}` : ''}
                               </span>
-                            </td>
+                            </div></td>
 
                             {/* Escrow Status Pill */}
-                            <td className="py-1.5 px-2.5 align-middle text-center whitespace-nowrap">
+                            <td role="cell" data-mobile-label="Escrow status" className="py-1.5 px-2.5 align-middle text-center whitespace-nowrap"><div className="adaptive-data-value">
                               <div className="inline-flex items-center justify-center">
                                 {getEscrowStatusBadge(t.status, 'xs')}
                               </div>
-                            </td>
+                            </div></td>
 
                             {/* Actions (Icon-Only Minimalist Buttons) */}
-                            <td className="py-1.5 pl-2 pr-3.5 align-middle text-right whitespace-nowrap">
+                            <td role="cell" data-mobile-label="Actions" data-mobile-actions="" className="py-1.5 pl-2 pr-3.5 align-middle text-right whitespace-nowrap"><div className="adaptive-data-value">
                               <div className="inline-flex items-center justify-end gap-1.5 shrink-0" onClick={(e) => e.stopPropagation()}>
                                 <button
                                   type="button"
@@ -1095,7 +1091,7 @@ const RevenueDashboard = () => {
                                   </div>
                                 )}
                               </div>
-                            </td>
+                            </div></td>
                           </tr>
                         );
                       })}
@@ -1138,7 +1134,7 @@ const RevenueDashboard = () => {
 
       {/* ── 09. INSPECT TRANSACTION DETAILS MODAL ── */}
       {selectedTransaction && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-3 sm:p-4 animate-in fade-in duration-200">
+        <div className="data-mobile-sheet fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-3 sm:p-4 animate-in fade-in duration-200">
           <div className="bg-[var(--bg-surface)] border border-[var(--border)] rounded-2xl sm:rounded-3xl shadow-2xl w-full max-w-lg overflow-hidden transition-all duration-200 scale-in-95">
             {/* Modal Header */}
             <div className="p-3.5 sm:p-4 sm:px-5 border-b border-[var(--border)] flex items-start sm:items-center justify-between gap-2 bg-[var(--bg-surface)]">

@@ -1,3 +1,4 @@
+import './AdminDataResponsive.css';
 import React, { useState, useEffect, useMemo } from 'react';
 import AdminLoader from '../components/common/AdminLoader';
 import CallContactModal from '../components/common/CallContactModal';
@@ -86,7 +87,7 @@ const LeadsDashboard = () => {
           const propTitle = e.property?.title || e.propertyName || 'Property Direct Lead';
           const propLocation = [e.property?.locality, e.property?.city].filter(Boolean).join(', ') || e.location || 'India';
           const priceFormatted = e.property?.price ? `₹${Number(e.property.price).toLocaleString('en-IN')}` : (e.budget || 'On Request');
-          
+
           return {
             id: `LED-${e._id.slice(-4).toUpperCase()}`,
             _id: e._id,
@@ -626,7 +627,7 @@ const LeadsDashboard = () => {
   };
 
   return (
-    <div className="w-full space-y-4">
+    <div className="admin-data-page w-full space-y-4">
 
       {/* Floating Feedback Alert */}
       {feedbackMsg && (
@@ -639,7 +640,7 @@ const LeadsDashboard = () => {
           <span>{feedbackMsg.text}</span>
         </div>
       )}
-      
+
       {/* ─── 4 POLISHED KPI CARDS (STANDARDIZED TOP-ACCENT KPI STYLE) ─── */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
         {[
@@ -747,7 +748,7 @@ const LeadsDashboard = () => {
                 </div>
               </div>
 
-              <div className="mt-2.5 pt-2 border-t border-[var(--border)] flex items-center justify-between text-[11px]">
+              <div className="data-mobile-footer mt-2.5 pt-2 border-t border-[var(--border)] flex items-center justify-between text-[11px]">
                 <span className="text-[var(--text-muted)] truncate max-w-[150px]">
                   {card.subtitle}
                 </span>
@@ -762,10 +763,10 @@ const LeadsDashboard = () => {
 
       {/* ─── MAIN MASTER CONTAINER ─── */}
       <div className="bg-[var(--bg-surface)] border border-[var(--border)] rounded-xl shadow-2xs overflow-hidden transition-all duration-200">
-        
+
         {/* Header Toolbar */}
         <div className="p-3 border-b border-[var(--border)] flex flex-wrap items-center justify-between gap-2.5 bg-[var(--bg-surface)]">
-          
+
           {/* Mode Switcher Tabs */}
           <div className="flex items-center gap-1">
             <button
@@ -799,10 +800,10 @@ const LeadsDashboard = () => {
           </div>
 
           {/* Right Controls: Filters, Search, Refresh, Add */}
-          <div className="flex flex-wrap items-center gap-2">
-            
+          <div className="data-mobile-toolbar flex flex-wrap items-center gap-2">
+
             {/* Search Input */}
-            <div className="relative w-40 sm:w-48">
+            <div className="data-mobile-search relative w-full sm:w-48">
               <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" size={13} />
               <input
                 type="text"
@@ -887,8 +888,8 @@ const LeadsDashboard = () => {
 
         {/* ─── TAB 1: ALL INQUIRIES LIST (Responsive Scrollable Table) ─── */}
         {activeTab === 'leads' ? (
-          <div className="w-full overflow-x-auto custom-scrollbar">
-            <table className="w-full text-left border-collapse table-fixed min-w-[850px]">
+          <div className="adaptive-data-scroll w-full overflow-x-auto custom-scrollbar">
+            <table role="table" className="adaptive-data-table w-full text-left border-collapse table-fixed min-w-[850px]">
               <colgroup>
                 <col className="w-[14%]" />
                 <col className="w-[22%]" />
@@ -897,21 +898,21 @@ const LeadsDashboard = () => {
                 <col className="w-[12%]" />
                 <col className="w-[12%]" />
               </colgroup>
-              <thead>
-                <tr className="border-b border-[var(--border)] text-[var(--text-muted)] text-[9.5px] font-semibold uppercase tracking-wider bg-[var(--bg-muted)]/40 select-none">
-                  <th className="py-2 px-3 align-middle">Lead ID & Channel</th>
-                  <th className="py-2 px-3 align-middle">Client Contact</th>
-                  <th className="py-2 px-3 align-middle">Property & Location</th>
-                  <th className="py-2 px-3 align-middle">Assigned Desk</th>
-                  <th className="py-2 px-3 align-middle text-center">Status</th>
-                  <th className="py-2 pl-2 pr-3 align-middle text-right">Actions</th>
+              <thead role="rowgroup">
+                <tr role="row" className="border-b border-[var(--border)] text-[var(--text-muted)] text-[9.5px] font-semibold uppercase tracking-wider bg-[var(--bg-muted)]/40 select-none">
+                  <th role="columnheader" scope="col" className="py-2 px-3 align-middle">Lead ID & Channel</th>
+                  <th role="columnheader" scope="col" className="py-2 px-3 align-middle">Client Contact</th>
+                  <th role="columnheader" scope="col" className="py-2 px-3 align-middle">Property & Location</th>
+                  <th role="columnheader" scope="col" className="py-2 px-3 align-middle">Assigned Desk</th>
+                  <th role="columnheader" scope="col" className="py-2 px-3 align-middle text-center">Status</th>
+                  <th role="columnheader" scope="col" className="py-2 pl-2 pr-3 align-middle text-right">Actions</th>
                 </tr>
               </thead>
 
-              <tbody className="divide-y divide-[var(--border)]/60 text-xs">
+              <tbody role="rowgroup" className="divide-y divide-[var(--border)]/60 text-xs">
                 {isLoading ? (
-                  <tr>
-                    <td colSpan="6" className="py-12 text-center">
+                  <tr role="row">
+                    <td role="cell" colSpan="6" className="py-12 text-center">
                       <AdminLoader
                         text="Fetching real leads from database..."
                         subtext="Loading verified customer inquiries and visits"
@@ -920,8 +921,8 @@ const LeadsDashboard = () => {
                     </td>
                   </tr>
                 ) : filteredLeads.length === 0 ? (
-                  <tr>
-                    <td colSpan="6" className="py-12 text-center text-[var(--text-muted)]">
+                  <tr role="row">
+                    <td role="cell" colSpan="6" className="py-12 text-center text-[var(--text-muted)]">
                       <div className="flex flex-col items-center justify-center space-y-2 animate-in fade-in duration-200">
                         <div className="w-10 h-10 rounded-full bg-[var(--bg-muted)] flex items-center justify-center text-[var(--text-muted)]">
                           <Search size={18} />
@@ -965,13 +966,13 @@ const LeadsDashboard = () => {
                     const channelCfg = getChannelBadge(lead.type);
 
                     return (
-                      <tr
+                      <tr role="row"
                         key={lead._id}
                         onClick={() => setSelectedLead(lead)}
                         className="group hover:bg-[var(--bg-muted)]/35 transition-colors duration-150 cursor-pointer"
                       >
                         {/* 1. Lead ID & Channel */}
-                        <td className="py-1.5 px-3 align-middle overflow-hidden">
+                        <td role="cell" data-mobile-label="Lead and channel" data-mobile-lead="" className="py-1.5 px-3 align-middle overflow-hidden"><div className="adaptive-data-value">
                           <span className="font-mono text-xs font-semibold text-[var(--text-primary)] group-hover:text-brand transition-colors block leading-tight truncate">
                             {lead.id}
                           </span>
@@ -990,10 +991,10 @@ const LeadsDashboard = () => {
                               {channelCfg.label}
                             </Badge>
                           </div>
-                        </td>
+                        </div></td>
 
                         {/* 2. Client Name & Phone */}
-                        <td className="py-1.5 px-3 align-middle overflow-hidden">
+                        <td role="cell" data-mobile-label="Client contact" className="py-1.5 px-3 align-middle overflow-hidden"><div className="adaptive-data-value">
                           <div className="min-w-0">
                             <p className="font-semibold text-xs text-[var(--text-primary)] group-hover:text-brand transition-colors truncate leading-tight">
                               {lead.client}
@@ -1002,10 +1003,10 @@ const LeadsDashboard = () => {
                               {lead.phone}
                             </p>
                           </div>
-                        </td>
+                        </div></td>
 
                         {/* 3. Interested Property & Location */}
-                        <td className="py-1.5 px-3 align-middle overflow-hidden">
+                        <td role="cell" data-mobile-label="Property and location" className="py-1.5 px-3 align-middle overflow-hidden"><div className="adaptive-data-value">
                           <div className="min-w-0">
                             <button
                               type="button"
@@ -1025,10 +1026,10 @@ const LeadsDashboard = () => {
                               <span className="truncate">{lead.location}</span>
                             </div>
                           </div>
-                        </td>
+                        </div></td>
 
                         {/* 4. Assigned Desk */}
-                        <td className="py-1.5 px-3 align-middle whitespace-nowrap overflow-hidden" onClick={(e) => e.stopPropagation()}>
+                        <td role="cell" data-mobile-label="Assigned desk" className="py-1.5 px-3 align-middle whitespace-nowrap overflow-hidden" onClick={(e) => e.stopPropagation()}><div className="adaptive-data-value">
                           <button
                             type="button"
                             onClick={() => handleAssignLead(lead)}
@@ -1038,10 +1039,10 @@ const LeadsDashboard = () => {
                             <UserCheck size={10} className="text-brand shrink-0" />
                             <span className="truncate">{lead.assignedTo || 'Assign Agent'}</span>
                           </button>
-                        </td>
+                        </div></td>
 
                         {/* 5. Status */}
-                        <td className="py-1.5 px-3 align-middle text-center whitespace-nowrap overflow-hidden">
+                        <td role="cell" data-mobile-label="Status" className="py-1.5 px-3 align-middle text-center whitespace-nowrap overflow-hidden"><div className="adaptive-data-value">
                           <Badge
                             color={
                               lead.status?.toLowerCase() === 'resolved' || lead.status?.toLowerCase() === 'completed' || lead.status?.toLowerCase() === 'accepted' ? 'emerald' :
@@ -1056,10 +1057,10 @@ const LeadsDashboard = () => {
                           >
                             {lead.status}
                           </Badge>
-                        </td>
+                        </div></td>
 
                         {/* 6. Actions */}
-                        <td className="py-1.5 pl-2 pr-3 align-middle text-right whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
+                        <td role="cell" data-mobile-label="Actions" data-mobile-actions="" className="py-1.5 pl-2 pr-3 align-middle text-right whitespace-nowrap" onClick={(e) => e.stopPropagation()}><div className="adaptive-data-value">
                           <div className="inline-flex items-center justify-end gap-1 shrink-0">
                             {/* Call Trigger */}
                             {lead.phone && lead.phone !== 'N/A' && (
@@ -1106,7 +1107,7 @@ const LeadsDashboard = () => {
                               <Trash2 size={11} />
                             </button>
                           </div>
-                        </td>
+                        </div></td>
                       </tr>
                     );
                   })
@@ -1204,7 +1205,7 @@ const LeadsDashboard = () => {
                     </div>
 
                     {/* Card Footer Actions */}
-                    <div className="pt-2 border-t border-[var(--border)] flex items-center justify-between text-xs">
+                    <div className="data-mobile-footer pt-2 border-t border-[var(--border)] flex items-center justify-between text-xs">
                       <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium border ${getStatusBadge(lead.status).pill}`}>
                         <span>{lead.status}</span>
                       </span>
@@ -1248,7 +1249,7 @@ const LeadsDashboard = () => {
         )}
 
         {/* Clean Aligned Footer */}
-        <div className="p-2 px-3.5 border-t border-[var(--border)] flex items-center justify-between text-[11px] text-[var(--text-muted)] bg-[var(--bg-surface)]">
+        <div className="data-mobile-footer p-2 px-3.5 border-t border-[var(--border)] flex items-center justify-between text-[11px] text-[var(--text-muted)] bg-[var(--bg-surface)]">
           <span>Showing <strong className="text-[var(--text-primary)] font-semibold">{filteredLeads.length}</strong> of {leads.length} real inquiries</span>
           <span className="flex items-center gap-1.5">
             <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
@@ -1260,9 +1261,9 @@ const LeadsDashboard = () => {
 
       {/* ─── MODAL 1: REAL PROPERTY PREVIEW ─── */}
       {propertyPreviewModal && (
-        <div className="fixed inset-0 z-50 bg-black/45 backdrop-blur-xs flex items-center justify-center p-4 transition-all duration-200">
+        <div className="data-mobile-sheet fixed inset-0 z-50 bg-black/45 backdrop-blur-xs flex items-center justify-center p-4 transition-all duration-200">
           <div className="bg-[var(--bg-surface)] text-[var(--text-primary)] rounded-xl max-w-md w-full shadow-2xl border border-[var(--border)] overflow-hidden animate-in fade-in zoom-in-95 duration-200">
-            
+
             {/* Header Image Preview */}
             <div className="relative aspect-video w-full overflow-hidden bg-slate-900 flex items-center justify-center">
               {propertyPreviewModal.image ? (
@@ -1346,7 +1347,7 @@ const LeadsDashboard = () => {
 
       {/* ─── MODAL 2: ASSIGN AREA AGENT / SPECIALIST DESK ─── */}
       {assignModalLead && (
-        <div className="fixed inset-0 z-50 bg-black/45 backdrop-blur-xs flex items-center justify-center p-4 transition-all duration-200">
+        <div className="data-mobile-sheet fixed inset-0 z-50 bg-black/45 backdrop-blur-xs flex items-center justify-center p-4 transition-all duration-200">
           <div className="bg-[var(--bg-surface)] text-[var(--text-primary)] rounded-xl max-w-sm w-full shadow-2xl border border-[var(--border)] p-5 space-y-3.5 animate-in fade-in zoom-in-95 duration-200">
             <div className="flex items-center justify-between border-b border-[var(--border)] pb-2.5">
               <div>
@@ -1422,7 +1423,7 @@ const LeadsDashboard = () => {
 
       {/* ─── MODAL 3: LOG REAL NEW INQUIRY DIRECTLY TO DATABASE ─── */}
       {isAddLeadModalOpen && (
-        <div className="fixed inset-0 z-50 bg-black/45 backdrop-blur-xs flex items-center justify-center p-4 transition-all duration-200">
+        <div className="data-mobile-sheet fixed inset-0 z-50 bg-black/45 backdrop-blur-xs flex items-center justify-center p-4 transition-all duration-200">
           <div className="bg-[var(--bg-surface)] text-[var(--text-primary)] rounded-xl max-w-lg w-full shadow-2xl border border-[var(--border)] p-5 space-y-4 animate-in fade-in zoom-in-95 duration-200">
             <div className="flex items-center justify-between border-b border-[var(--border)] pb-2.5">
               <div>
@@ -1595,7 +1596,7 @@ const LeadsDashboard = () => {
 
       {/* ─── MODAL 4: CONFIRM DELETE INQUIRY ─── */}
       {deleteConfirmLead && (
-        <div className="fixed inset-0 z-50 bg-black/45 backdrop-blur-xs flex items-center justify-center p-4 transition-all duration-200">
+        <div className="data-mobile-sheet fixed inset-0 z-50 bg-black/45 backdrop-blur-xs flex items-center justify-center p-4 transition-all duration-200">
           <div className="bg-[var(--bg-surface)] text-[var(--text-primary)] rounded-xl max-w-sm w-full shadow-2xl border border-[var(--border)] p-5 space-y-3 animate-in fade-in zoom-in-95 duration-200">
             <div className="flex items-center gap-2 text-rose-600">
               <AlertTriangle size={20} />
@@ -1626,9 +1627,9 @@ const LeadsDashboard = () => {
 
       {/* ─── DRAWER: INSPECT LEAD & NOTES TIMELINE ─── */}
       {selectedLead && (
-        <div className="fixed inset-0 z-50 bg-black/45 backdrop-blur-xs flex justify-end transition-opacity duration-300">
-          <div className="bg-[var(--bg-surface)] text-[var(--text-primary)] h-full max-w-md w-full shadow-2xl border-l border-[var(--border)] flex flex-col justify-between animate-in slide-in-from-right duration-250 ease-out">
-            
+        <div className="data-mobile-drawer fixed inset-0 z-50 bg-black/45 backdrop-blur-xs flex justify-end transition-opacity duration-300">
+          <div className="data-mobile-drawer-body bg-[var(--bg-surface)] text-[var(--text-primary)] h-full max-w-md w-full shadow-2xl border-l border-[var(--border)] flex flex-col justify-between animate-in slide-in-from-right duration-250 ease-out">
+
             {/* Drawer Header */}
             <div className="p-4 border-b border-[var(--border)] flex items-start justify-between">
               <div>
@@ -1669,7 +1670,7 @@ const LeadsDashboard = () => {
 
             {/* Drawer Scrollable Body */}
             <div className="p-4 space-y-4 overflow-y-auto flex-1 custom-scrollbar">
-              
+
               {/* Quick Status Controller */}
               <div className="space-y-1">
                 <label className="text-[11px] font-medium text-[var(--text-muted)]">Lead Status</label>

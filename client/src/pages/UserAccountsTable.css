@@ -1,0 +1,71 @@
+
+/* User Accounts styles are intentionally independent of the shared admin table styles. */
+.user-accounts-table-tools { display: none; }
+.user-account-view-switch, table.user-compact-table { display: none; }
+.user-accounts-scroll { scroll-padding-inline-start: 9.1rem; }
+
+@media (max-width: 1023px) {
+  .user-account-view-switch,
+  .user-accounts-table-tools {
+    display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .35rem;
+    padding: .3rem .65rem .55rem; color: var(--text-muted); font-size: .6875rem;
+  }
+  .user-account-view-switch { font-weight: 650; }
+  .user-accounts-table-tools { border-bottom: 1px solid var(--border); }
+  .user-accounts-table-tools button { min-height: 2.5rem; color: var(--text-primary); }
+  .user-account-view-switch > div { display: flex; gap: .125rem; padding: .125rem; border: 1px solid var(--border); border-radius: .625rem; background: var(--bg-muted); }
+  .user-account-view-switch button { min-height: 2.25rem; padding-inline: .55rem; border-radius: .5rem; }
+  .user-account-view-switch button[aria-pressed=true] { background: var(--bg-surface); color: var(--text-primary); box-shadow: 0 1px 3px rgb(0 0 0 / .08); }
+  :is(.user-account-view-switch,.user-accounts-table-tools,.user-compact-table) button:focus-visible { outline: 2px solid var(--color-brand); outline-offset: -2px; }
+  .user-accounts-table { min-width: 752px; border-collapse: separate; border-spacing: 0; }
+  .user-accounts-table col:nth-child(1) { width: 140px; }
+  .user-accounts-table col:nth-child(2) { width: 192px; }
+  .user-accounts-table col:nth-child(3) { width: 128px; }
+  .user-accounts-table col:nth-child(4) { width: 88px; }
+  .user-accounts-table col:nth-child(5) { width: 76px; }
+  .user-accounts-table col:nth-child(6) { width: 128px; }
+  .user-accounts-table :is(th,td) { padding: .45rem .55rem; vertical-align: middle; white-space: normal; border-bottom: 1px solid var(--border); overflow-wrap: anywhere; }
+  .user-accounts-table thead th { background: var(--bg-muted); color: var(--text-subtle); font-size: .6875rem; font-weight: 700; text-transform: none; letter-spacing: 0; }
+  .user-accounts-table tbody td { background: var(--bg-surface); }
+  .user-accounts-table tbody tr:nth-child(even) td { background: color-mix(in srgb, var(--bg-muted) 62%, var(--bg-surface)); }
+  .user-accounts-table tbody tr:last-child td { border-bottom: 0; }
+  .user-accounts-table :is(th,td):first-child { position: sticky; z-index: 1; inset-inline-start: 0; border-inline-end: 1px solid var(--border); }
+  .user-accounts-table :is(th,td):last-child { text-align: start; }
+  .user-accounts-table td .truncate { white-space: normal; overflow: visible; text-overflow: clip; }
+  .user-accounts-table td .truncate span { min-inline-size: 0; overflow-wrap: anywhere; }
+  .user-accounts-table td[data-mobile-lead] .flex { gap: .375rem; }
+  .user-accounts-table td:nth-child(3) .adaptive-data-value > div, .user-accounts-table td:nth-child(4) .adaptive-data-value > div { flex-wrap: wrap; gap: .25rem; }
+  .user-accounts-table td[data-mobile-actions] .adaptive-data-value > div { display: grid; grid-template-columns: repeat(2, 2.5rem); justify-content: start; gap: .25rem; }
+  .user-accounts-table td[data-mobile-actions] button { width: 2.5rem; height: 2.5rem; }
+  table.user-compact-table { display: table; width: 100%; table-layout: fixed; border-collapse: collapse; font-size: .75rem; color: var(--text-primary); }
+  .user-compact-table col:first-child { width: 53%; }
+  .user-compact-table col:nth-child(2) { width: 29%; }
+  .user-compact-table col:last-child { width: 18%; }
+  .user-compact-table thead th { padding: .5rem .6rem; background: var(--bg-muted); color: var(--text-subtle); font-size: .6875rem; font-weight: 700; text-align: start; }
+  .user-compact-table thead th:last-child, .user-compact-row td:last-child { text-align: center; padding-inline: .15rem; }
+  .user-compact-table tbody :is(th,td) { padding: .3rem .6rem; border-top: 1px solid var(--border); vertical-align: middle; text-align: start; overflow-wrap: anywhere; }
+  .user-compact-row { height: 3.3rem; }
+  .user-compact-row:has([aria-expanded=true]) { background: var(--bg-muted); }
+  .user-compact-identity { display: flex; align-items: center; gap: .4rem; min-width: 0; }
+  .user-compact-identity > span { display: grid; place-items: center; flex: 0 0 1.55rem; height: 1.55rem; border-radius: 50%; background: color-mix(in srgb, var(--color-brand) 12%, var(--bg-surface)); color: var(--text-primary); font-size: .6875rem; font-weight: 800; }
+  .user-compact-identity > div, .user-compact-account { min-width: 0; line-height: 1.28; }
+  .user-compact-identity strong, .user-compact-account strong { display: block; font-weight: 650; }
+  .user-compact-identity small, .user-compact-account small { display: block; margin-top: .13rem; color: var(--text-muted); font-size: .67rem; font-weight: 500; }
+  .user-compact-account small.is-active { color: color-mix(in srgb, #059669 60%, var(--text-primary)); }
+  .user-compact-expand { display: inline-grid; place-items: center; width: 2.75rem; height: 2.75rem; border-radius: .6rem; color: var(--text-subtle); }
+  .user-compact-expand[aria-expanded=true] { background: var(--bg-hover); }
+  .user-compact-expand[aria-expanded=true] svg { transform: rotate(180deg); }
+  .user-compact-detail-row td { padding: .75rem; background: var(--bg-muted); }
+  .user-compact-detail-row dl { margin: 0; }
+  .user-compact-detail-row dl > div { display: grid; grid-template-columns: 3.25rem minmax(0,1fr); gap: .45rem; padding-block: .22rem; }
+  .user-compact-detail-row dt { color: var(--text-muted); font-weight: 600; }
+  .user-compact-detail-row dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+  .user-compact-detail-row dd button { text-align: start; overflow-wrap: anywhere; }
+  .user-compact-actions { display: flex; flex-wrap: wrap; gap: .35rem; margin-top: .65rem; }
+  .user-compact-actions button { display: inline-flex; align-items: center; gap: .3rem; padding-inline: .5rem; min-height: 2.5rem; border: 1px solid var(--border); border-radius: .5rem; background: var(--bg-surface); font-size: .7rem; font-weight: 600; }
+  .user-compact-actions .user-compact-danger { color: #be123c; }
+  .dark .user-compact-actions .user-compact-danger { color: #fda4af; }
+}
+@media (max-width: 360px) {
+  .admin-main:has(.user-account-view-switch) .admin-page-title { font-size: .75rem; overflow-wrap: break-word; }
+}

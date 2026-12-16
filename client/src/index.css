@@ -865,3 +865,126 @@ select:-webkit-autofill:focus {
 
 
 
+
+/* Responsive admin chrome: let the page scroll vertically; tables and tabs own local x-scroll. */
+.admin-main { transition: margin-left .22s ease; }
+.admin-content { padding: clamp(16px, 2vw, 28px); }
+.admin-nav-scrim { position: fixed; inset: 0; z-index: 59; background: rgb(15 23 42 / .54); }
+.admin-header { padding-inline: max(16px, env(safe-area-inset-left)) max(16px, env(safe-area-inset-right)); }
+.admin-page :where(img, video, canvas) { max-inline-size: 100%; }
+.admin-page :where(.overflow-x-auto, .overflow-x-scroll, .admin-scroll-x) {
+  max-inline-size: 100%;
+  overscroll-behavior-inline: contain;
+}
+.admin-page :where(.overflow-x-auto, .overflow-x-scroll):focus-visible { outline: 2px solid var(--color-brand); outline-offset: -2px; }
+
+@media (max-width: 767px) {
+  .admin-shell {
+    min-height: 100dvh;
+    background: var(--bg-muted);
+  }
+  .admin-main { background: var(--bg-muted); }
+  .admin-header {
+    height: auto;
+    min-height: calc(60px + env(safe-area-inset-top));
+    padding: env(safe-area-inset-top) max(10px, env(safe-area-inset-right)) 0 max(10px, env(safe-area-inset-left));
+    gap: 4px;
+    background: var(--bg-surface);
+    backdrop-filter: none;
+  }
+  .admin-header-actions { gap: 3px; }
+  .admin-header-actions > button,
+  .admin-header-actions > div > button#profile-menu-trigger,
+  .admin-header-actions > div > button.admin-alert-trigger,
+  .admin-mobile-menu { inline-size: 44px; block-size: 44px; }
+  .admin-header-actions button:focus-visible,
+  .admin-sidebar :is(a,button):focus-visible { outline: 2px solid var(--color-brand); outline-offset: -2px; }
+  .admin-page-title { overflow-wrap: anywhere; line-height: 1.15; }
+  .admin-profile-popover { max-width: calc(100vw - 24px); max-height: calc(100dvh - 87px); overflow-y: auto; }
+  .admin-alert-popover { top: calc(64px + env(safe-area-inset-top)); }
+  .admin-mobile-search { top: auto; bottom: 8px; height: 44px; }
+  .admin-mobile-search input { font-size: 16px; min-width: 0; }
+  .admin-mobile-search button { min-width: 36px; min-height: 36px; display: grid; place-items: center; }
+  .admin-mobile-search .admin-search-results { max-height: calc(100dvh - 84px - env(safe-area-inset-top)); }
+  .admin-content {
+    padding: 12px max(12px, env(safe-area-inset-right)) calc(16px + env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+  }
+  .admin-sidebar[data-mobile] {
+    z-index: 60;
+    height: 100dvh;
+    width: min(336px, calc(100% - 26px));
+    padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom) env(safe-area-inset-left);
+    border-radius: 0 20px 20px 0;
+    box-shadow: 16px 0 48px rgb(15 23 42 / .18);
+  }
+  .admin-sidebar[data-mobile][aria-hidden="true"] { visibility: hidden; transition: transform .22s ease, visibility 0s .22s; }
+  .admin-sidebar[data-mobile] nav { min-height: 0; overscroll-behavior-y: contain; }
+  .admin-sidebar[data-mobile] nav a { min-height: 46px; height: auto; padding-block: 6px; }
+  .admin-sidebar[data-mobile] nav a span { font-size: 13px; }
+  .admin-sidebar[data-mobile] [data-close-navigation] { min-width: 44px; min-height: 44px; display: grid; place-items: center; }
+  .admin-page :where(input:not([type=checkbox],[type=radio],[type=range],[type=file]), textarea, select) { max-inline-size: 100%; font-size: 16px; }
+}
+
+@media (max-width: 360px) {
+  .admin-header { padding-inline: 6px; }
+  .admin-header-actions { gap: 2px; }
+  .admin-content { padding-inline: max(10px, env(safe-area-inset-left)) max(10px, env(safe-area-inset-right)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .admin-main, .admin-sidebar { transition-duration: 0.01ms; }
+}
+
+/* A shared reading rhythm for tabular views; narrow card layouts remain page-specific. */
+@media (min-width: 1024px) {
+  .admin-page :where(table) {
+    --admin-table-pad-inline: 12px;
+    --admin-table-rule: color-mix(in srgb, var(--border) 86%, var(--bg-surface));
+    --admin-table-hover: color-mix(in srgb, var(--bg-hover) 76%, var(--bg-surface));
+    font-variant-numeric: tabular-nums;
+  }
+  .admin-page :where(table > thead > tr) {
+    background: var(--bg-muted);
+    color: var(--text-subtle);
+  }
+  .admin-page :where(table > thead > tr > th) {
+    padding: 11px var(--admin-table-pad-inline);
+    color: var(--text-subtle);
+    font-size: .6875rem;
+    font-weight: 700;
+    letter-spacing: .015em;
+    line-height: 1.35;
+    text-transform: none;
+    vertical-align: middle;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    border-bottom: 1px solid var(--admin-table-rule);
+  }
+  .admin-page :where(table > tbody > tr > td) {
+    padding: 9px var(--admin-table-pad-inline);
+    line-height: 1.4;
+    vertical-align: middle;
+    border-bottom: 1px solid var(--admin-table-rule);
+  }
+  .admin-page :where(table > tbody > tr:last-child > td) { border-bottom: 0; }
+  .admin-page :where(table > tbody > tr:nth-child(even)) {
+    background: color-mix(in srgb, var(--bg-muted) 54%, var(--bg-surface));
+  }
+  .admin-page :where(table > tbody > tr:is(:focus-within, :hover):not(:has(>td[colspan]))) {
+    background: var(--admin-table-hover);
+  }
+  .admin-page :where(table > tbody > tr > td[data-mobile-actions]) { text-align: end; }
+  .admin-page :where(table > tbody > tr > td[data-mobile-actions] button:focus-visible) {
+    outline: 2px solid var(--color-brand); outline-offset: 1px;
+  }
+  .admin-page :where(table th:has(>input[type=checkbox]),table td:has(>input[type=checkbox])) { padding-inline: 8px; }
+}
+
+@media (min-width: 1024px) {
+  .admin-page :where(table td .truncate) {
+    white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: anywhere;
+  }
+  .admin-page :where(table td :is(.flex, .inline-flex, .inline-block)) { max-inline-size: 100%; min-inline-size: 0; }
+  .admin-page :where(table td > span.inline-flex:not(.tabular-nums)) {
+    white-space: normal; overflow-wrap: anywhere; line-height: 1.35;
+  }
+}
