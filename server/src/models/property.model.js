@@ -83,6 +83,7 @@ const propertySchema = new mongoose.Schema(
       required: [true, 'City is required.'],
       trim: true,
     },
+    state: { type: String, trim: true },
     locality: {
       type: String,
       required: [true, 'Locality/area is required.'],
@@ -183,6 +184,8 @@ const propertySchema = new mongoose.Schema(
         trim: true,
       },
     ],
+
+    loanApproved: { type: Boolean, default: false },
 
     // Statutory Approvals & Legal Clearances (OC & CC Separated)
     ocReceived: {

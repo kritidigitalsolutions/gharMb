@@ -84,6 +84,7 @@ const projectSchema = new mongoose.Schema(
       required: [true, 'City is required.'],
       trim: true,
     },
+    state: { type: String, trim: true },
     locality: {
       type: String,
       required: [true, 'Locality is required.'],
@@ -99,6 +100,9 @@ const projectSchema = new mongoose.Schema(
       required: [true, 'Pincode is required.'],
       trim: true,
     },
+    loanApproved: { type: Boolean, default: false },
+    ocReceived: { type: Boolean, default: false },
+    ccReceived: { type: Boolean, default: false },
     possessionDate: {
       type: String, // e.g. "Dec 2026"
       trim: true,

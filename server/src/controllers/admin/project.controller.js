@@ -6,7 +6,7 @@
 const Project = require('../../models/project.model');
 const User = require('../../models/user.model');
 const DeveloperEnquiry = require('../../models/developer-enquiry.model');
-const { resolveCoordinatesAsync, reverseGeocodeCoordinates } = require('../../utils/geocoder.helper');
+const { resolveCoordinatesAsync, reverseGeocodeCoordinates, geocodeAddressAsync, CITY_COORDINATES } = require('../../utils/geocoder.helper');
 const firebaseStorageService = require('../../services/firebaseStorage.service');
 
 const resolveProjectMediaUrl = async (req, file, folder = 'projects') => {
@@ -27,6 +27,17 @@ const resolveProjectMediaUrl = async (req, file, folder = 'projects') => {
 // @access Private (Admin)
 exports.resolveProjectLocation = async (req, res, next) => {
   try {
+    // Text search only centers the map. A failed search must never create a default pin.
+    if (typeof req.body?.query === 'string') {
+      const query = req.body.query.trim().slice(0, 180);
+      if (!query) return res.status(400).json({ status: 'fail', message: 'Enter a location to search.' });
+      const key = query.toLowerCase().split(',')[0].trim();
+      const knownCity = Object.hasOwn(CITY_COORDINATES, key) ? CITY_COORDINATES[key] : null;
+      const coordinates = query.toLowerCase() === key && knownCity ? knownCity : await geocodeAddressAsync({ query });
+      if (!coordinates) return res.status(404).json({ status: 'fail', message: 'Location not found.' });
+      return res.status(200).json({ status: 'success', data: { coordinates } });
+    }
+
     const coordinates = await resolveCoordinatesAsync({
       locality: req.body?.locality,
       city: req.body?.city,
@@ -233,6 +244,7 @@ exports.createProject = async (req, res, next) => {
       locality,
       fullAddress,
       pincode,
+      state,
       projectType,
       projectStatus,
       totalUnits,
@@ -328,6 +340,7 @@ exports.createProject = async (req, res, next) => {
       locality,
       fullAddress,
       pincode,
+      state,
       ...req.body,
     });
 
@@ -436,6 +449,7 @@ exports.createProject = async (req, res, next) => {
       projectWebsite: projectWebsite ? String(projectWebsite).trim() : '',
       projectTagline: projectTagline ? String(projectTagline).trim() : '',
       city: String(city).trim(),
+      state: String(state || '').trim(),
       locality: String(locality).trim(),
       fullAddress: String(fullAddress || `${locality}, ${city}`).trim(),
       pincode: String(pincode || '122001').trim(),
@@ -450,6 +464,9 @@ exports.createProject = async (req, res, next) => {
       towers: towers !== undefined && towers !== '' ? Number(towers) : 1,
       floors: floors ? String(floors).trim() : '',
       bhkConfigurations: normalizedBhkConfigs,
+      loanApproved: req.body.loanApproved === true || req.body.loanApproved === 'true',
+      ocReceived: req.body.ocReceived === true || req.body.ocReceived === 'true',
+      ccReceived: req.body.ccReceived === true || req.body.ccReceived === 'true',
       possessionDate: possessionDate ? String(possessionDate).trim() : 'Dec 2026',
       shortDescription: String(shortDescription || req.body.description || '').trim(),
       description: String(req.body.description || shortDescription || '').trim(),
@@ -502,6 +519,7 @@ exports.updateProject = async (req, res, next) => {
       locality,
       fullAddress,
       pincode,
+      state,
       projectType,
       projectStatus,
       price,
@@ -550,10 +568,14 @@ exports.updateProject = async (req, res, next) => {
       if (!project.description) project.description = project.shortDescription;
     }
     if (city !== undefined) project.city = String(city).trim();
+    if (state !== undefined) project.state = String(state || '').trim();
     if (locality !== undefined) project.locality = String(locality).trim();
     if (fullAddress !== undefined) project.fullAddress = String(fullAddress).trim();
     if (pincode !== undefined) project.pincode = String(pincode).trim();
     if (projectType) project.projectType = projectType;
+    for (const field of ['loanApproved', 'ocReceived', 'ccReceived']) {
+      if (req.body[field] !== undefined) project[field] = req.body[field] === true || req.body[field] === 'true';
+    }
     if (possessionDate !== undefined) project.possessionDate = String(possessionDate).trim();
     if (reraExpiryDate !== undefined) project.reraExpiryDate = String(reraExpiryDate).trim();
     if (launchDate !== undefined) project.launchDate = String(launchDate).trim();

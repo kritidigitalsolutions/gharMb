@@ -7,15 +7,6 @@
 
 const dotenv = require('dotenv');
 const path = require('path');
-const dns = require('dns');
-
-// Fix for Windows / ISP DNS SRV resolution failures with MongoDB Atlas
-try {
-  dns.setServers(['8.8.8.8', '1.1.1.1']);
-} catch (e) {
-  // Ignore in environments where custom DNS is restricted
-}
-
 // Load environment variables from .env
 dotenv.config({ path: path.join(__dirname, '.env') });
 
@@ -29,8 +20,11 @@ process.on('uncaughtException', (err) => {
   process.exit(1);
 });
 
-// Connect to Database
-connectDB();
+// Warm the database connection without terminating the whole API on a transient outage.
+// Request middleware will try again and reports unavailable while MongoDB is offline.
+connectDB().catch(() => {
+  console.warn('Initial database connection unavailable. The next database request will retry.');
+});
 
 const PORT = process.env.PORT || 5001;
 

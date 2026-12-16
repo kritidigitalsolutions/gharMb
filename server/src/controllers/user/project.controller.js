@@ -4,6 +4,8 @@
  */
 
 const Project = require('../../models/project.model');
+const projectDiscoveryFields = require('../../utils/projectDiscovery.helper');
+const { keywordConditions, addLocationFilter } = require('../../utils/listingLocation.helper');
 const {
   calculateDistanceInKm,
   formatDistanceText,
@@ -37,15 +39,12 @@ exports.getAllProjects = async (req, res, next) => {
       filter.isSold = { $ne: true };
     }
 
-    const hasValidCity = city && city !== 'null' && city !== 'undefined' && city.trim() !== '';
-    const cleanCity = hasValidCity ? city.split(',')[0].trim() : null;
-
-    if (cleanCity) filter.city = new RegExp(cleanCity, 'i');
+    addLocationFilter(filter, city);
     if (projectType) filter.projectType = projectType;
     if (projectStatus) filter.projectStatus = projectStatus;
 
-    if (search) {
-      filter.$text = { $search: search };
+    if (typeof search === 'string' && search.trim()) {
+      (filter.$and ||= []).push({ $or: keywordConditions(search, ['projectName', 'developerName', 'submissionId', 'projectType', 'description']) });
     }
 
     const targetLat = lat || latitude;
@@ -95,7 +94,7 @@ exports.getAllProjects = async (req, res, next) => {
       obj.distance = distKm !== null ? `${distKm} km` : null;
       obj.distanceText = formatDistanceText(distKm);
 
-      return obj;
+      return { ...obj, ...projectDiscoveryFields };
     });
 
     if (isGeospatial) {
@@ -180,7 +179,7 @@ exports.getProjectDetails = async (req, res, next) => {
     res.status(200).json({
       status: 'success',
       data: {
-        project: projectObj,
+        project: { ...projectObj, ...projectDiscoveryFields },
       },
     });
   } catch (error) {

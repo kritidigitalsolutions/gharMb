@@ -137,9 +137,10 @@ function formatDistanceText(distanceInKm) {
  * Supports strict timeout to keep API responses ultra-fast
  */
 async function geocodeAddressAsync(addressDetails = {}) {
-  const { locality = '', city = '', fullAddress = '', pincode = '', state = '' } = addressDetails;
+  const { locality = '', city = '', fullAddress = '', pincode = '', query = '' } = addressDetails;
 
   const queries = [];
+  if (query) queries.push(query);
   // 1. Locality + City + Country (Most accurate for neighborhoods)
   if (locality && city) {
     queries.push(`${locality.trim()}, ${city.trim()}, India`);
@@ -159,7 +160,7 @@ async function geocodeAddressAsync(addressDetails = {}) {
 
   for (const q of queries) {
     try {
-      const url = `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(q)}&limit=1`;
+      const url = `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(q)}&limit=1&countrycodes=in`;
       const response = await fetch(url, {
         headers: {
           'User-Agent': 'GharMb-Backend/1.0 (support@gharmb.com)',
@@ -231,6 +232,7 @@ async function reverseGeocodeCoordinates(latitude, longitude) {
     return {
       locality,
       city,
+      state: address.state || '',
       pincode: address.postcode || '',
       fullAddress: result?.display_name || '',
     };

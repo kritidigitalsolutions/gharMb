@@ -190,10 +190,10 @@ app.use(async (req, res, next) => {
     next();
   } catch (err) {
     console.error("Database connection failure:", err.message);
-    return res.status(500).json({
+    return res.status(503).json({
       status: 'error',
       success: false,
-      message: `Database Connection Failed: ${err.message}. Please verify MONGO_URI in Vercel environment variables and ensure MongoDB Atlas Network Access has IP 0.0.0.0/0 allowed.`
+      message: 'The database is temporarily unavailable. Please try again shortly.',
     });
   }
 });
