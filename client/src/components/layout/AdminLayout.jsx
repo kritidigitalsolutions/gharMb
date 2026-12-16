@@ -1,96 +1,99 @@
-import { useEffect, useState, useCallback, Suspense } from "react";
-import { useTheme } from '../../contexts/ThemeContexts';
+import { Suspense, useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { Outlet } from 'react-router-dom';
 import { PageLoader } from '../common/AdminLoader';
 import Sidebar from './Sidebar';
 import Topbar from './Header';
 
-const getStorageAdminUser = () => {
-  try {
-    const raw = localStorage.getItem("adminUser");
-    if (!raw || raw === "undefined" || raw === "null") return {};
-    return JSON.parse(raw);
-  } catch {
-    localStorage.removeItem("adminUser");
-    return {};
-  }
-};
-
-const AdminLayout = () => {
-  const admin = getStorageAdminUser();
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(() => {
-    const saved = localStorage.getItem("adminSidebarCollapsed");
-    return saved === "true";
-  });
-  
-  // Mobile drawer state
-  const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false); 
-  const toggleMobileSidebar = useCallback(() => setMobileSidebarOpen(prev => !prev), []);
-  const toggleSidebarCollapse = useCallback(() => setSidebarCollapsed(prev => !prev), []);
-
-  const { theme, setTheme } = useTheme();
+const phoneQuery = '(max-width: 767px)';
+function subscribeToPhone(listener) {
+  const query = window.matchMedia(phoneQuery);
+  query.addEventListener('change', listener);
+  return () => query.removeEventListener('change', listener);
+}
+const isPhone = () => window.matchMedia(phoneQuery).matches;
+function AdminLayout() {
+  const mobile = useSyncExternalStore(subscribeToPhone, isPhone);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(() => localStorage.getItem('adminSidebarCollapsed') === 'true');
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  const drawer = useRef(null);
+  const mobileSidebarOpen = mobile && drawerOpen;
+  const openDrawer = useCallback(() => setDrawerOpen(true), []);
+  const closeDrawer = useCallback(() => setDrawerOpen(false), []);
 
   useEffect(() => {
-    localStorage.setItem("adminSidebarCollapsed", String(sidebarCollapsed));
+    localStorage.setItem('adminSidebarCollapsed', String(sidebarCollapsed));
   }, [sidebarCollapsed]);
 
-  // Global keyboard shortcut: Ctrl+B or Cmd+B to toggle sidebar collapse
   useEffect(() => {
-    const handleKeyDown = (e) => {
-      if (['INPUT', 'TEXTAREA'].includes(document.activeElement?.tagName) || document.activeElement?.isContentEditable) {
-        return;
+    function onKeyDown(event) {
+      if (mobile || ['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName) || document.activeElement?.isContentEditable) return;
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'b') {
+        event.preventDefault();
+        setSidebarCollapsed((previous) => !previous);
       }
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'b') {
-        e.preventDefault();
-        setSidebarCollapsed(prev => !prev);
+    }
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [mobile]);
+
+  useEffect(() => {
+    if (!mobileSidebarOpen) return;
+    const panel = drawer.current;
+    const opener = document.activeElement;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    panel?.querySelector('[data-close-navigation]')?.focus();
+    function trapFocus(event) {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        closeDrawer();
       }
+      if (event.key !== 'Tab') return;
+      const controls = [...(panel?.querySelectorAll('a[href], button:not([disabled])') || [])].filter((control) => control.getClientRects().length > 0);
+      if (!controls.length) return;
+      const first = controls[0];
+      const last = controls.at(-1);
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault(); last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault(); first.focus();
+      }
+    }
+    document.addEventListener('keydown', trapFocus);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      document.removeEventListener('keydown', trapFocus);
+      requestAnimationFrame(() => opener?.isConnected && opener.focus({ preventScroll: true }));
     };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, []);
+  }, [mobileSidebarOpen, closeDrawer]);
+
+  function changePage() {
+    closeDrawer();
+    window.scrollTo({ top: 0, behavior: 'instant' });
+  }
 
   return (
-    <div className="flex min-h-screen bg-[var(--bg-main)] text-[var(--text-primary)]">
-      
-      {/* Mobile Backdrop Overlay */}
-      <div 
-        className={`fixed inset-0 bg-black/50 backdrop-blur-xs z-30 transition-opacity duration-300 md:hidden ${
-          mobileSidebarOpen ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'
-        }`}
-        onClick={() => setMobileSidebarOpen(false)}
-        aria-hidden="true"
-      />
-
-      {/* Sidebar */}
-      <Sidebar 
-        collapsed={sidebarCollapsed} 
-        setCollapsed={setSidebarCollapsed} 
+    <div className="admin-shell flex min-h-dvh bg-[var(--bg-main)] text-[var(--text-primary)]">
+      {mobileSidebarOpen && <div className="admin-nav-scrim" onClick={closeDrawer} aria-hidden="true" />}
+      <Sidebar
+        sidebarRef={drawer}
+        mobile={mobile}
+        collapsed={!mobile && sidebarCollapsed}
+        setCollapsed={setSidebarCollapsed}
         isOpen={mobileSidebarOpen}
-        toggleSidebar={toggleMobileSidebar}
+        toggleSidebar={closeDrawer}
+        onNavigate={changePage}
       />
-
-      {/* Main Content Area */}
-      <main className={`flex-1 flex flex-col min-w-0 transition-[margin-left] duration-300 ease-[cubic-bezier(0.2,0.8,0.2,1)] will-change-[margin-left] bg-[var(--bg-main)] ${
-        sidebarCollapsed ? 'md:ml-[68px]' : 'md:ml-[200px]'
-      }`}>
-
-        <Topbar 
-          theme={theme} 
-          setTheme={setTheme} 
-          admin={admin} 
-          toggleSidebar={toggleMobileSidebar}
-          isCollapsed={sidebarCollapsed}
-          toggleCollapse={toggleSidebarCollapse}
-        />
-        
-        <div className="flex-1 overflow-y-auto p-3 sm:p-5 lg:p-6 custom-scrollbar scroll-smooth bg-[var(--bg-main)]">
-          <div className="max-w-[1600px] mx-auto animate-in fade-in zoom-in-95 duration-500">
+      <div inert={mobileSidebarOpen || undefined} className={`admin-main flex min-w-0 flex-1 flex-col bg-[var(--bg-main)] ${sidebarCollapsed ? 'md:ml-[68px]' : 'md:ml-[200px]'}`}>
+        <Topbar toggleSidebar={openDrawer} mobileSidebarOpen={mobileSidebarOpen} />
+        <main id="admin-main-content" className="admin-content flex-1 min-w-0">
+          <div className="admin-page max-w-[1600px] mx-auto min-w-0">
             <Suspense fallback={<PageLoader text="Loading admin section..." />}>
               <Outlet />
             </Suspense>
           </div>
-        </div>
-      </main>
+        </main>
+      </div>
     </div>
   );
 }

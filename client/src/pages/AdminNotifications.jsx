@@ -1,3 +1,4 @@
+import './content-mobile.css';
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import AdminLoader from '../components/common/AdminLoader';
 import { useNavigate, useSearchParams } from 'react-router-dom';
@@ -538,7 +539,7 @@ const AdminNotifications = () => {
       </div>
 
       {/* Slim Metric Strip (Linear / Vercel style - Compact Height) */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+      <div className="grid grid-cols-1 min-[375px]:grid-cols-2 sm:grid-cols-4 gap-2">
         <div className="py-2 px-3 rounded-xl bg-[var(--bg-surface)] border border-[var(--border)] flex items-center justify-between">
           <div>
             <span className="text-[10px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">Total Alerts</span>
@@ -724,7 +725,7 @@ const AdminNotifications = () => {
                 } ${!notif.isRead ? 'border-l-3 border-l-brand' : ''}`}
               >
                 {/* Card Top: Category Icon, Badge, Timestamp & Unread */}
-                <div className="flex items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-1.5 min-w-0">
                     <div className={`w-6 h-6 rounded-md border flex items-center justify-center shrink-0 ${meta.color}`}>
                       {meta.icon}
@@ -1019,7 +1020,7 @@ const AdminNotifications = () => {
 
       {/* Slide-Over Drawer: Details */}
       {selectedNotif && (
-        <div className="fixed inset-0 z-50 flex justify-end overflow-hidden">
+        <div className="fixed inset-0 z-50 flex justify-end overflow-hidden content-phone-overlay">
           <div
             className="fixed inset-0 bg-black/30 backdrop-blur-xs transition-opacity animate-fadeIn"
             onClick={() => setSelectedNotif(null)}
@@ -1154,7 +1155,7 @@ const AdminNotifications = () => {
             </div>
 
             {/* Footer */}
-            <div className="py-2.5 px-3.5 sm:px-4 border-t border-[var(--border)] bg-[var(--bg-muted)]/30 flex items-center justify-between gap-2 shrink-0">
+            <div className="py-2.5 px-3.5 sm:px-4 border-t border-[var(--border)] bg-[var(--bg-muted)]/30 flex flex-wrap items-center justify-between gap-2 shrink-0">
               <button
                 type="button"
                 onClick={(e) => handleDeleteNotif(selectedNotif._id, e)}
@@ -1178,7 +1179,7 @@ const AdminNotifications = () => {
 
       {/* Decision Dialog */}
       {actionDialog.show && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 content-phone-modal">
           <div
             className="fixed inset-0 bg-black/40 backdrop-blur-xs transition-opacity animate-fadeIn"
             onClick={() => !actionLoading && setActionDialog({ ...actionDialog, show: false })}
@@ -1222,7 +1223,7 @@ const AdminNotifications = () => {
 
       {/* Clear All Modal */}
       {showClearConfirm && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 content-phone-modal">
           <div
             className="fixed inset-0 bg-black/40 backdrop-blur-xs transition-opacity animate-fadeIn"
             onClick={() => setShowClearConfirm(false)}

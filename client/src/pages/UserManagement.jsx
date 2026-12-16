@@ -1,4 +1,6 @@
-import React, { useState, useEffect, useMemo, useRef } from 'react';
+import './AdminDataResponsive.css';
+import './UserAccountsTable.css';
+import React, { useState, useEffect, useMemo, useRef, useSyncExternalStore } from 'react';
 import AdminLoader from '../components/common/AdminLoader';
 import {
   Users,
@@ -35,6 +37,7 @@ import {
   Info,
   ChevronLeft,
   ChevronRight,
+  ChevronDown,
   UserMinus,
   Sparkles,
   Home,
@@ -44,12 +47,25 @@ import {
 import API from '../api/api';
 import Badge from '../components/ui/Badge';
 
+const compactUserQuery = '(max-width: 1023px)';
+const getCompactUserView = () => typeof window !== 'undefined' && window.matchMedia(compactUserQuery).matches;
+function subscribeCompactUserView(callback) {
+  const media = window.matchMedia(compactUserQuery);
+  media.addEventListener('change', callback);
+  return () => media.removeEventListener('change', callback);
+}
+
 const UserManagement = () => {
+  const compactUserView = useSyncExternalStore(subscribeCompactUserView, getCompactUserView, () => false);
   // Core Directory State
   const [users, setUsers] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [error, setError] = useState(null);
+
+  const userTableScrollRef = useRef(null);
+  const [showUserColumns, setShowUserColumns] = useState(false);
+  const [expandedUserId, setExpandedUserId] = useState(null);
 
   // Inspector Drawer State
   const [selectedUser, setSelectedUser] = useState(null);
@@ -517,7 +533,7 @@ const UserManagement = () => {
 
       const matchesSearch = !query || name.includes(query) || email.includes(query) || id.includes(query) || phone.includes(query);
       const matchesRole = selectedRole === 'All' || u.role === selectedRole;
-      
+
       let matchesStatus = true;
       if (statusFilter === 'Active') matchesStatus = u.status === 'Active';
       else if (statusFilter === 'Blocked') matchesStatus = u.status === 'Blocked';
@@ -551,11 +567,11 @@ const UserManagement = () => {
   }), [users]);
 
   return (
-    <div className="space-y-3.5 pb-8 relative text-[var(--text-primary)]">
+    <div className="admin-data-page space-y-3.5 pb-8 relative text-[var(--text-primary)]">
 
       {/* ─── 01. UNIFIED TOP CONTROL STRIP (Editorial, Clean, Minimal) ─── */}
       <div className="bg-[var(--bg-surface)] border border-[var(--border)] rounded-xl px-4 py-2.5 shadow-2xs flex flex-col md:flex-row items-start md:items-center justify-between gap-3">
-        
+
         {/* Left: Section Identity */}
         <div className="flex items-center gap-3">
           <div className="flex items-center gap-2">
@@ -575,7 +591,7 @@ const UserManagement = () => {
 
         {/* Right: Quick Status Filter Pills & Actions */}
         <div className="flex items-center gap-1.5 flex-wrap w-full md:w-auto justify-end text-[11px]">
-          
+
           <button
             type="button"
             onClick={() => { setStatusFilter('All'); setCurrentPage(1); }}
@@ -731,7 +747,7 @@ const UserManagement = () => {
                 </div>
               </div>
 
-              <div className="mt-2.5 pt-2 border-t border-[var(--border)] flex items-center justify-between text-[11px]">
+              <div className="data-mobile-footer mt-2.5 pt-2 border-t border-[var(--border)] flex items-center justify-between text-[11px]">
                 <span className="text-[var(--text-muted)] truncate">{card.subtitle}</span>
                 <span className={`text-[10px] font-semibold px-1.5 py-0.5 rounded ${card.tagClass}`}>
                   {card.tag}
@@ -744,10 +760,10 @@ const UserManagement = () => {
 
       {/* ─── 03. MAIN DIRECTORY WORKBENCH CONTAINER ─── */}
       <div className="bg-[var(--bg-surface)] border border-[var(--border)] rounded-xl shadow-2xs overflow-hidden flex flex-col">
-        
+
         {/* Controls Header: Search & Role Tabs */}
         <div className="p-3 border-b border-[var(--border)] flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3 bg-[var(--bg-surface)]">
-          
+
           {/* Search bar */}
           <div className="relative max-w-sm w-full">
             <Search className="absolute top-1/2 -translate-y-1/2 left-3 text-[var(--text-muted)]" size={13} />
@@ -832,9 +848,105 @@ const UserManagement = () => {
           </div>
         ) : (
           <>
-            {/* Desktop Table: Clean, Minimal, Strictly Aligned (Full-Fit 100% Zero Horizontal Scroll) */}
-            <div className="hidden md:block w-full overflow-x-auto custom-scrollbar">
-              <table className="w-full text-left border-collapse table-fixed min-w-[980px]">
+            {/* Native table on both phone and desktop. */}
+            <div className="data-mobile-sort px-3 pb-2">
+              <label className="flex min-w-0 flex-1 items-center gap-2 text-xs font-semibold text-[var(--text-muted)]">
+                Sort by
+                <select value={sortField} onChange={(e) => handleSort(e.target.value)} className="min-h-10 flex-1 rounded-lg border border-[var(--border)] bg-[var(--bg-surface)] px-2 text-xs text-[var(--text-primary)]">
+                  <option value="createdAt">Date joined</option>
+                  <option value="name">Name</option>
+                  <option value="email">Email</option>
+                  <option value="role">Role</option>
+                  <option value="listings">Listings</option>
+                </select>
+              </label>
+              <button type="button" onClick={() => handleSort(sortField)} className="min-h-10 rounded-lg border border-[var(--border)] px-2.5 text-xs font-semibold">
+                {sortOrder === 'asc' ? 'Ascending' : 'Descending'}
+              </button>
+            </div>
+            {compactUserView && (
+            <div className="user-account-view-switch" aria-label="User table view" role="group">
+              <span>Table view</span>
+              <div>
+                <button type="button" aria-pressed={!showUserColumns} onClick={() => setShowUserColumns(false)}>Compact</button>
+                <button type="button" aria-pressed={showUserColumns} onClick={() => setShowUserColumns(true)}>All columns</button>
+              </div>
+            </div>
+            )}
+            {compactUserView && !showUserColumns && (
+              <table className="user-compact-table" aria-label="User Accounts compact table">
+                <colgroup><col /><col /><col /></colgroup>
+                <thead><tr><th scope="col">User</th><th scope="col">Account</th><th scope="col">Details</th></tr></thead>
+                <tbody>
+                  {paginatedUsers.map((u) => {
+                    const open = expandedUserId === u.id;
+                    const verification = getVerificationState(u);
+                    const kyc = verification.isApproved ? 'Verified' : verification.isPending ? 'Pending' : verification.isRejected ? 'Rejected' : 'Unverified';
+                    const status = u.status || 'Offline';
+                    return (
+                      <React.Fragment key={u.id}>
+                        <tr className="user-compact-row">
+                          <th scope="row">
+                            <div className="user-compact-identity">
+                              <span aria-hidden="true">{(u.name || 'U').charAt(0).toUpperCase()}</span>
+                              <div><strong>{u.name || 'Unnamed account'}</strong><small>{u.companyName || `ID: ${u.id?.slice(-6) || '—'}`}</small></div>
+                            </div>
+                          </th>
+                          <td>
+                            <div className="user-compact-account">
+                              <strong>{u.role}</strong>
+                              <small className={status === 'Active' ? 'is-active' : ''}>{status}</small>
+                            </div>
+                          </td>
+                          <td>
+                            <button type="button" className="user-compact-expand" aria-label={`${open ? 'Hide' : 'Show'} details for ${u.name || 'user'}`}
+                              aria-expanded={open} aria-controls={open ? `user-compact-details-${u.id}` : undefined}
+                              onClick={() => setExpandedUserId(open ? null : u.id)}>
+                              <ChevronDown size={17} aria-hidden="true" />
+                            </button>
+                          </td>
+                        </tr>
+                        {open && (
+                          <tr className="user-compact-detail-row" id={`user-compact-details-${u.id}`}>
+                            <td colSpan={3}>
+                              <dl>
+                                <div><dt>Email</dt><dd>{u.email ? <button type="button" onClick={() => copyToClipboard(u.email, 'Email')}>{u.email}</button> : '—'}</dd></div>
+                                <div><dt>Phone</dt><dd>{u.phone ? <button type="button" onClick={() => copyToClipboard(u.phone, 'Phone')}>{u.phone}</button> : '—'}</dd></div>
+                                <div><dt>KYC</dt><dd>{kyc}</dd></div>
+                                <div><dt>Listings</dt><dd>{u.listings || 0}</dd></div>
+                                <div><dt>Rating</dt><dd>{u.rating > 0 ? Number(u.rating).toFixed(1) : '—'}</dd></div>
+                              </dl>
+                              <div className="user-compact-actions">
+                                <button type="button" onClick={() => { setSelectedUser(u); setUserDrawerTab(u.role === 'Agent' || u.role === 'Builder' ? 'Documents' : 'Overview'); }}><Eye size={14} /> View profile</button>
+                                <button type="button" onClick={() => openEditUserModal(u)}><Edit3 size={14} /> Edit</button>
+                                <button type="button" onClick={() => toggleKycVerification(u)}><ShieldCheck size={14} /> {verification.isApproved ? 'Mark unverified' : 'Verify profile'}</button>
+                                <button type="button" onClick={() => toggleUserStatus(u.id)}>{status === 'Active' ? <Lock size={14} /> : <Unlock size={14} />} {status === 'Active' ? 'Suspend' : 'Activate'}</button>
+                                <button type="button" className="user-compact-danger" onClick={() => { setUserToDelete(u); setShowDeleteModal(true); }}><Trash2 size={14} /> Delete</button>
+                              </div>
+                            </td>
+                          </tr>
+                        )}
+                      </React.Fragment>
+                    );
+                  })}
+                </tbody>
+              </table>
+            )}
+            {compactUserView && showUserColumns && (
+            <div className="user-accounts-table-tools" id="user-table-help">
+              <span>Swipe sideways for more columns</span>
+              <button type="button" className="inline-flex items-center gap-1 font-semibold"
+                onClick={() => {
+                  const region = userTableScrollRef.current;
+                  if (region) region.scrollLeft = region.scrollWidth - region.clientWidth;
+                }}>
+                Jump to actions <ChevronRight size={14} aria-hidden="true" />
+              </button>
+            </div>
+            )}
+            {(!compactUserView || showUserColumns) && (
+            <div ref={userTableScrollRef} className="user-accounts-scroll admin-scroll-x w-full min-w-0 overflow-x-auto custom-scrollbar" role="region" aria-label="User Accounts table" aria-describedby={showUserColumns ? "user-table-help" : undefined} tabIndex={0}>
+              <table role="table" className="user-accounts-table w-full text-left border-collapse table-fixed min-w-[980px]">
                 <colgroup>
                   <col className="w-[22%]" />
                   <col className="w-[21%]" />
@@ -843,39 +955,39 @@ const UserManagement = () => {
                   <col className="w-[11%]" />
                   <col className="w-[14%]" />
                 </colgroup>
-                <thead>
-                  <tr className="bg-[var(--bg-muted)]/40 border-b border-[var(--border)] text-[var(--text-muted)] text-[9.5px] font-semibold uppercase tracking-wider select-none">
-                    <th className="py-2 px-3 cursor-pointer hover:text-[var(--text-primary)] transition-colors" onClick={() => handleSort('name')}>
+                <thead role="rowgroup">
+                  <tr role="row" className="bg-[var(--bg-muted)]/40 border-b border-[var(--border)] text-[var(--text-muted)] text-[9.5px] font-semibold uppercase tracking-wider select-none">
+                    <th role="columnheader" scope="col" className="py-2 px-3 cursor-pointer hover:text-[var(--text-primary)] transition-colors" onClick={() => handleSort('name')}>
                       User Profile
                     </th>
-                    <th className="py-2 px-3 cursor-pointer hover:text-[var(--text-primary)] transition-colors" onClick={() => handleSort('email')}>
+                    <th role="columnheader" scope="col" className="py-2 px-3 cursor-pointer hover:text-[var(--text-primary)] transition-colors" onClick={() => handleSort('email')}>
                       Contact Details
                     </th>
-                    <th className="py-2 px-3 cursor-pointer hover:text-[var(--text-primary)] transition-colors" onClick={() => handleSort('role')}>
+                    <th role="columnheader" scope="col" className="py-2 px-3 cursor-pointer hover:text-[var(--text-primary)] transition-colors" onClick={() => handleSort('role')}>
                       Role & KYC
                     </th>
-                    <th className="py-2 px-3 text-center cursor-pointer hover:text-[var(--text-primary)] transition-colors" onClick={() => handleSort('listings')}>
+                    <th role="columnheader" scope="col" className="py-2 px-3 text-center cursor-pointer hover:text-[var(--text-primary)] transition-colors" onClick={() => handleSort('listings')}>
                       Listings & Rating
                     </th>
-                    <th className="py-2 px-3">
+                    <th role="columnheader" scope="col" className="py-2 px-3">
                       Status
                     </th>
-                    <th className="py-2 pl-2 pr-3.5 text-right">
+                    <th role="columnheader" scope="col" className="py-2 pl-2 pr-3.5 text-right">
                       Actions
                     </th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[var(--border)]/70 text-xs">
+                <tbody role="rowgroup" className="divide-y divide-[var(--border)]/70 text-xs">
                   {paginatedUsers.map((u) => {
                     const vState = getVerificationState(u);
 
                     return (
-                      <tr 
+                      <tr role="row"
                         key={u.id} 
                         className="transition-colors duration-150 align-middle hover:bg-[var(--bg-muted)]/30"
                       >
                         {/* 1. User Profile (Avatar + Name & Company) */}
-                        <td className="py-1.5 px-3 align-middle overflow-hidden">
+                        <td role="cell" data-mobile-label="User profile" data-mobile-lead="" className="py-1.5 px-3 align-middle overflow-hidden"><div className="adaptive-data-value">
                           <div className="flex items-center gap-2.5 min-w-0">
                             <div className="w-7 h-7 rounded-full bg-brand/10 text-brand font-bold text-[10.5px] flex items-center justify-center shrink-0 border border-brand/20">
                               {(u.name || 'U').charAt(0).toUpperCase()}
@@ -895,10 +1007,10 @@ const UserManagement = () => {
                               )}
                             </div>
                           </div>
-                        </td>
+                        </div></td>
 
                         {/* 2. Contact Details (Email + Phone Stacked) */}
-                        <td className="py-1.5 px-3 align-middle overflow-hidden">
+                        <td role="cell" data-mobile-label="Email and phone" className="py-1.5 px-3 align-middle overflow-hidden"><div className="adaptive-data-value">
                           <div className="min-w-0">
                             <div className="flex items-center gap-1.5 text-[var(--text-primary)] text-xs truncate">
                               <Mail size={11} className="text-[var(--text-muted)] shrink-0" />
@@ -921,10 +1033,10 @@ const UserManagement = () => {
                               </span>
                             </div>
                           </div>
-                        </td>
+                        </div></td>
 
                         {/* 3. Role & KYC Status (Role Badge + KYC Badge & Toggle Stacked) */}
-                        <td className="py-1.5 px-3 align-middle overflow-hidden">
+                        <td role="cell" data-mobile-label="Role" className="py-1.5 px-3 align-middle overflow-hidden"><div className="adaptive-data-value">
                           <div className="flex items-center gap-2">
                             <Badge
                               color={
@@ -981,10 +1093,10 @@ const UserManagement = () => {
                               </span>
                             </button>
                           </div>
-                        </td>
+                        </div></td>
 
                         {/* 4. Listings & Rating Stacked */}
-                        <td className="py-1.5 px-3 text-center align-middle whitespace-nowrap overflow-hidden">
+                        <td role="cell" data-mobile-label="Listings" className="py-1.5 px-3 text-center align-middle whitespace-nowrap overflow-hidden"><div className="adaptive-data-value">
                           <div className="flex items-center justify-center gap-2">
                             {u.listings ? (
                               <span className="px-1.5 py-0.2 bg-[var(--bg-muted)] rounded text-[10px] font-semibold text-[var(--text-primary)]">
@@ -1000,10 +1112,10 @@ const UserManagement = () => {
                               </span>
                             )}
                           </div>
-                        </td>
+                        </div></td>
 
                         {/* 5. Account Status */}
-                        <td className="py-1.5 px-3 align-middle whitespace-nowrap overflow-hidden">
+                        <td role="cell" data-mobile-label="Status" className="py-1.5 px-3 align-middle whitespace-nowrap overflow-hidden"><div className="adaptive-data-value">
                           {u.status === 'Active' ? (
                             <Badge.Active size="xs" />
                           ) : (
@@ -1011,10 +1123,10 @@ const UserManagement = () => {
                               {u.status || 'Offline'}
                             </Badge.Offline>
                           )}
-                        </td>
+                        </div></td>
 
                         {/* 6. Actions Group (Icon-Only Minimalist Buttons) */}
-                        <td className="py-1.5 pl-2 pr-3.5 text-right align-middle whitespace-nowrap">
+                        <td role="cell" data-mobile-label="Actions" data-mobile-actions="" className="py-1.5 pl-2 pr-3.5 text-right align-middle whitespace-nowrap"><div className="adaptive-data-value">
                           <div className="inline-flex items-center justify-end gap-1 shrink-0" onClick={(e) => e.stopPropagation()}>
                             <button
                               type="button"
@@ -1062,7 +1174,7 @@ const UserManagement = () => {
                               <Trash2 size={11} />
                             </button>
                           </div>
-                        </td>
+                        </div></td>
 
                       </tr>
                     );
@@ -1070,81 +1182,8 @@ const UserManagement = () => {
                 </tbody>
               </table>
             </div>
-
-            {/* Mobile Responsive Cards */}
-            <div className="block md:hidden divide-y divide-[var(--border)]/70">
-              {paginatedUsers.map((u) => {
-                const vState = getVerificationState(u);
-                return (
-                  <div key={u.id} className="p-3.5 space-y-2.5">
-                    <div className="flex items-start justify-between gap-2">
-                      <div className="flex items-center gap-2.5 min-w-0">
-                        <div className="w-8 h-8 rounded-full bg-brand/10 text-brand font-bold text-xs flex items-center justify-center shrink-0 border border-brand/20">
-                          {(u.name || 'U').charAt(0).toUpperCase()}
-                        </div>
-                        <div className="min-w-0">
-                          <h4 className="font-semibold text-xs text-[var(--text-primary)] truncate">{u.name}</h4>
-                          {u.companyName && (
-                            <span className="text-[10px] text-[var(--text-muted)] truncate block">{u.companyName}</span>
-                          )}
-                        </div>
-                      </div>
-                      <span className={`text-[9px] font-bold px-1.5 py-0.2 rounded uppercase border ${
-                        u.role === 'Builder' ? 'bg-purple-500/10 text-purple-700 border-purple-500/20' :
-                        u.role === 'Agent' ? 'bg-blue-500/10 text-blue-700 border-blue-500/20' :
-                        u.role === 'Seller' ? 'bg-emerald-500/10 text-emerald-700 border-emerald-500/20' : 
-                        'bg-slate-500/10 text-slate-700 border-slate-500/20'
-                      }`}>
-                        {u.role}
-                      </span>
-                    </div>
-
-                    <div className="space-y-1 text-[11px] text-[var(--text-muted)] pt-1">
-                      <div className="flex items-center gap-1.5 text-[var(--text-primary)]">
-                        <Mail size={11} className="text-[var(--text-muted)] shrink-0" />
-                        <span className="truncate">{u.email}</span>
-                      </div>
-                      <div className="flex items-center justify-between">
-                        <div className="flex items-center gap-1.5 font-mono text-[10.5px]">
-                          <Phone size={10} className="text-[var(--text-muted)] shrink-0" />
-                          <span>{u.phone}</span>
-                        </div>
-                        <span className="font-semibold text-[var(--text-primary)]">{u.listings || 0} listings</span>
-                      </div>
-                    </div>
-
-                    <div className="flex items-center justify-between pt-2 border-t border-[var(--border)]/50">
-                      <div>
-                        {u.status === 'Active' ? (
-                          <Badge.Active size="xs" />
-                        ) : (
-                          <Badge.Offline size="xs">
-                            {u.status || 'Offline'}
-                          </Badge.Offline>
-                        )}
-                      </div>
-                      <div className="flex items-center gap-1">
-                        <button
-                          type="button"
-                          onClick={() => { setSelectedUser(u); setUserDrawerTab('Overview'); }}
-                          className="px-2 py-1 bg-[var(--bg-muted)] text-[var(--text-secondary)] rounded-md text-[11px] font-semibold"
-                        >
-                          Inspect
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => openEditUserModal(u)}
-                          className="px-2 py-1 bg-brand text-white rounded-md text-[11px] font-semibold"
-                        >
-                          Edit
-                        </button>
-                      </div>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          </>
+            )}
+                      </>
         )}
 
         {/* Directory Footer & Pagination */}
@@ -1195,10 +1234,10 @@ const UserManagement = () => {
         return (
           <div 
             onClick={(e) => { if (e.target === e.currentTarget) setSelectedUser(null); }}
-            className="fixed inset-0 bg-black/50 backdrop-blur-xs z-50 flex items-center justify-center p-4 animate-in fade-in duration-150"
+            className="data-mobile-sheet fixed inset-0 bg-black/50 backdrop-blur-xs z-50 flex items-center justify-center p-4 animate-in fade-in duration-150"
           >
             <div className="bg-[var(--bg-surface)] text-[var(--text-primary)] rounded-2xl max-w-lg w-full shadow-2xl border border-[var(--border)] p-5 space-y-4 relative max-h-[90vh] overflow-y-auto">
-              
+
               {/* Close Button */}
               <button
                 type="button"
@@ -1287,7 +1326,7 @@ const UserManagement = () => {
                       </button>
                     </div>
                   )}
-                  
+
                   <button
                     type="button"
                     onClick={() => toggleKycVerification(selectedUser)}
@@ -1418,7 +1457,7 @@ const UserManagement = () => {
                               </span>
                             </div>
                           </div>
-                          
+
                           {/* Mini Breakdown Bars */}
                           <div className="w-36 space-y-1 text-[9.5px]">
                             {[5, 4, 3, 2, 1].map((star) => {
@@ -1610,7 +1649,7 @@ const UserManagement = () => {
       {isAddUserModalOpen && (
         <div 
           onClick={(e) => { if (e.target === e.currentTarget) setIsAddUserModalOpen(false); }}
-          className="fixed inset-0 bg-black/50 backdrop-blur-xs z-50 flex items-center justify-center p-4 animate-in fade-in duration-150"
+          className="data-mobile-sheet fixed inset-0 bg-black/50 backdrop-blur-xs z-50 flex items-center justify-center p-4 animate-in fade-in duration-150"
         >
           <div className="bg-[var(--bg-surface)] text-[var(--text-primary)] rounded-2xl max-w-md w-full shadow-2xl border border-[var(--border)] p-5 space-y-4 relative">
             <div className="flex items-center justify-between pb-2 border-b border-[var(--border)]">
@@ -1747,7 +1786,7 @@ const UserManagement = () => {
       {isEditUserModalOpen && (
         <div 
           onClick={(e) => { if (e.target === e.currentTarget) setIsEditUserModalOpen(false); }}
-          className="fixed inset-0 bg-black/50 backdrop-blur-xs z-50 flex items-center justify-center p-4 animate-in fade-in duration-150"
+          className="data-mobile-sheet fixed inset-0 bg-black/50 backdrop-blur-xs z-50 flex items-center justify-center p-4 animate-in fade-in duration-150"
         >
           <div className="bg-[var(--bg-surface)] text-[var(--text-primary)] rounded-2xl max-w-md w-full shadow-2xl border border-[var(--border)] p-5 space-y-4 relative">
             <div className="flex items-center justify-between pb-2 border-b border-[var(--border)]">
@@ -1908,7 +1947,7 @@ const UserManagement = () => {
       {showDeleteModal && (
         <div 
           onClick={(e) => { if (e.target === e.currentTarget && !isDeleting) setShowDeleteModal(false); }}
-          className="fixed inset-0 bg-black/50 backdrop-blur-xs z-50 flex items-center justify-center p-4 animate-in fade-in duration-150"
+          className="data-mobile-sheet fixed inset-0 bg-black/50 backdrop-blur-xs z-50 flex items-center justify-center p-4 animate-in fade-in duration-150"
         >
           <div className="w-full max-w-md bg-[var(--bg-surface)] border border-[var(--border)] rounded-2xl shadow-2xl p-5 space-y-4">
             <div className="flex items-center gap-3">
@@ -1965,7 +2004,7 @@ const UserManagement = () => {
       {showRejectModal && rejectingUser && (
         <div 
           onClick={(e) => { if (e.target === e.currentTarget && !isSubmittingReject) setShowRejectModal(false); }}
-          className="fixed inset-0 bg-black/50 backdrop-blur-xs z-50 flex items-center justify-center p-4 animate-in fade-in duration-150"
+          className="data-mobile-sheet fixed inset-0 bg-black/50 backdrop-blur-xs z-50 flex items-center justify-center p-4 animate-in fade-in duration-150"
         >
           <div className="w-full max-w-md bg-[var(--bg-surface)] border border-[var(--border)] rounded-2xl shadow-xl p-5 space-y-3.5">
             <div className="flex items-center justify-between pb-2 border-b border-[var(--border)]">
@@ -2057,7 +2096,7 @@ const UserManagement = () => {
             {toast.type === 'success' && <CheckCircle2 size={15} className="text-emerald-400 shrink-0" />}
             {toast.type === 'error' && <AlertCircle size={15} className="text-rose-400 shrink-0" />}
             {toast.type === 'info' && <Info size={15} className="text-blue-400 shrink-0" />}
-            
+
             <span className="leading-snug">{toast.message}</span>
 
             <button

@@ -168,27 +168,27 @@ const ProjectLocationPicker = ({ open, onClose, onSelect, latitude, longitude, l
   const canUse = pin && address && !loading && !mapError && !resolving;
 
   return createPortal(
-    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/65 p-3 backdrop-blur-sm sm:p-5"
+    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/65 backdrop-blur-sm sm:p-5"
       onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
       <section role="dialog" aria-modal="true" aria-labelledby="listing-map-title"
-        className="flex h-[86vh] max-h-[850px] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--bg-surface)] shadow-2xl">
-        <header className="flex shrink-0 items-start justify-between gap-4 border-b border-[var(--border)] p-4">
+        className="flex h-dvh w-full min-w-0 flex-col overflow-y-auto overscroll-contain sm:h-[86dvh] sm:max-h-[850px] sm:max-w-4xl sm:rounded-2xl sm:border border-[var(--border)] bg-[var(--bg-surface)] shadow-2xl">
+        <header className="flex shrink-0 items-start justify-between gap-3 border-b border-[var(--border)] px-3 pb-2 pt-[max(.75rem,env(safe-area-inset-top))] sm:p-4">
           <div>
             <h2 id="listing-map-title" className="text-sm font-bold text-[var(--text-primary)]">Choose location on Google Maps</h2>
             <p className="mt-1 text-xs text-[var(--text-muted)]">Find the area, then place the pin on the exact site.</p>
           </div>
-          <button type="button" onClick={onClose} className="rounded-lg p-2 hover:bg-[var(--bg-muted)]" aria-label="Close map picker"><X size={18} /></button>
+          <button type="button" onClick={onClose} className="inline-grid size-11 shrink-0 place-items-center rounded-lg hover:bg-[var(--bg-muted)]" aria-label="Close map picker"><X size={18} /></button>
         </header>
         <form onSubmit={searchLocation} className="flex shrink-0 gap-2 border-b border-[var(--border)] p-3">
           <input aria-label="Search map" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search a locality or landmark"
             disabled={loading || Boolean(mapError)} className="min-w-0 flex-1 rounded-xl border border-[var(--border)] bg-[var(--bg-muted)] px-3 text-xs outline-none focus:border-brand" />
           <button type="submit" disabled={loading || Boolean(mapError) || searching || !query.trim()}
-            className="inline-flex h-10 items-center gap-2 rounded-xl bg-brand px-4 text-xs font-bold text-white disabled:opacity-50">
+            className="inline-flex h-11 shrink-0 items-center gap-2 rounded-xl bg-brand px-3 sm:px-4 text-xs font-bold text-white disabled:opacity-50">
             {searching ? <LoaderCircle size={15} className="animate-spin" /> : <Search size={15} />} Search
           </button>
         </form>
         {searchError && <p role="alert" className="px-4 py-2 text-xs text-rose-500">{searchError}</p>}
-        <div className="relative min-h-0 flex-1 bg-[var(--bg-muted)]">
+        <div className="relative min-h-40 flex-1 bg-[var(--bg-muted)]">
           <div ref={canvas} aria-label="Listing map" className="absolute inset-0" />
           {(loading || mapError) && (
             <div role={mapError ? 'alert' : 'status'} className="absolute inset-0 grid place-items-center bg-[var(--bg-muted)] px-8 text-center text-xs text-[var(--text-muted)]">
@@ -202,16 +202,16 @@ const ProjectLocationPicker = ({ open, onClose, onSelect, latitude, longitude, l
             </button>
           )}
         </div>
-        <footer className="shrink-0 border-t border-[var(--border)] p-4">
+        <footer className="shrink-0 border-t border-[var(--border)] px-3 pt-3 pb-[max(.75rem,env(safe-area-inset-bottom))] sm:p-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="min-w-0 flex-1 text-xs text-[var(--text-muted)]" aria-live="polite">
+            <div className="min-w-0 basis-full break-words text-xs text-[var(--text-muted)] sm:flex-1" aria-live="polite">
               {resolving ? 'Finding the address for this pin…' : address?.fullAddress || addressError || 'No location selected.'}
               {addressError && pin && <button type="button" onClick={() => lookup.current?.(pin)} className="ml-2 font-semibold text-brand">Retry address</button>}
             </div>
-            <div className="flex gap-2">
-              <button type="button" onClick={onClose} className="h-9 rounded-xl border border-[var(--border)] px-3 text-xs font-semibold">Cancel</button>
+            <div className="flex w-full gap-2 sm:w-auto">
+              <button type="button" onClick={onClose} className="min-h-11 rounded-xl border border-[var(--border)] px-3 text-xs font-semibold">Cancel</button>
               <button type="button" disabled={!canUse} onClick={() => onSelect({ latitude: pin.lat, longitude: pin.lng, address })}
-                className="inline-flex h-9 items-center gap-2 rounded-xl bg-brand px-3 text-xs font-bold text-white disabled:cursor-not-allowed disabled:opacity-50">
+                className="inline-flex min-h-11 flex-1 items-center justify-center gap-2 sm:flex-initial rounded-xl bg-brand px-3 text-xs font-bold text-white disabled:cursor-not-allowed disabled:opacity-50">
                 <MapPin size={14} /> Use this location
               </button>
             </div>

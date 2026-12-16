@@ -196,13 +196,13 @@ export default function ContactManagement() {
         </div>
 
         {/* Header Right Actions */}
-        <div className="flex items-center gap-2 self-start sm:self-auto shrink-0">
+        <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto min-w-0 sm:shrink-0">
           {/* View Mode Toggle */}
           <div className="inline-flex items-center p-0.5 bg-[var(--bg-muted)] rounded-lg border border-[var(--border)] text-xs">
             <button
               type="button"
               onClick={() => setViewMode('split')}
-              className={`w-6 h-6 flex items-center justify-center rounded-md transition-all cursor-pointer ${
+              className={`w-9 h-9 sm:w-6 sm:h-6 flex items-center justify-center rounded-md transition-all cursor-pointer ${
                 viewMode === 'split' ? 'bg-[var(--bg-surface)] text-brand shadow-2xs font-bold' : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
               }`}
               title="Split View (Side by Side)"
@@ -236,7 +236,7 @@ export default function ContactManagement() {
             <button
               type="button"
               onClick={() => { setForm(saved); showToast('Unsaved changes discarded.', 'info'); }}
-              className="h-7.5 flex items-center gap-1 px-2.5 rounded-lg border border-[var(--border)] text-[var(--text-muted)] text-[11px] font-semibold hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)] transition-colors cursor-pointer"
+              className="min-h-10 sm:min-h-0 sm:h-7.5 flex items-center gap-1 px-2.5 rounded-lg border border-[var(--border)] text-[var(--text-muted)] text-[11px] font-semibold hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)] transition-colors cursor-pointer"
             >
               <RotateCcw size={12} />
               <span>Revert</span>
@@ -248,7 +248,7 @@ export default function ContactManagement() {
             type="button"
             onClick={handleSave}
             disabled={isSaving || !hasChanges}
-            className="h-7.5 flex items-center gap-1.5 px-3.5 rounded-lg text-xs font-bold text-white transition-all disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer shadow-2xs active:scale-95 bg-brand hover:bg-brand-dark"
+            className="min-h-10 sm:min-h-0 sm:h-7.5 flex items-center gap-1.5 px-3.5 rounded-lg text-xs font-bold text-white transition-all disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer shadow-2xs active:scale-95 bg-brand hover:bg-brand-dark"
           >
             {isSaving ? <Loader2 size={13} className="animate-spin" /> : <Save size={13} />}
             <span>{isSaving ? 'Saving...' : 'Save Live'}</span>
@@ -268,7 +268,7 @@ export default function ContactManagement() {
           <div className={`${viewMode === 'split' ? 'lg:col-span-7 xl:col-span-6' : 'w-full'} space-y-3`}>
             
             {/* Category Segmented Navigation Pills */}
-            <div className="bg-[var(--bg-surface)] border border-[var(--border)] rounded-xl p-1 flex items-center gap-1 overflow-x-auto shadow-2xs">
+            <div className="bg-[var(--bg-surface)] border border-[var(--border)] rounded-xl p-1 flex flex-wrap items-center gap-1 shadow-2xs">
               {[
                 { id: 'channels', label: 'Phone & WhatsApp', icon: Phone },
                 { id: 'location', label: 'Office & Maps', icon: MapPin },
@@ -298,7 +298,7 @@ export default function ContactManagement() {
             {/* TAB CONTENT: Channels & Phone */}
             {activeTab === 'channels' && (
               <div className="bg-[var(--bg-surface)] border border-[var(--border)] rounded-xl p-3.5 space-y-3 shadow-2xs animate-fadeIn">
-                <div className="border-b border-[var(--border)] pb-2 flex items-center justify-between">
+                <div className="border-b border-[var(--border)] pb-2 flex flex-wrap items-center justify-between gap-2">
                   <div>
                     <h3 className="text-xs font-bold text-[var(--text-primary)]">Public Contact Channels</h3>
                     <p className="text-[10.5px] text-[var(--text-muted)]">Direct calling lines, WhatsApp chat, and official email inboxes</p>
@@ -381,7 +381,7 @@ export default function ContactManagement() {
             {/* TAB CONTENT: Location & Maps */}
             {activeTab === 'location' && (
               <div className="bg-[var(--bg-surface)] border border-[var(--border)] rounded-xl p-3.5 space-y-3 shadow-2xs animate-fadeIn">
-                <div className="border-b border-[var(--border)] pb-2 flex items-center justify-between">
+                <div className="border-b border-[var(--border)] pb-2 flex flex-wrap items-center justify-between gap-2">
                   <div>
                     <h3 className="text-xs font-bold text-[var(--text-primary)]">Office Address & Maps</h3>
                     <p className="text-[10.5px] text-[var(--text-muted)]">Registered headquarters location and map navigation link</p>
@@ -456,7 +456,7 @@ export default function ContactManagement() {
             {/* TAB CONTENT: Hours & SLA */}
             {activeTab === 'hours' && (
               <div className="bg-[var(--bg-surface)] border border-[var(--border)] rounded-xl p-3.5 space-y-3 shadow-2xs animate-fadeIn">
-                <div className="border-b border-[var(--border)] pb-2 flex items-center justify-between">
+                <div className="border-b border-[var(--border)] pb-2 flex flex-wrap items-center justify-between gap-2">
                   <div>
                     <h3 className="text-xs font-bold text-[var(--text-primary)]">Working Hours & Commitments</h3>
                     <p className="text-[10.5px] text-[var(--text-muted)]">Helpdesk operating availability and inquiry turnaround SLA</p>
@@ -497,7 +497,7 @@ export default function ContactManagement() {
             {/* TAB CONTENT: Page Intro */}
             {activeTab === 'page' && (
               <div className="bg-[var(--bg-surface)] border border-[var(--border)] rounded-xl p-3.5 space-y-3 shadow-2xs animate-fadeIn">
-                <div className="border-b border-[var(--border)] pb-2 flex items-center justify-between">
+                <div className="border-b border-[var(--border)] pb-2 flex flex-wrap items-center justify-between gap-2">
                   <div>
                     <h3 className="text-xs font-bold text-[var(--text-primary)]">Page Headings & Intro</h3>
                     <p className="text-[10.5px] text-[var(--text-muted)]">Headline and introductory description displayed on the Contact Us web page</p>
@@ -544,7 +544,7 @@ export default function ContactManagement() {
             
             <div className="bg-[var(--bg-surface)] border border-[var(--border)] rounded-xl overflow-hidden shadow-2xs">
               {/* Preview Header Bar */}
-              <div className="px-3.5 py-2 border-b border-[var(--border)] bg-[var(--bg-muted)]/40 flex items-center justify-between">
+              <div className="px-3.5 py-2 border-b border-[var(--border)] bg-[var(--bg-muted)]/40 flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-1.5">
                   <Badge.Active size="xs">Live Public Card Preview</Badge.Active>
                 </div>

@@ -1,0 +1,114 @@
+/* Admin data pages: the same cells and actions form complete mobile records. */
+.data-mobile-select, .data-mobile-sort { display: none; }
+.adaptive-data-value { display: contents; }
+
+@media (max-width: 1023px) {
+  .admin-data-page { min-width: 0; max-width: 100%; }
+  .admin-data-page .adaptive-data-scroll { overflow: visible; min-width: 0; position: relative; }
+  .admin-data-page :has(> .adaptive-data-scroll) { overflow: visible; }
+  .admin-data-page .adaptive-data-table { display: block; min-width: 0; width: 100%; }
+  .adaptive-data-table > colgroup { display: none; }
+  .adaptive-data-table > thead input { visibility: hidden; }
+  .adaptive-data-table > thead {
+    position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden;
+    clip-path: inset(50%); white-space: nowrap;
+  }
+  .adaptive-data-table > tbody {
+    display: grid; grid-template-columns: minmax(0, 1fr); align-items: start;
+    gap: .625rem; padding: .625rem; background: var(--bg-muted);
+  }
+  .adaptive-data-table > tbody > tr {
+    display: flex; flex-direction: column; gap: 0; min-width: 0;
+    border: 1px solid var(--border); border-radius: .75rem; background: var(--bg-surface);
+    overflow: visible; box-shadow: 0 1px 2px rgb(0 0 0 / .04);
+  }
+  .adaptive-data-table > tbody > tr > td {
+    display: block; min-width: 0; max-width: 100%; overflow: visible;
+    white-space: normal; text-align: start; padding: .45rem .65rem; overflow-wrap: anywhere;
+  }
+  .adaptive-data-table td[data-mobile-label] {
+    display: grid; grid-template-columns: minmax(5.25rem, 35%) minmax(0, 1fr);
+    column-gap: .5rem; align-items: start;
+  }
+  .adaptive-data-table td[data-mobile-label] + td[data-mobile-label]:not([data-mobile-lead]) {
+    border-top: 1px solid color-mix(in srgb, var(--border) 65%, transparent);
+  }
+  .adaptive-data-table td[data-mobile-label]::before {
+    color: var(--text-muted); font-size: .6875rem; font-weight: 600;
+    line-height: 1.3; padding-block-start: .15rem; content: attr(data-mobile-label);
+  }
+  .adaptive-data-table .adaptive-data-value { display: block; min-width: 0; text-align: start; }
+  .adaptive-data-table td[data-mobile-lead] {
+    display: grid; gap: .25rem; grid-template-columns: minmax(0, 1fr);
+    padding: .65rem; background: color-mix(in srgb, var(--bg-muted) 60%, var(--bg-surface));
+    border-radius: .7rem .7rem 0 0;
+  }
+  .adaptive-data-table td[data-mobile-lead]::before {
+    padding: 0; font-size: .625rem; letter-spacing: .045em; text-transform: uppercase;
+  }
+  .adaptive-data-table td[data-mobile-lead] .adaptive-data-value { font-weight: 650; }
+  .adaptive-data-table td[data-mobile-actions] {
+    align-items: center; min-height: 3rem; padding-block: .375rem;
+    background: color-mix(in srgb, var(--bg-muted) 55%, var(--bg-surface));
+    border-radius: 0 0 .7rem .7rem;
+  }
+  .adaptive-data-table td[data-mobile-actions] .adaptive-data-value > div {
+    display: flex; flex-wrap: wrap; justify-content: flex-start; gap: .375rem;
+  }
+  .adaptive-data-table td[data-mobile-actions] .adaptive-data-value > div > :is(button, a) {
+    min-height: 2.25rem; min-width: 2.25rem;
+  }
+  .adaptive-data-table td[data-mobile-actions] .row-actions-dropdown > div.absolute {
+    position: static; width: 100%; min-width: 0; text-align: start; animation: none; flex-basis: 100%;
+  }
+  .adaptive-data-table td[data-mobile-actions] .row-actions-dropdown:has(> div.absolute) {
+    display: flex; width: 100%;
+  }
+  .adaptive-data-table td[colspan] { text-align: center; }
+  .adaptive-data-table td :is(.truncate, .whitespace-nowrap) { white-space: normal; overflow: visible; text-overflow: clip; }
+  .adaptive-data-table td :is(.flex, .inline-flex) { min-width: 0; }
+  .adaptive-data-table td .text-center { text-align: start; }
+  .adaptive-data-table td .adaptive-data-value > .justify-center { justify-content: flex-start; }
+  .adaptive-data-table td[data-mobile-actions] .absolute { max-width: 100%; }
+  .data-mobile-select { display: flex; min-height: 44px; align-items: center; gap: .625rem; margin: 0 .625rem; }
+  .data-mobile-sort { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+  .data-mobile-select input, .adaptive-data-table td[data-mobile-select] input { width: 1.125rem; height: 1.125rem; }
+  .adaptive-data-table td[data-mobile-select] { order: 1; align-items: center; }
+  .adaptive-data-table td[data-mobile-actions] { order: 2; }
+  .data-mobile-rail { max-width: 100%; min-width: 0; }
+  .data-mobile-rail > :is(button, select) { min-height: 2.5rem; }
+}
+
+@media (max-height: 700px) {
+  .admin-data-page .data-mobile-sheet > div:not(.fixed):not(.absolute) {
+    max-height: calc(100dvh - 2rem); overflow: auto; overscroll-behavior: contain;
+  }
+}
+
+@media (max-width: 639px) {
+  .admin-data-page .data-mobile-sheet { align-items: flex-end; padding: 0; }
+  .admin-data-page .data-mobile-sheet > div:not(.fixed):not(.absolute) {
+    width: 100%; max-width: none; min-width: 0;
+    max-height: calc(100dvh - max(3rem, env(safe-area-inset-top)));
+    overflow: auto; overscroll-behavior: contain;
+    border-radius: 1.25rem 1.25rem 0 0; padding-bottom: max(.75rem, env(safe-area-inset-bottom));
+  }
+  .admin-data-page .data-mobile-drawer { width: 100%; max-width: none; min-width: 0; padding-left: 0; }
+  .admin-data-page .data-mobile-drawer-body { width: 100%; max-width: none; min-width: 0; height: 100dvh; max-height: 100dvh; padding-bottom: env(safe-area-inset-bottom); }
+  .admin-data-page .data-mobile-footer { flex-wrap: wrap; gap: .5rem; }
+  .data-mobile-footer > :is(button, a) { min-height: 2.75rem; }
+  .data-mobile-drawer-body > .overflow-y-auto { min-height: 0; overscroll-behavior: contain; }
+  .data-mobile-sheet :is(button, a)[title="Close"], .data-mobile-drawer-body :is(button, a)[title^="Close"] { min-height: 2.75rem; min-width: 2.75rem; }
+  .data-mobile-toolbar > .data-mobile-search { flex-basis: 100%; width: 100%; }
+  .data-mobile-toolbar :is(input:not([type="checkbox"]):not([type="radio"]), select) { min-height: 2.75rem; }
+  .data-mobile-chart-grid > * { min-width: 0; }
+}
+
+@media (max-width: 379px) {
+  .adaptive-data-table > tbody { padding: .5rem; gap: .5rem; }
+  .adaptive-data-table td[data-mobile-label]:not([data-mobile-lead]) { grid-template-columns: minmax(4.75rem, 34%) minmax(0, 1fr); }
+}
+
+@media (min-width: 768px) and (max-width: 1023px) {
+  .adaptive-data-table > tbody:has(> tr:nth-child(2)) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

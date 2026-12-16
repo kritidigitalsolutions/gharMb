@@ -1,3 +1,4 @@
+import './content-mobile.css';
 import React, { useState, useEffect } from 'react';
 import AdminLoader from '../components/common/AdminLoader';
 import { Link } from 'react-router-dom';
@@ -504,7 +505,7 @@ const InsightsCategories = () => {
           </div>
         ) : (
           <div className="w-full overflow-x-auto custom-scrollbar">
-            <table className="w-full text-left border-collapse table-fixed min-w-[650px]">
+            <table role="table" className="content-mobile-table mobile-InsightsCategories w-full text-left border-collapse table-fixed min-w-[650px]">
               <colgroup>
                 <col className="w-[5%]" />
                 <col className="w-[30%]" />
@@ -514,9 +515,9 @@ const InsightsCategories = () => {
                 <col className="w-[10%]" />
                 <col className="w-[10%]" />
               </colgroup>
-              <thead>
-                <tr className="border-b border-[var(--border)] bg-[var(--bg-muted)]/50 text-[11px] font-semibold text-[var(--text-muted)]">
-                  <th className="py-2 px-2 text-center align-middle">
+              <thead role="rowgroup">
+                <tr role="row" className="border-b border-[var(--border)] bg-[var(--bg-muted)]/50 text-[11px] font-semibold text-[var(--text-muted)]">
+                  <th role="columnheader" className="py-2 px-2 text-center align-middle">
                     <input
                       type="checkbox"
                       checked={isAllSelected}
@@ -528,15 +529,15 @@ const InsightsCategories = () => {
                       title="Select all"
                     />
                   </th>
-                  <th className="py-2 px-3 align-middle">Category</th>
-                  <th className="py-2 px-3 align-middle">Slug Key</th>
-                  <th className="py-2 px-3 align-middle">Articles Count</th>
-                  <th className="py-2 px-3 align-middle text-center">Status</th>
-                  <th className="py-2 px-3 align-middle">Created</th>
-                  <th className="py-2 pl-2 pr-4 text-right align-middle">Actions</th>
+                  <th role="columnheader" className="py-2 px-3 align-middle">Category</th>
+                  <th role="columnheader" className="py-2 px-3 align-middle">Slug Key</th>
+                  <th role="columnheader" className="py-2 px-3 align-middle">Articles Count</th>
+                  <th role="columnheader" className="py-2 px-3 align-middle text-center">Status</th>
+                  <th role="columnheader" className="py-2 px-3 align-middle">Created</th>
+                  <th role="columnheader" className="py-2 pl-2 pr-4 text-right align-middle">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[var(--border)] text-xs">
+              <tbody role="rowgroup" className="divide-y divide-[var(--border)] text-xs">
                 {filteredCategories.map((cat) => {
                   const isSelected = selectedCatIds.includes(cat._id);
                   const createdDate = cat.createdAt
@@ -556,35 +557,35 @@ const InsightsCategories = () => {
                           : 'hover:bg-[var(--bg-muted)]/40'
                       }`}
                     >
-                      <td className="py-1.5 px-2 text-center align-middle">
+                      <td role="cell" className="py-1.5 px-2 text-center align-middle"><div className="content-mobile-value">
                         <input
                           type="checkbox"
                           checked={isSelected}
                           onChange={() => handleToggleSelectOne(cat._id)}
                           className="w-3.5 h-3.5 rounded accent-brand cursor-pointer"
                         />
-                      </td>
+                      </div></td>
 
-                      <td className="py-1.5 px-3 font-medium text-[var(--text-primary)] align-middle min-w-0">
+                      <td role="cell" className="py-1.5 px-3 font-medium text-[var(--text-primary)] align-middle min-w-0"><div className="content-mobile-value">
                         <div className="flex items-center gap-2 min-w-0">
                           <div className="w-6 h-6 rounded-md bg-[var(--bg-muted)] flex items-center justify-center text-slate-500 shrink-0">
                             <Folder size={12} />
                           </div>
                           <span className="font-semibold text-xs truncate">{cat.name}</span>
                         </div>
-                      </td>
+                      </div></td>
 
-                      <td className="py-1.5 px-3 font-mono text-[10px] text-[var(--text-muted)] align-middle min-w-0 truncate">
+                      <td role="cell" className="py-1.5 px-3 font-mono text-[10px] text-[var(--text-muted)] align-middle min-w-0 truncate"><div className="content-mobile-value">
                         /{cat.slug}
-                      </td>
+                      </div></td>
 
-                      <td className="py-1.5 px-3 align-middle min-w-0">
+                      <td role="cell" className="py-1.5 px-3 align-middle min-w-0"><div className="content-mobile-value">
                         <Badge color="sky" variant="pastel" size="xs" icon={<FileText size={10} className="shrink-0" />}>
                           {cat.articleCount || 0} article{cat.articleCount === 1 ? '' : 's'}
                         </Badge>
-                      </td>
+                      </div></td>
 
-                      <td className="py-1.5 px-3 text-center align-middle whitespace-nowrap">
+                      <td role="cell" className="py-1.5 px-3 text-center align-middle whitespace-nowrap"><div className="content-mobile-value">
                         <button
                           type="button"
                           onClick={() => handleToggleActive(cat)}
@@ -597,13 +598,13 @@ const InsightsCategories = () => {
                             <Badge.Offline size="xs">Hidden</Badge.Offline>
                           )}
                         </button>
-                      </td>
+                      </div></td>
 
-                      <td className="py-1.5 px-3 text-[10px] text-[var(--text-muted)] whitespace-nowrap align-middle">
+                      <td role="cell" className="py-1.5 px-3 text-[10px] text-[var(--text-muted)] whitespace-nowrap align-middle"><div className="content-mobile-value">
                         {createdDate}
-                      </td>
+                      </div></td>
 
-                      <td className="py-1.5 pl-2 pr-4 text-right whitespace-nowrap align-middle">
+                      <td role="cell" className="py-1.5 pl-2 pr-4 text-right whitespace-nowrap align-middle"><div className="content-mobile-value">
                         <div className="inline-flex items-center justify-end gap-1 shrink-0">
                           <button
                             onClick={() => handleOpenEdit(cat)}
@@ -621,7 +622,7 @@ const InsightsCategories = () => {
                             <Trash2 size={12} />
                           </button>
                         </div>
-                      </td>
+                      </div></td>
                     </tr>
                   );
                 })}
@@ -633,7 +634,7 @@ const InsightsCategories = () => {
 
       {/* Add / Edit Category Modal */}
       {modalState.open && (
-        <div className="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4 animate-in fade-in duration-150">
+        <div className="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4 animate-in fade-in duration-150 content-phone-modal">
           <div className="bg-[var(--bg-surface)] rounded-xl border border-[var(--border)] max-w-sm w-full p-5 shadow-xl space-y-4">
             <div className="flex items-center justify-between border-b border-[var(--border)] pb-3">
               <h3 className="text-sm font-semibold text-[var(--text-primary)]">
@@ -723,7 +724,7 @@ const InsightsCategories = () => {
 
       {/* Delete Modal with Safeguard */}
       {deleteModal.open && deleteModal.category && (
-        <div className="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4 animate-in fade-in duration-150">
+        <div className="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4 animate-in fade-in duration-150 content-phone-modal">
           <div className="bg-[var(--bg-surface)] rounded-xl border border-[var(--border)] max-w-sm w-full p-5 shadow-xl space-y-4">
             <div className="flex items-center gap-3">
               <div className="w-10 h-10 rounded-lg bg-red-50 dark:bg-red-950/50 text-red-600 flex items-center justify-center shrink-0">
@@ -797,7 +798,7 @@ const InsightsCategories = () => {
 
       {/* Bulk Delete Modal */}
       {showBulkDeleteModal && (
-        <div className="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4 animate-in fade-in duration-150">
+        <div className="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4 animate-in fade-in duration-150 content-phone-modal">
           <div className="bg-[var(--bg-surface)] rounded-xl border border-[var(--border)] max-w-sm w-full p-5 shadow-xl space-y-4">
             <div className="flex items-center gap-3">
               <div className="w-10 h-10 rounded-lg bg-red-50 dark:bg-red-950/50 text-red-600 flex items-center justify-center shrink-0">

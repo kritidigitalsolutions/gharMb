@@ -1,3 +1,4 @@
+import './content-mobile.css';
 import React, { useState, useEffect } from 'react';
 import AdminLoader from '../components/common/AdminLoader';
 import { useNavigate, Link } from 'react-router-dom';
@@ -489,7 +490,7 @@ const FaqManagement = () => {
       {/* Table Card */}
       <div className="rounded-xl bg-[var(--bg-surface)] border border-[var(--border)] shadow-xs overflow-hidden">
         <div className="w-full overflow-x-auto custom-scrollbar">
-          <table className="w-full text-left border-collapse table-fixed min-w-[700px]">
+          <table role="table" className="content-mobile-table mobile-FaqManagement w-full text-left border-collapse table-fixed min-w-[700px]">
             <colgroup>
               <col className="w-[5%]" />
               <col className="w-[5%]" />
@@ -498,9 +499,9 @@ const FaqManagement = () => {
               <col className="w-[11%]" />
               <col className="w-[9%]" />
             </colgroup>
-            <thead>
-              <tr className="border-b border-[var(--border)] bg-[var(--bg-muted)]/60 text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
-                <th className="py-2 px-2 text-center align-middle">
+            <thead role="rowgroup">
+              <tr role="row" className="border-b border-[var(--border)] bg-[var(--bg-muted)]/60 text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
+                <th role="columnheader" className="py-2 px-2 text-center align-middle">
                   <button
                     type="button"
                     onClick={handleToggleSelectAll}
@@ -520,17 +521,17 @@ const FaqManagement = () => {
                     )}
                   </button>
                 </th>
-                <th className="py-2 px-2 text-center font-mono align-middle">#</th>
-                <th className="py-2 px-3 align-middle">Question</th>
-                <th className="py-2 px-3 align-middle">Category</th>
-                <th className="py-2 px-3 text-center align-middle">Status</th>
-                <th className="py-2 px-3 text-right align-middle">Actions</th>
+                <th role="columnheader" className="py-2 px-2 text-center font-mono align-middle">#</th>
+                <th role="columnheader" className="py-2 px-3 align-middle">Question</th>
+                <th role="columnheader" className="py-2 px-3 align-middle">Category</th>
+                <th role="columnheader" className="py-2 px-3 text-center align-middle">Status</th>
+                <th role="columnheader" className="py-2 px-3 text-right align-middle">Actions</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[var(--border)] text-xs">
+            <tbody role="rowgroup" className="divide-y divide-[var(--border)] text-xs">
               {isLoading ? (
-                <tr>
-                  <td colSpan={6} className="py-12 text-center">
+                <tr role="row">
+                  <td role="cell" colSpan={6} className="py-12 text-center">
                     <AdminLoader
                       text="Loading frequently asked questions..."
                       subtext="Fetching categorized FAQ inventory"
@@ -539,8 +540,8 @@ const FaqManagement = () => {
                   </td>
                 </tr>
               ) : error ? (
-                <tr>
-                  <td colSpan={6} className="py-12 text-center text-red-500">
+                <tr role="row">
+                  <td role="cell" colSpan={6} className="py-12 text-center text-red-500">
                     <AlertCircle size={22} className="mx-auto mb-2 opacity-60" />
                     <p className="text-xs font-semibold">{error}</p>
                     <button
@@ -552,8 +553,8 @@ const FaqManagement = () => {
                   </td>
                 </tr>
               ) : faqs.length === 0 ? (
-                <tr>
-                  <td colSpan={6} className="py-16 text-center">
+                <tr role="row">
+                  <td role="cell" colSpan={6} className="py-16 text-center">
                     <div className="w-12 h-12 rounded-xl bg-[var(--bg-muted)] flex items-center justify-center mx-auto mb-3 border border-[var(--border)] text-slate-400">
                       <Search size={18} />
                     </div>
@@ -595,7 +596,7 @@ const FaqManagement = () => {
                       }`}
                     >
                       {/* Checkbox */}
-                      <td className="py-1.5 px-2 text-center align-middle">
+                      <td role="cell" className="py-1.5 px-2 text-center align-middle"><div className="content-mobile-value">
                         <button
                           type="button"
                           onClick={() => handleToggleSelectOne(faq._id)}
@@ -605,32 +606,32 @@ const FaqManagement = () => {
                         >
                           {isSelected ? <CheckSquare size={14} /> : <Square size={14} />}
                         </button>
-                      </td>
+                      </div></td>
 
                       {/* S.No */}
-                      <td className="py-1.5 px-2 text-center font-mono text-[11px] text-[var(--text-muted)] align-middle">
+                      <td role="cell" className="py-1.5 px-2 text-center font-mono text-[11px] text-[var(--text-muted)] align-middle"><div className="content-mobile-value">
                         {index + 1}
-                      </td>
+                      </div></td>
 
                       {/* Question & Answer Excerpt */}
-                      <td className="py-1.5 px-3 align-middle min-w-0">
+                      <td role="cell" className="py-1.5 px-3 align-middle min-w-0"><div className="content-mobile-value">
                         <div className="font-semibold text-xs text-[var(--text-primary)] truncate group-hover:text-brand transition-colors">
                           {faq.question}
                         </div>
                         <div className="text-[10px] text-[var(--text-muted)] truncate mt-0.5">
                           {faq.answer}
                         </div>
-                      </td>
+                      </div></td>
 
                       {/* Category */}
-                      <td className="py-1.5 px-3 align-middle whitespace-nowrap min-w-0">
+                      <td role="cell" className="py-1.5 px-3 align-middle whitespace-nowrap min-w-0"><div className="content-mobile-value">
                         <Badge color="purple" variant="pastel" size="xs" icon={<Folder size={10} className="shrink-0" />}>
                           {faq.category?.name || 'Uncategorized'}
                         </Badge>
-                      </td>
+                      </div></td>
 
                       {/* Status */}
-                      <td className="py-1.5 px-3 text-center align-middle whitespace-nowrap">
+                      <td role="cell" className="py-1.5 px-3 text-center align-middle whitespace-nowrap"><div className="content-mobile-value">
                         <button
                           type="button"
                           onClick={() => handleToggleStatus(faq)}
@@ -643,10 +644,10 @@ const FaqManagement = () => {
                             <Badge.Offline size="xs">Inactive</Badge.Offline>
                           )}
                         </button>
-                      </td>
+                      </div></td>
 
                       {/* Actions */}
-                      <td className="py-1.5 px-3 text-right align-middle whitespace-nowrap">
+                      <td role="cell" className="py-1.5 px-3 text-right align-middle whitespace-nowrap"><div className="content-mobile-value">
                         <div className="inline-flex items-center justify-end gap-1 shrink-0">
                           <button
                             type="button"
@@ -672,7 +673,7 @@ const FaqManagement = () => {
                             <Trash2 size={12} />
                           </button>
                         </div>
-                      </td>
+                      </div></td>
                     </tr>
                   );
                 })
@@ -697,7 +698,7 @@ const FaqManagement = () => {
 
       {/* --- ADD / EDIT MODAL --- */}
       {modalState.open && (
-        <div className="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4 animate-in fade-in duration-150">
+        <div className="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4 animate-in fade-in duration-150 content-phone-modal">
           <div className="bg-[var(--bg-surface)] rounded-xl border border-[var(--border)] max-w-lg w-full p-5 shadow-xl space-y-4">
             <div className="flex items-center justify-between border-b border-[var(--border)] pb-3">
               <h3 className="text-sm font-semibold text-[var(--text-primary)]">
@@ -809,7 +810,7 @@ const FaqManagement = () => {
 
       {/* --- SINGLE DELETE MODAL --- */}
       {deleteModal.open && (
-        <div className="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4 animate-in fade-in duration-150">
+        <div className="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4 animate-in fade-in duration-150 content-phone-modal">
           <div className="bg-[var(--bg-surface)] rounded-xl border border-[var(--border)] max-w-sm w-full p-5 shadow-xl space-y-4">
             <div className="flex items-center gap-3">
               <div className="w-10 h-10 rounded-lg bg-red-50 dark:bg-red-950/50 text-red-600 flex items-center justify-center shrink-0">
@@ -852,7 +853,7 @@ const FaqManagement = () => {
 
       {/* --- BULK DELETE MODAL --- */}
       {showBulkDeleteModal && (
-        <div className="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4 animate-in fade-in duration-150">
+        <div className="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4 animate-in fade-in duration-150 content-phone-modal">
           <div className="bg-[var(--bg-surface)] rounded-xl border border-[var(--border)] max-w-sm w-full p-5 shadow-xl space-y-4">
             <div className="flex items-center gap-3">
               <div className="w-10 h-10 rounded-lg bg-red-50 dark:bg-red-950/50 text-red-600 flex items-center justify-center shrink-0">

@@ -1,3 +1,4 @@
+import './AdminDataResponsive.css';
 import React, { useState, useEffect, useCallback } from 'react';
 import AdminLoader from '../components/common/AdminLoader';
 import CallContactModal from '../components/common/CallContactModal';
@@ -361,8 +362,8 @@ export default function WebInquiries() {
   };
 
   return (
-    <div className="max-w-7xl mx-auto space-y-6 pb-16">
-      
+    <div className="admin-data-page max-w-7xl mx-auto space-y-6 pb-16">
+
       {/* Toast Notification */}
       {toast.show && (
         <div
@@ -441,7 +442,7 @@ export default function WebInquiries() {
           02 — TABS & FILTER CONTROLS
           ═══════════════════════════════════════════════════════════════ */}
       <div className="space-y-3">
-        
+
         {/* Navigation Tabs Bar */}
         <div className="flex items-center justify-between border-b border-[var(--border)]">
           <div className="flex items-center gap-1 overflow-x-auto no-scrollbar">
@@ -502,7 +503,7 @@ export default function WebInquiries() {
 
         {/* Search & Status Filter Controls */}
         <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
-          
+
           {/* Search Box */}
           <div className="relative flex-1 max-w-md">
             <Search
@@ -575,7 +576,7 @@ export default function WebInquiries() {
           04 — DATA TABLE
           ═══════════════════════════════════════════════════════════════ */}
       <div className="bg-[var(--bg-surface)] border border-[var(--border)] rounded-xl overflow-hidden shadow-xs">
-        
+
         {isLoading ? (
           <AdminLoader
             text="Loading inquiries..."
@@ -619,8 +620,12 @@ export default function WebInquiries() {
             )}
           </div>
         ) : (
-          <div className="w-full overflow-x-auto custom-scrollbar">
-            <table className="w-full text-left border-collapse table-fixed min-w-[850px]">
+          <div className="adaptive-data-scroll w-full overflow-x-auto custom-scrollbar">
+              <label className="data-mobile-select text-xs font-semibold text-[var(--text-primary)]">
+                <input type="checkbox" checked={isAllSelected} ref={(input) => { if (input) input.indeterminate = isSomeSelected; }} onChange={handleSelectAll} className="accent-brand" />
+                Select all visible inquiries
+              </label>
+            <table role="table" className="adaptive-data-table w-full text-left border-collapse table-fixed min-w-[850px]">
               <colgroup>
                 <col className="w-[4%]" />
                 <col className="w-[18%]" />
@@ -630,11 +635,12 @@ export default function WebInquiries() {
                 <col className="w-[10%]" />
                 <col className="w-[8%]" />
               </colgroup>
-              <thead>
-                <tr className="border-b border-[var(--border)] bg-[var(--bg-muted)]/40 text-[9.5px] font-semibold text-[var(--text-muted)] tracking-wider uppercase select-none">
-                  <th className="py-2 px-2 text-center align-middle">
+              <thead role="rowgroup">
+                <tr role="row" className="border-b border-[var(--border)] bg-[var(--bg-muted)]/40 text-[9.5px] font-semibold text-[var(--text-muted)] tracking-wider uppercase select-none">
+                  <th role="columnheader" scope="col" className="py-2 px-2 text-center align-middle">
                     <input
                       type="checkbox"
+                      aria-label="Select all visible inquiries"
                       checked={isAllSelected}
                       ref={(input) => {
                         if (input) input.indeterminate = isSomeSelected;
@@ -643,15 +649,15 @@ export default function WebInquiries() {
                       className="w-3.5 h-3.5 rounded border-[var(--border)] text-brand focus:ring-brand cursor-pointer accent-brand"
                     />
                   </th>
-                  <th className="py-2 px-3 align-middle">Reference & Type</th>
-                  <th className="py-2 px-3 align-middle">User Contact</th>
-                  <th className="py-2 px-3 align-middle">Role & Subject</th>
-                  <th className="py-2 px-3 align-middle">Date</th>
-                  <th className="py-2 px-3 align-middle">Status</th>
-                  <th className="py-2 pl-2 pr-3 align-middle text-right">Actions</th>
+                  <th role="columnheader" scope="col" className="py-2 px-3 align-middle">Reference & Type</th>
+                  <th role="columnheader" scope="col" className="py-2 px-3 align-middle">User Contact</th>
+                  <th role="columnheader" scope="col" className="py-2 px-3 align-middle">Role & Subject</th>
+                  <th role="columnheader" scope="col" className="py-2 px-3 align-middle">Date</th>
+                  <th role="columnheader" scope="col" className="py-2 px-3 align-middle">Status</th>
+                  <th role="columnheader" scope="col" className="py-2 pl-2 pr-3 align-middle text-right">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[var(--border)]/60 text-xs">
+              <tbody role="rowgroup" className="divide-y divide-[var(--border)]/60 text-xs">
                 {inquiries.map((item) => {
                   const isSelected = selectedIds.includes(item._id);
                   const formattedDate = new Date(item.createdAt).toLocaleDateString('en-IN', {
@@ -666,7 +672,7 @@ export default function WebInquiries() {
                   const isCopied = copiedField === (item.refId || item._id);
 
                   return (
-                    <tr
+                    <tr role="row"
                       key={item._id}
                       onClick={() => openDetails(item)}
                       className={`hover:bg-[var(--bg-muted)]/35 transition-colors cursor-pointer ${
@@ -674,20 +680,21 @@ export default function WebInquiries() {
                       }`}
                     >
                       {/* Checkbox */}
-                      <td
+                      <td role="cell" data-mobile-label="Select" data-mobile-select=""
                         className="py-1.5 px-2 text-center align-middle"
                         onClick={(e) => e.stopPropagation()}
-                      >
+                      ><div className="adaptive-data-value">
                         <input
                           type="checkbox"
+                          aria-label={`Select inquiry ${item.refId || item._id}`}
                           checked={isSelected}
                           onChange={(e) => handleSelectOne(item._id, e)}
                           className="w-3.5 h-3.5 rounded border-[var(--border)] text-brand focus:ring-brand cursor-pointer accent-brand"
                         />
-                      </td>
+                      </div></td>
 
                       {/* Reference & Type */}
-                      <td className="py-1.5 px-3 align-middle overflow-hidden">
+                      <td role="cell" data-mobile-label="Reference and type" data-mobile-lead="" className="py-1.5 px-3 align-middle overflow-hidden"><div className="adaptive-data-value">
                         <div className="flex items-center gap-1">
                           <button
                             type="button"
@@ -707,10 +714,10 @@ export default function WebInquiries() {
                           </button>
                         </div>
                         <div className="mt-0.5">{getTypeBadge(item.type)}</div>
-                      </td>
+                      </div></td>
 
                       {/* User Contact */}
-                      <td className="py-1.5 px-3 align-middle overflow-hidden">
+                      <td role="cell" data-mobile-label="User contact" className="py-1.5 px-3 align-middle overflow-hidden"><div className="adaptive-data-value">
                         <div className="flex items-center gap-2 min-w-0">
                           <div className="w-7 h-7 rounded-full bg-brand/10 text-brand font-bold text-[10.5px] flex items-center justify-center shrink-0 border border-brand/20">
                             {getInitials(item.fullName)}
@@ -753,10 +760,10 @@ export default function WebInquiries() {
                             </div>
                           </div>
                         </div>
-                      </td>
+                      </div></td>
 
                       {/* Role & Context */}
-                      <td className="py-1.5 px-3 align-middle overflow-hidden">
+                      <td role="cell" data-mobile-label="Role and subject" className="py-1.5 px-3 align-middle overflow-hidden"><div className="adaptive-data-value">
                         <div className="min-w-0">
                           <span className="font-semibold text-[var(--text-primary)] capitalize block text-xs truncate leading-tight">
                             {item.role || 'General Inquiry'}
@@ -768,24 +775,24 @@ export default function WebInquiries() {
                             {item.subject || item.message || item.reason || '—'}
                           </p>
                         </div>
-                      </td>
+                      </div></td>
 
                       {/* Date */}
-                      <td className="py-1.5 px-3 align-middle whitespace-nowrap overflow-hidden">
+                      <td role="cell" data-mobile-label="Date" className="py-1.5 px-3 align-middle whitespace-nowrap overflow-hidden"><div className="adaptive-data-value">
                         <div className="font-medium text-[var(--text-primary)] text-xs leading-tight">{formattedDate}</div>
                         <div className="text-[10px] text-[var(--text-muted)] mt-0.5 leading-tight">{formattedTime}</div>
-                      </td>
+                      </div></td>
 
                       {/* Status */}
-                      <td className="py-1.5 px-3 align-middle whitespace-nowrap overflow-hidden">
+                      <td role="cell" data-mobile-label="Status" className="py-1.5 px-3 align-middle whitespace-nowrap overflow-hidden"><div className="adaptive-data-value">
                         {getStatusBadge(item.status)}
-                      </td>
+                      </div></td>
 
                       {/* Action Buttons */}
-                      <td
+                      <td role="cell" data-mobile-label="Actions" data-mobile-actions=""
                         className="py-1.5 pl-2 pr-3 align-middle text-right whitespace-nowrap"
                         onClick={(e) => e.stopPropagation()}
-                      >
+                      ><div className="adaptive-data-value">
                         <div className="inline-flex items-center justify-end gap-1 shrink-0">
                           <button
                             type="button"
@@ -813,7 +820,7 @@ export default function WebInquiries() {
                             <Trash2 size={11} strokeWidth={2.2} />
                           </button>
                         </div>
-                      </td>
+                      </div></td>
                     </tr>
                   );
                 })}
@@ -863,9 +870,9 @@ export default function WebInquiries() {
           05 — INQUIRY DETAILS MODAL
           ═══════════════════════════════════════════════════════════════ */}
       {selectedInquiry && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-xs animate-in fade-in duration-200">
+        <div className="data-mobile-sheet fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-xs animate-in fade-in duration-200">
           <div className="bg-[var(--bg-surface)] border border-[var(--border)] rounded-2xl w-full max-w-xl max-h-[90vh] overflow-y-auto shadow-xl p-5 sm:p-6 space-y-5 text-left">
-            
+
             {/* Modal Header */}
             <div className="flex items-start justify-between gap-4 pb-3 border-b border-[var(--border)]">
               <div>
@@ -1081,7 +1088,7 @@ export default function WebInquiries() {
           06 — SINGLE DELETE MODAL
           ═══════════════════════════════════════════════════════════════ */}
       {deleteModal.open && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-xs animate-in fade-in duration-200">
+        <div className="data-mobile-sheet fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-xs animate-in fade-in duration-200">
           <div className="bg-[var(--bg-surface)] border border-[var(--border)] rounded-2xl w-full max-w-sm shadow-xl p-5 text-center space-y-3.5">
             <div className="w-10 h-10 rounded-full bg-rose-500/10 text-rose-600 dark:text-rose-400 flex items-center justify-center mx-auto border border-rose-500/20">
               <Trash2 size={18} />
@@ -1122,7 +1129,7 @@ export default function WebInquiries() {
           07 — BULK DELETE MODAL
           ═══════════════════════════════════════════════════════════════ */}
       {showBulkDeleteModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-xs animate-in fade-in duration-200">
+        <div className="data-mobile-sheet fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-xs animate-in fade-in duration-200">
           <div className="bg-[var(--bg-surface)] border border-[var(--border)] rounded-2xl w-full max-w-sm shadow-xl p-5 text-center space-y-3.5">
             <div className="w-10 h-10 rounded-full bg-rose-500/10 text-rose-600 dark:text-rose-400 flex items-center justify-center mx-auto border border-rose-500/20">
               <AlertTriangle size={18} />

@@ -1,3 +1,4 @@
+import './content-mobile.css';
 import React, { useState, useEffect, useMemo } from 'react';
 import AdminLoader from '../components/common/AdminLoader';
 import CallContactModal from '../components/common/CallContactModal';
@@ -902,7 +903,7 @@ const ServicesManagement = () => {
 
         {/* ─── DATA TABLE: RESPONSIVE SCROLLABLE TABLE ─── */}
         <div className="w-full overflow-x-auto custom-scrollbar">
-          <table className="w-full text-left border-collapse table-fixed min-w-[850px]">
+          <table role="table" className="content-mobile-table mobile-ServicesManagement w-full text-left border-collapse table-fixed min-w-[850px]">
             <colgroup>
               <col className="w-[26%]" />
               <col className="w-[26%]" />
@@ -911,13 +912,13 @@ const ServicesManagement = () => {
               <col className="w-[10%]" />
               <col className="w-[8%]" />
             </colgroup>
-            <thead>
-              <tr className="border-b border-[var(--border)] text-[var(--text-muted)] text-[11px] font-semibold uppercase tracking-wider bg-[var(--bg-muted)]/50">
+            <thead role="rowgroup">
+              <tr role="row" className="border-b border-[var(--border)] text-[var(--text-muted)] text-[11px] font-semibold uppercase tracking-wider bg-[var(--bg-muted)]/50">
                 {renderSortHeader('Service Request', 'serviceName')}
                 {renderSortHeader('Client & Route', 'clientName')}
                 {renderSortHeader('Assigned Partner', 'assignedPartner')}
                 {renderSortHeader('Quotation', 'quotation')}
-                <th 
+                <th role="columnheader"
                   className="py-2 px-3 align-middle text-center whitespace-nowrap cursor-pointer select-none group/th hover:text-[var(--text-primary)] transition-colors"
                   onClick={() => handleSort('status')}
                 >
@@ -926,14 +927,14 @@ const ServicesManagement = () => {
                     <ArrowUpDown size={11} className={`transition-colors ${sortField === 'status' ? 'text-brand' : 'text-slate-400/50 opacity-0 group-hover/th:opacity-100'}`} />
                   </div>
                 </th>
-                <th className="py-2 px-3 align-middle text-right whitespace-nowrap">Actions</th>
+                <th role="columnheader" className="py-2 px-3 align-middle text-right whitespace-nowrap">Actions</th>
               </tr>
             </thead>
 
-            <tbody className="divide-y divide-[var(--border)] text-xs">
+            <tbody role="rowgroup" className="divide-y divide-[var(--border)] text-xs">
               {isLoading ? (
-                <tr>
-                  <td colSpan="6" className="py-12 text-center">
+                <tr role="row">
+                  <td role="cell" colSpan="6" className="py-12 text-center">
                     <AdminLoader
                       text="Loading service requests..."
                       subtext="Fetching customer service requirements from database"
@@ -942,8 +943,8 @@ const ServicesManagement = () => {
                   </td>
                 </tr>
               ) : paginatedEnquiries.length === 0 ? (
-                <tr>
-                  <td colSpan="6" className="py-12 text-center text-[var(--text-muted)]">
+                <tr role="row">
+                  <td role="cell" colSpan="6" className="py-12 text-center text-[var(--text-muted)]">
                     <div className="flex flex-col items-center justify-center space-y-1.5 animate-in fade-in duration-200">
                       <div className="w-9 h-9 rounded-full bg-[var(--bg-muted)] flex items-center justify-center text-[var(--text-muted)]">
                         <Search size={16} />
@@ -982,7 +983,7 @@ const ServicesManagement = () => {
                       className="group hover:bg-[var(--bg-muted)]/40 transition-colors duration-150 cursor-pointer"
                     >
                       {/* 1. Service Request (ID Pill + Title + Category) */}
-                      <td className="py-1.5 px-3 align-middle min-w-0">
+                      <td role="cell" className="py-1.5 px-3 align-middle min-w-0"><div className="content-mobile-value">
                         <div className="min-w-0">
                           <div className="flex items-center gap-1.5 flex-nowrap">
                             <span className="font-mono text-[10px] font-semibold text-brand bg-brand/10 px-1 py-0.5 rounded border border-brand/20 select-all shrink-0">
@@ -996,10 +997,10 @@ const ServicesManagement = () => {
                             {displayService.categoryLabel}
                           </p>
                         </div>
-                      </td>
+                      </div></td>
 
                       {/* 2. Client Details & Route */}
-                      <td className="py-1.5 px-3 align-middle min-w-0">
+                      <td role="cell" className="py-1.5 px-3 align-middle min-w-0"><div className="content-mobile-value">
                         <div className="min-w-0">
                           <div className="flex items-center gap-1.5">
                             <span className="font-semibold text-xs text-[var(--text-primary)] group-hover:text-brand transition-colors truncate capitalize">
@@ -1041,10 +1042,10 @@ const ServicesManagement = () => {
                             </div>
                           )}
                         </div>
-                      </td>
+                      </div></td>
 
                       {/* 3. Assigned Partner */}
-                      <td className="py-1.5 px-3 align-middle whitespace-nowrap min-w-0" onClick={(e) => e.stopPropagation()}>
+                      <td role="cell" className="py-1.5 px-3 align-middle whitespace-nowrap min-w-0" onClick={(e) => e.stopPropagation()}><div className="content-mobile-value">
                         {item.assignedPartner ? (
                           <button
                             type="button"
@@ -1074,10 +1075,10 @@ const ServicesManagement = () => {
                             <span>Assign</span>
                           </button>
                         )}
-                      </td>
+                      </div></td>
 
                       {/* 4. Quotation / Value */}
-                      <td className="py-1.5 px-3 align-middle whitespace-nowrap min-w-0">
+                      <td role="cell" className="py-1.5 px-3 align-middle whitespace-nowrap min-w-0"><div className="content-mobile-value">
                         <div className="leading-tight">
                           <p className={`font-semibold text-xs ${item.quotation && !item.quotation.toLowerCase().includes('under review') ? 'text-[var(--text-primary)] font-mono' : 'text-[var(--text-muted)] italic font-normal'}`}>
                             {item.quotation || 'Under Review'}
@@ -1088,15 +1089,15 @@ const ServicesManagement = () => {
                             </p>
                           )}
                         </div>
-                      </td>
+                      </div></td>
 
                       {/* 5. Status */}
-                      <td className="py-1.5 px-3 align-middle text-center whitespace-nowrap">
+                      <td role="cell" className="py-1.5 px-3 align-middle text-center whitespace-nowrap"><div className="content-mobile-value">
                         {renderStatusBadge(item.status, 'xs')}
-                      </td>
+                      </div></td>
 
                       {/* 6. Actions: View, Edit, Delete */}
-                      <td className="py-1.5 px-3 align-middle text-right whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
+                      <td role="cell" className="py-1.5 px-3 align-middle text-right whitespace-nowrap" onClick={(e) => e.stopPropagation()}><div className="content-mobile-value">
                         <div className="inline-flex items-center gap-1 justify-end shrink-0">
                           <button
                             type="button"
@@ -1125,7 +1126,7 @@ const ServicesManagement = () => {
                             <Trash2 size={12} />
                           </button>
                         </div>
-                      </td>
+                      </div></td>
                     </tr>
                   );
                 })
@@ -1198,7 +1199,7 @@ const ServicesManagement = () => {
 
       {/* ─── MODAL: EDIT SERVICE INQUIRY ─── */}
       {editingEnquiry && (
-        <div className="fixed inset-0 z-50 bg-black/45 backdrop-blur-xs flex items-center justify-center p-4 transition-all duration-200">
+        <div className="fixed inset-0 z-50 bg-black/45 backdrop-blur-xs flex items-center justify-center p-4 transition-all duration-200 content-phone-modal">
           <div className="bg-[var(--bg-surface)] text-[var(--text-primary)] rounded-xl max-w-lg w-full shadow-2xl border border-[var(--border)] p-5 space-y-4 animate-in fade-in zoom-in-95 duration-200">
             <div className="flex items-center justify-between border-b border-[var(--border)] pb-2.5">
               <div>
@@ -1352,7 +1353,7 @@ const ServicesManagement = () => {
 
       {/* ─── MODAL: NEW SERVICE REQUEST (CLEAN, SIMPLE & CATALOG LINKED) ─── */}
       {isAddModalOpen && (
-        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4 transition-all duration-200">
+        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4 transition-all duration-200 content-phone-modal">
           <div className="bg-[var(--bg-surface)] text-[var(--text-primary)] rounded-2xl max-w-md w-full shadow-2xl border border-[var(--border)] overflow-hidden animate-in fade-in zoom-in-95 duration-200">
             
             {/* Modal Header */}
@@ -1574,7 +1575,7 @@ const ServicesManagement = () => {
 
       {/* ─── MODAL: ASSIGN SERVICE PARTNER ─── */}
       {partnerAssignModal && (
-        <div className="fixed inset-0 z-50 bg-black/45 backdrop-blur-xs flex items-center justify-center p-4 transition-all duration-200">
+        <div className="fixed inset-0 z-50 bg-black/45 backdrop-blur-xs flex items-center justify-center p-4 transition-all duration-200 content-phone-modal">
           <div className="bg-[var(--bg-surface)] text-[var(--text-primary)] rounded-xl max-w-sm w-full shadow-2xl border border-[var(--border)] p-5 space-y-3.5 animate-in fade-in zoom-in-95 duration-200">
             <div className="flex items-center justify-between border-b border-[var(--border)] pb-2.5">
               <div>
@@ -1638,7 +1639,7 @@ const ServicesManagement = () => {
 
       {/* ─── MODAL: CONFIRM DELETE INQUIRY ─── */}
       {deleteConfirmItem && (
-        <div className="fixed inset-0 z-50 bg-black/45 backdrop-blur-xs flex items-center justify-center p-4 transition-all duration-200">
+        <div className="fixed inset-0 z-50 bg-black/45 backdrop-blur-xs flex items-center justify-center p-4 transition-all duration-200 content-phone-modal">
           <div className="bg-[var(--bg-surface)] text-[var(--text-primary)] rounded-xl max-w-sm w-full shadow-2xl border border-[var(--border)] p-5 space-y-3 animate-in fade-in zoom-in-95 duration-200">
             <div className="flex items-center gap-2 text-rose-600">
               <AlertTriangle size={20} />
@@ -1669,7 +1670,7 @@ const ServicesManagement = () => {
 
       {/* ─── SLIDE-OVER DRAWER: DETAILS & TIMELINE ─── */}
       {selectedEnquiry && (
-        <div className="fixed inset-0 z-50 bg-black/45 backdrop-blur-xs flex justify-end transition-opacity duration-300">
+        <div className="fixed inset-0 z-50 bg-black/45 backdrop-blur-xs flex justify-end transition-opacity duration-300 content-phone-overlay">
           <div className="bg-[var(--bg-surface)] text-[var(--text-primary)] h-full max-w-md w-full shadow-2xl border-l border-[var(--border)] flex flex-col justify-between animate-in slide-in-from-right duration-250 ease-out">
             
             {/* Drawer Header */}

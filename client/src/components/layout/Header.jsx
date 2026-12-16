@@ -100,7 +100,7 @@ const ROUTE_PAGE_NAMES = {
   '/admin/contact': 'Contact Details',
 };
 
-const Header = ({ toggleSidebar, title, isCollapsed = false, toggleCollapse }) => {
+const Header = ({ toggleSidebar, mobileSidebarOpen, title, isCollapsed = false, toggleCollapse }) => {
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -319,7 +319,7 @@ const Header = ({ toggleSidebar, title, isCollapsed = false, toggleCollapse }) =
 
       <div
         ref={resultsListRef}
-        className="max-h-80 overflow-y-auto p-1.5 space-y-0.5 custom-scrollbar"
+        className="admin-search-results max-h-80 overflow-y-auto p-1.5 space-y-0.5 custom-scrollbar"
       >
         {filteredModules.length === 0 ? (
           <div className="py-7 px-4 text-center">
@@ -726,21 +726,25 @@ const Header = ({ toggleSidebar, title, isCollapsed = false, toggleCollapse }) =
 
   return (
     <>
-      <header className="sticky top-0 z-30 flex items-center justify-between h-[64px] sm:h-[68px] px-3 sm:px-4 md:px-6 bg-white/90 dark:bg-[#141916]/90 backdrop-blur-md border-b border-slate-200/80 dark:border-white/5 shrink-0 relative transition-colors duration-200">
+      <header className="admin-header sticky top-0 z-30 flex items-center justify-between h-[64px] sm:h-[68px] px-3 sm:px-4 md:px-6 bg-white/90 dark:bg-[#141916]/90 backdrop-blur-md border-b border-slate-200/80 dark:border-white/5 shrink-0 transition-colors duration-200">
         <div className="flex items-center gap-2 sm:gap-3 min-w-0 flex-1 mr-2">
           {/* Mobile menu trigger */}
           <button
             type="button"
             onClick={toggleSidebar}
-            className="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-white dark:bg-[#1a211c] border border-slate-200/80 dark:border-white/10 text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white md:hidden transition-all duration-200 active:scale-95 shrink-0 cursor-pointer flex items-center justify-center shadow-[0_2px_6px_rgba(0,0,0,0.02)]"
+            className="admin-mobile-menu w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-white dark:bg-[#1a211c] border border-slate-200/80 dark:border-white/10 text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white md:hidden transition-all duration-200 active:scale-95 shrink-0 cursor-pointer flex items-center justify-center shadow-[0_2px_6px_rgba(0,0,0,0.02)]"
             title="Open navigation"
+            aria-label="Open navigation"
+            aria-haspopup="dialog"
+            aria-controls="admin-section-drawer"
+            aria-expanded={Boolean(mobileSidebarOpen)}
           >
             <Menu size={18} />
           </button>
 
           {/* Page Name */}
           <div className="flex items-center min-w-0">
-            <h1 className="text-sm sm:text-lg font-black text-[#133527] dark:text-white tracking-tight truncate">
+            <h1 className="admin-page-title text-sm sm:text-lg font-black text-[#133527] dark:text-white tracking-tight md:truncate">
               {pageTitle}
             </h1>
           </div>
@@ -784,7 +788,7 @@ const Header = ({ toggleSidebar, title, isCollapsed = false, toggleCollapse }) =
         </div>
 
         {/* Action triggers */}
-        <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
+        <div className="admin-header-actions flex items-center gap-2 sm:gap-2.5 shrink-0">
           {/* Desktop Pill Search Bar with Attached Dropdown */}
           <div ref={searchContainerRef} className="relative hidden md:block">
             <div
@@ -827,7 +831,7 @@ const Header = ({ toggleSidebar, title, isCollapsed = false, toggleCollapse }) =
 
             {/* Dropdown directly under the search bar */}
             {showSearchResults && (
-              <div className="absolute top-[calc(100%+8px)] left-0 w-[360px] sm:w-[420px] max-w-[calc(100vw-48px)] bg-white dark:bg-[#1a211c] border border-slate-200 dark:border-white/10 rounded-2xl shadow-xl z-50 overflow-hidden animate-slide-down origin-top">
+              <div className="absolute top-[calc(100%+8px)] right-0 w-[360px] sm:w-[420px] max-w-[calc(100vw-48px)] bg-white dark:bg-[#1a211c] border border-slate-200 dark:border-white/10 rounded-2xl shadow-xl z-50 overflow-hidden animate-slide-down origin-top">
                 {renderSearchResults()}
               </div>
             )}
@@ -851,7 +855,7 @@ const Header = ({ toggleSidebar, title, isCollapsed = false, toggleCollapse }) =
           {showMobileSearch && (
             <div
               ref={mobileSearchContainerRef}
-              className="absolute inset-x-3 top-3 bottom-3 z-40 bg-white dark:bg-[#1a211c] border border-slate-200 dark:border-white/10 rounded-full flex items-center px-4 gap-2 md:hidden shadow-lg animate-in fade-in duration-150"
+              className="admin-mobile-search absolute inset-x-3 top-3 bottom-3 z-40 bg-white dark:bg-[#1a211c] border border-slate-200 dark:border-white/10 rounded-full flex items-center px-4 gap-2 md:hidden shadow-lg animate-in fade-in duration-150"
             >
               <Search size={15} className="text-slate-400 shrink-0" />
               <input
@@ -891,7 +895,7 @@ const Header = ({ toggleSidebar, title, isCollapsed = false, toggleCollapse }) =
                 setShowNotifications(!showNotifications);
                 setShowProfileMenu(false);
               }}
-              className={`w-10 h-10 rounded-full bg-white dark:bg-[#1a211c] border border-slate-200/80 dark:border-white/10 shadow-[0_2px_6px_rgba(0,0,0,0.02)] flex items-center justify-center text-slate-700 dark:text-slate-200 hover:text-[#133527] dark:hover:text-emerald-400 hover:shadow-md transition-all active:scale-95 cursor-pointer relative group ${
+              className={`admin-alert-trigger w-10 h-10 rounded-full bg-white dark:bg-[#1a211c] border border-slate-200/80 dark:border-white/10 shadow-[0_2px_6px_rgba(0,0,0,0.02)] flex items-center justify-center text-slate-700 dark:text-slate-200 hover:text-[#133527] dark:hover:text-emerald-400 hover:shadow-md transition-all active:scale-95 cursor-pointer relative group ${
                 showNotifications ? 'ring-2 ring-[#133527]/20 border-[#133527] dark:border-emerald-500' : ''
               }`}
               title="Notifications"
@@ -907,10 +911,10 @@ const Header = ({ toggleSidebar, title, isCollapsed = false, toggleCollapse }) =
             {showNotifications && (
               <>
                 <div
-                  className="fixed inset-0 z-40 bg-black/20 sm:bg-transparent backdrop-blur-[1px] sm:backdrop-blur-none transition-opacity"
+                  className="fixed inset-0 z-40 bg-black/20 md:bg-transparent backdrop-blur-[1px] md:backdrop-blur-none transition-opacity"
                   onClick={() => setShowNotifications(false)}
                 />
-                <div className="fixed inset-x-3 top-16 sm:inset-auto sm:absolute sm:right-0 sm:top-full sm:mt-2.5 sm:w-88 bg-white dark:bg-[#1a211c] border border-slate-200 dark:border-white/10 rounded-2xl shadow-2xl sm:shadow-xl z-50 overflow-hidden animate-slide-down sm:origin-top-right">
+                <div className="admin-alert-popover fixed inset-x-3 top-16 md:inset-auto md:absolute md:right-0 md:top-full md:mt-2.5 md:w-88 bg-white dark:bg-[#1a211c] border border-slate-200 dark:border-white/10 rounded-2xl shadow-2xl sm:shadow-xl z-50 overflow-hidden animate-slide-down sm:origin-top-right">
                   <div className="px-3.5 sm:px-4 py-2.5 sm:py-3 border-b border-slate-100 dark:border-white/5 flex justify-between items-center bg-slate-50/70 dark:bg-white/5">
                     <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
                       <span className="font-extrabold text-xs text-slate-800 dark:text-white truncate">Alerts & Logs</span>
@@ -946,7 +950,7 @@ const Header = ({ toggleSidebar, title, isCollapsed = false, toggleCollapse }) =
                     </div>
                   </div>
 
-                  <div className="divide-y divide-slate-100 dark:divide-white/5 max-h-[calc(100vh-140px)] sm:max-h-84 overflow-y-auto custom-scrollbar">
+                  <div className="divide-y divide-slate-100 dark:divide-white/5 max-h-[calc(100dvh-155px)] md:max-h-84 overflow-y-auto custom-scrollbar">
                     {notifications.length === 0 ? (
                       <div className="p-7 text-center">
                         <div className="w-9 h-9 mx-auto mb-2 rounded-full bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
@@ -1046,7 +1050,7 @@ const Header = ({ toggleSidebar, title, isCollapsed = false, toggleCollapse }) =
             {showProfileMenu && (
               <>
                 <div className="fixed inset-0 z-10" onClick={() => setShowProfileMenu(false)} />
-                <div className="absolute right-0 mt-2.5 w-68 bg-white dark:bg-[#1a211c] border border-slate-200 dark:border-white/10 rounded-2xl shadow-xl z-20 overflow-hidden animate-slide-down origin-top-right">
+                <div className="admin-profile-popover absolute right-0 mt-2.5 w-68 bg-white dark:bg-[#1a211c] border border-slate-200 dark:border-white/10 rounded-2xl shadow-xl z-20 overflow-hidden animate-slide-down origin-top-right">
                   {/* User Profile Header */}
                   <div className="p-4 bg-slate-50/70 dark:bg-white/5 border-b border-slate-100 dark:border-white/5">
                     <div className="flex items-center gap-3">

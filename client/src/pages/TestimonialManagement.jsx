@@ -1,3 +1,4 @@
+import './content-mobile.css';
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import AdminLoader from '../components/common/AdminLoader';
 import { useNavigate, Link } from 'react-router-dom';
@@ -789,7 +790,7 @@ const TestimonialManagement = () => {
                     </p>
 
                     {/* Bottom Row: Badges & Action Buttons */}
-                    <div className="flex items-center justify-between gap-2 pt-1 pl-6">
+                    <div className="flex flex-wrap items-center justify-between gap-2 pt-1 pl-6">
                       <div className="flex items-center gap-1.5 flex-wrap min-w-0">
                         {t.propertyType && (
                           <Badge.Category size="2xs" type={t.propertyType} icon={<Building2 size={8} className="shrink-0" />}>
@@ -1078,7 +1079,7 @@ const TestimonialManagement = () => {
 
       {/* --- LIVE STORY PREVIEW MODAL --- */}
       {previewTestimonial && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 content-phone-modal">
           <div
             className="absolute inset-0 bg-black/50 backdrop-blur-xs transition-opacity"
             onClick={() => setPreviewTestimonial(null)}
@@ -1235,7 +1236,7 @@ const TestimonialManagement = () => {
 
       {/* --- ADD / EDIT FORM MODAL --- */}
       {modalState.open && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 content-phone-modal">
           <div
             className="absolute inset-0 bg-black/50 backdrop-blur-xs transition-opacity"
             onClick={() => !modalState.isSubmitting && setModalState(prev => ({ ...prev, open: false }))}
@@ -1590,7 +1591,7 @@ const TestimonialManagement = () => {
 
       {/* --- SINGLE DELETE CONFIRMATION MODAL --- */}
       {deleteModal.open && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 content-phone-modal">
           <div
             className="absolute inset-0 bg-black/50 backdrop-blur-xs transition-opacity"
             onClick={() => !deleteModal.isDeleting && setDeleteModal({ open: false, id: null, name: '', isDeleting: false })}
@@ -1633,7 +1634,7 @@ const TestimonialManagement = () => {
 
       {/* --- BULK DELETE CONFIRMATION MODAL --- */}
       {showBulkDeleteModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 content-phone-modal">
           <div
             className="absolute inset-0 bg-black/50 backdrop-blur-xs transition-opacity"
             onClick={() => !isBulkDeleting && setShowBulkDeleteModal(false)}

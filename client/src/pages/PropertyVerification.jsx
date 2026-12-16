@@ -1,3 +1,5 @@
+import { createPortal } from 'react-dom';
+import './ListingWorkspace.css';
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import AdminLoader from '../components/common/AdminLoader';
@@ -75,6 +77,7 @@ export default function PropertyVerification() {
   // --- Filter & Search States ---
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState('All'); // 'All' | 'Pending' | 'Approved' | 'Rejected' | 'Sold'
+  const [showAllColumns, setShowAllColumns] = useState(false);
   const [categoryFilter, setCategoryFilter] = useState('ALL'); // 'ALL' | 'Residential' | 'Commercial' | 'Land'
   const [keyHandoverFilter, setKeyHandoverFilter] = useState(false);
   const [togglingKeyHandoverId, setTogglingKeyHandoverId] = useState(null);
@@ -2481,13 +2484,20 @@ export default function PropertyVerification() {
         <div className="bg-[var(--bg-surface)] border border-[var(--border)] rounded-xl overflow-hidden shadow-2xs">
           
           {/* ── MOBILE CARDS VIEW: (Visible on Mobile < md, Hidden on Desktop) ── */}
-          <div className="block md:hidden divide-y divide-[var(--border)]/70">
+          <div className="flex items-center justify-between gap-2 border-b border-[var(--border)]/70 px-3 py-2 xl:hidden">
+              <p className="text-[11px] text-[var(--text-muted)]">{showAllColumns ? 'Swipe the table to see every column.' : 'Tap a card to view its details.'}</p>
+              <button type="button" aria-pressed={showAllColumns} onClick={() => setShowAllColumns((visible) => !visible)}
+                className="min-h-11 shrink-0 rounded-lg border border-[var(--border)] px-3 text-xs font-semibold text-brand">
+                {showAllColumns ? 'Show cards' : 'Show all columns'}
+              </button>
+            </div>
+            <div className={`${showAllColumns ? 'hidden' : 'block'} xl:hidden divide-y divide-[var(--border)]/70`}>
             {filteredList.map((item) => {
               return (
                 <div
                   key={item._id}
                   onClick={() => openReviewDrawer(item)}
-                  className="p-3.5 sm:p-4 hover:bg-[var(--bg-muted)]/40 transition-colors cursor-pointer space-y-3"
+                  className="listing-mobile-record p-3.5 sm:p-4 hover:bg-[var(--bg-muted)]/40 transition-colors cursor-pointer space-y-3"
                 >
                   {/* Top Bar: ID + Badges + Live Status */}
                   <div className="flex items-center justify-between gap-2">
@@ -2519,7 +2529,7 @@ export default function PropertyVerification() {
                   {/* Title & Specifications */}
                   <div>
                     <h3
-                      className="font-semibold text-sm text-[var(--text-primary)] hover:text-brand transition-colors line-clamp-2 leading-snug"
+                      className="font-semibold text-sm text-[var(--text-primary)] hover:text-brand transition-colors [overflow-wrap:anywhere] leading-snug"
                       title={item.title}
                     >
                       {item.title}
@@ -2535,7 +2545,7 @@ export default function PropertyVerification() {
                   <div className="flex items-center justify-between gap-3 pt-1">
                     <div className="flex items-center gap-1.5 text-xs text-[var(--text-muted)] min-w-0">
                       <MapPin size={13} className="text-brand shrink-0 opacity-80" />
-                      <span className="truncate">{item.locality ? `${item.locality}, ${item.city}` : item.city}</span>
+                      <span className="[overflow-wrap:anywhere]">{item.locality ? `${item.locality}, ${item.city}` : item.city}</span>
                     </div>
                     <div className="text-right shrink-0">
                       <span className="font-bold text-sm text-[var(--text-primary)] block leading-tight">
@@ -2546,9 +2556,9 @@ export default function PropertyVerification() {
 
                   {/* Owner/Seller & Submitted Date */}
                   <div className="flex items-center justify-between gap-2 text-xs pt-2 border-t border-[var(--border)]/50 text-[var(--text-muted)]">
-                    <div className="flex items-center gap-1.5 truncate">
-                      <span className="font-medium text-[var(--text-primary)] truncate">{item.ownerName}</span>
-                      <span className="font-mono text-[11px] text-[var(--text-muted)] truncate">({item.ownerPhone})</span>
+                    <div className="flex min-w-0 flex-wrap items-center gap-1.5 [overflow-wrap:anywhere]">
+                      <span className="font-medium text-[var(--text-primary)] [overflow-wrap:anywhere]">{item.ownerName}</span>
+                      <span className="font-mono text-[11px] text-[var(--text-muted)] [overflow-wrap:anywhere]">({item.ownerPhone})</span>
                     </div>
                     <span className="text-[11px] shrink-0 text-[var(--text-muted)]">{item.submittedDate}</span>
                   </div>
@@ -2560,7 +2570,7 @@ export default function PropertyVerification() {
                       <button
                         type="button"
                         onClick={() => openReviewDrawer(item)}
-                        className="flex-1 py-2 px-3 rounded-lg text-xs font-semibold whitespace-nowrap bg-[var(--bg-muted)] hover:bg-brand hover:text-white text-[var(--text-primary)] border border-[var(--border)] transition-all cursor-pointer flex items-center justify-center gap-1.5 shadow-2xs active:scale-98"
+                        className="min-h-11 flex-1 py-2 px-2 rounded-lg text-xs font-semibold whitespace-nowrap bg-[var(--bg-muted)] hover:bg-brand hover:text-white text-[var(--text-primary)] border border-[var(--border)] transition-all cursor-pointer flex items-center justify-center gap-1.5 shadow-2xs active:scale-98"
                       >
                         <Eye size={13} />
                         <span>Review Details</span>
@@ -2584,7 +2594,7 @@ export default function PropertyVerification() {
                           type="button"
                           onClick={() => handleApproveClick(item)}
                           disabled={isSubmittingAction}
-                          className="flex-1 py-2 px-3 rounded-lg text-xs font-semibold whitespace-nowrap bg-emerald-600 hover:bg-emerald-700 text-white transition-all cursor-pointer flex items-center justify-center gap-1.5 shadow-2xs active:scale-98 disabled:opacity-50"
+                          className="min-h-11 flex-1 py-2 px-2 rounded-lg text-xs font-semibold whitespace-nowrap bg-emerald-600 hover:bg-emerald-700 text-white transition-all cursor-pointer flex items-center justify-center gap-1.5 shadow-2xs active:scale-98 disabled:opacity-50"
                           title="Approve & Publish Live"
                         >
                           <Check size={13} strokeWidth={2.5} />
@@ -2597,7 +2607,7 @@ export default function PropertyVerification() {
                           type="button"
                           onClick={() => handleToggleSold(item, true)}
                           disabled={isSubmittingAction}
-                          className="flex-1 py-2 px-3 rounded-lg text-xs font-semibold whitespace-nowrap bg-amber-600 hover:bg-amber-700 text-white transition-all cursor-pointer flex items-center justify-center gap-1.5 shadow-2xs active:scale-98 disabled:opacity-50"
+                          className="min-h-11 flex-1 py-2 px-2 rounded-lg text-xs font-semibold whitespace-nowrap bg-amber-600 hover:bg-amber-700 text-white transition-all cursor-pointer flex items-center justify-center gap-1.5 shadow-2xs active:scale-98 disabled:opacity-50"
                           title="Mark as Sold Out"
                         >
                           <Tag size={13} strokeWidth={2.2} />
@@ -2610,7 +2620,7 @@ export default function PropertyVerification() {
                           type="button"
                           onClick={() => handleToggleSold(item, false)}
                           disabled={isSubmittingAction}
-                          className="flex-1 py-2 px-3 rounded-lg text-xs font-semibold whitespace-nowrap bg-emerald-600 hover:bg-emerald-700 text-white transition-all cursor-pointer flex items-center justify-center gap-1.5 shadow-2xs active:scale-98 disabled:opacity-50"
+                          className="min-h-11 flex-1 py-2 px-2 rounded-lg text-xs font-semibold whitespace-nowrap bg-emerald-600 hover:bg-emerald-700 text-white transition-all cursor-pointer flex items-center justify-center gap-1.5 shadow-2xs active:scale-98 disabled:opacity-50"
                           title="Relist as Available"
                         >
                           <RotateCcw size={13} />
@@ -2623,7 +2633,7 @@ export default function PropertyVerification() {
                           type="button"
                           onClick={() => { setSelectedItem(item); setShowRejectModal(true); }}
                           disabled={isSubmittingAction}
-                          className="flex-1 py-2 px-3 rounded-lg text-xs font-semibold whitespace-nowrap bg-rose-500/15 hover:bg-rose-600 text-rose-700 dark:text-rose-400 hover:text-white border border-rose-500/25 transition-all cursor-pointer flex items-center justify-center gap-1.5 active:scale-98 disabled:opacity-50"
+                          className="min-h-11 flex-1 py-2 px-2 rounded-lg text-xs font-semibold whitespace-nowrap bg-rose-500/15 hover:bg-rose-600 text-rose-700 dark:text-rose-400 hover:text-white border border-rose-500/25 transition-all cursor-pointer flex items-center justify-center gap-1.5 active:scale-98 disabled:opacity-50"
                           title="Reject Listing"
                         >
                           <X size={13} strokeWidth={2.5} />
@@ -2638,8 +2648,8 @@ export default function PropertyVerification() {
           </div>
 
           {/* ── DESKTOP & TABLET DATA TABLE: (Hidden on Mobile, Visible on md+) ── */}
-          <div className="hidden md:block w-full overflow-x-auto custom-scrollbar">
-            <table className="w-full text-left border-collapse table-fixed min-w-[1150px]">
+          <div role="region" aria-label="All listing table columns" tabIndex={0} className={`${showAllColumns ? 'block' : 'hidden'} xl:block w-full max-w-full overflow-x-auto overscroll-x-contain custom-scrollbar focus-visible:outline-2 focus-visible:outline-brand`}>
+            <table className="listing-data-table w-full text-left border-collapse table-fixed min-w-[1150px]">
               <colgroup>
                 <col className="w-[17%]" />
                 <col className="w-[9%]" />
@@ -2653,15 +2663,15 @@ export default function PropertyVerification() {
               </colgroup>
               <thead className="bg-[var(--bg-muted)]/40 text-[var(--text-muted)] uppercase text-[9.5px] font-semibold tracking-wider border-b border-[var(--border)] select-none">
                 <tr>
-                  <th className="py-2.5 px-3">Property</th>
-                  <th className="py-2.5 pl-3 pr-6">Category</th>
-                  <th className="py-2.5 pl-2 pr-3">Location</th>
-                  <th className="py-2.5 px-3">Price</th>
-                  <th className="py-2.5 px-3">Type</th>
-                  <th className="py-2.5 px-3">Seller / Owner</th>
-                  <th className="py-2.5 px-3">Submitted</th>
-                  <th className="py-2.5 px-3">Status</th>
-                  <th className="py-2.5 px-3 text-right">Actions</th>
+                  <th scope="col">Property</th>
+                  <th scope="col">Category</th>
+                  <th scope="col">Location</th>
+                  <th scope="col" className="listing-number-cell">Price</th>
+                  <th scope="col">Type</th>
+                  <th scope="col">Seller / Owner</th>
+                  <th scope="col">Submitted</th>
+                  <th scope="col">Status</th>
+                  <th scope="col" className="py-2.5 px-3 text-right">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[var(--border)]/60 text-xs">
@@ -2673,10 +2683,10 @@ export default function PropertyVerification() {
                       className="hover:bg-[var(--bg-muted)]/35 transition-colors cursor-pointer group"
                     >
                       {/* Property Info (No Images, Clean Typography) */}
-                      <td className="py-2.5 px-3 align-middle overflow-hidden">
+                      <td className="listing-data-cell">
                         <div className="min-w-0">
                           <span
-                            className="font-semibold text-xs text-[var(--text-primary)] group-hover:text-brand transition-colors truncate block leading-snug"
+                            className="font-semibold text-xs text-[var(--text-primary)] group-hover:text-brand transition-colors [overflow-wrap:anywhere] block leading-snug"
                             title={item.title}
                           >
                             {item.title}
@@ -2686,7 +2696,7 @@ export default function PropertyVerification() {
                             {[item.bhk, item.area].filter(Boolean).length > 0 && (
                               <>
                                 <span className="text-[var(--border)] font-sans">•</span>
-                                <span className="font-sans text-[var(--text-muted)] truncate">
+                                <span className="font-sans text-[var(--text-muted)] [overflow-wrap:anywhere]">
                                   {[item.bhk, item.area].filter(Boolean).join(' · ')}
                                 </span>
                               </>
@@ -2724,7 +2734,7 @@ export default function PropertyVerification() {
                       </td>
 
                       {/* Category (Residential / Commercial Aligned Badges) */}
-                      <td className="py-2.5 pl-3 pr-6 align-middle whitespace-nowrap">
+                      <td className="listing-data-cell">
                         <Badge.Category
                           type={item.category || 'Residential'}
                           size="xs"
@@ -2733,14 +2743,14 @@ export default function PropertyVerification() {
                       </td>
 
                       {/* Location */}
-                      <td className="py-2.5 pl-2 pr-3 align-middle overflow-hidden">
+                      <td className="listing-data-cell">
                         <div className="min-w-0">
-                          <div className="flex items-center gap-1.5 text-xs font-medium text-[var(--text-primary)] truncate">
+                          <div className="flex items-center gap-1.5 text-xs font-medium text-[var(--text-primary)] [overflow-wrap:anywhere]">
                             <MapPin size={11} className="text-brand shrink-0 opacity-80" />
-                            <span className="truncate">{item.locality || item.city}</span>
+                            <span className="[overflow-wrap:anywhere]">{item.locality || item.city}</span>
                           </div>
                           {item.locality && item.city && (
-                            <span className="text-[10px] text-[var(--text-muted)] block pl-4 truncate leading-tight mt-0.5 capitalize">
+                            <span className="text-[10px] text-[var(--text-muted)] block pl-4 [overflow-wrap:anywhere] leading-tight mt-0.5 capitalize">
                               {item.city}
                             </span>
                           )}
@@ -2748,19 +2758,19 @@ export default function PropertyVerification() {
                       </td>
 
                       {/* Price */}
-                      <td className="py-2.5 px-3 align-middle whitespace-nowrap overflow-hidden">
+                      <td className="listing-data-cell listing-number-cell">
                         <span className="font-semibold text-xs text-[var(--text-primary)] block leading-tight">
                           {item.price}
                         </span>
                         {item.commissionDiscount?.enabled && item.commissionDiscount?.discountAmount > 0 && (
-                          <span className="inline-flex items-center gap-1 text-[9px] font-bold px-1.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 border border-emerald-500/25 mt-1 cursor-help max-w-full truncate" title={`Admin Commission Discount: -${formatCurrency(item.commissionDiscount.discountAmount)} (100% borne by Admin)`}>
+                          <span className="inline-flex items-center gap-1 text-[9px] font-bold px-1.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 border border-emerald-500/25 mt-1 cursor-help max-w-full [overflow-wrap:anywhere]" title={`Admin Commission Discount: -${formatCurrency(item.commissionDiscount.discountAmount)} (100% borne by Admin)`}>
                             <Sparkles size={8} className="shrink-0" /> -{formatCurrency(item.commissionDiscount.discountAmount)} Disc
                           </span>
                         )}
                       </td>
 
                       {/* Listing Type (Sale / Rent Badge) */}
-                      <td className="py-2.5 px-3 align-middle whitespace-nowrap">
+                      <td className="listing-data-cell">
                         {item.listingFor?.toLowerCase() === 'rent' ? (
                           <Badge.ForRent size="xs" variant="pastel" className="min-w-[44px] justify-center text-[9.5px] h-[19px] font-medium tracking-tight shadow-none">Rent</Badge.ForRent>
                         ) : (
@@ -2769,30 +2779,30 @@ export default function PropertyVerification() {
                       </td>
 
                       {/* Seller Info */}
-                      <td className="py-2.5 px-3 align-middle overflow-hidden">
+                      <td className="listing-data-cell">
                         <div className="min-w-0">
-                          <span className="font-medium text-xs text-[var(--text-primary)] truncate block leading-tight">
+                          <span className="font-medium text-xs text-[var(--text-primary)] [overflow-wrap:anywhere] block leading-tight">
                             {item.ownerName}
                           </span>
-                          <span className="text-[10px] text-[var(--text-muted)] block truncate font-mono leading-tight mt-0.5">
+                          <span className="text-[10px] text-[var(--text-muted)] block [overflow-wrap:anywhere] font-mono leading-tight mt-0.5">
                             {item.ownerPhone}
                           </span>
                         </div>
                       </td>
 
                       {/* Submitted Date */}
-                      <td className="py-2.5 px-3 align-middle whitespace-nowrap text-[11px] text-[var(--text-muted)]">
+                      <td className="listing-data-cell">
                         {item.submittedDate}
                       </td>
 
                       {/* Status */}
-                      <td className="py-2.5 px-3 align-middle whitespace-nowrap">
+                      <td className="listing-data-cell">
                         {getStatusBadge(item.status, 'xs')}
                       </td>
 
                       {/* Actions (Icon-Only Minimalist Buttons with Perfect Right Spacing) */}
-                      <td className="py-2.5 px-2 align-middle text-right whitespace-nowrap">
-                        <div className="inline-flex items-center justify-end gap-1 shrink-0" onClick={(e) => e.stopPropagation()}>
+                      <td className="listing-data-cell">
+                        <div className="listing-row-actions" onClick={(e) => e.stopPropagation()}>
                           <button
                             type="button"
                             onClick={() => openReviewDrawer(item)}
@@ -2899,7 +2909,7 @@ export default function PropertyVerification() {
                 })}
               </tbody>
             </table>
-          </div>
+            </div>
           <div className="px-3.5 py-2 border-t border-[var(--border)] bg-[var(--bg-muted)]/20 flex flex-col sm:flex-row items-center justify-between gap-1 text-[11px] text-[var(--text-muted)] select-none">
             <span>Showing <span className="font-semibold text-[var(--text-primary)]">{filteredList.length}</span> of {activeList.length} listings</span>
             <span>{activePipeline === 'properties' ? 'Owner & Agent properties moderation queue' : 'Developer projects & builder inventory queue'}</span>
@@ -2909,7 +2919,7 @@ export default function PropertyVerification() {
 
       {/* ── 05. SLIDE-OVER REVIEW DRAWER ("The Review Workspace") ── */}
       {isDrawerOpen && selectedItem && (
-        <div className="fixed inset-0 z-50 flex justify-end">
+        createPortal((<div className="listing-viewport-overlay fixed inset-0 z-[60] flex justify-end">
           {/* Backdrop */}
           <div
             className="fixed inset-0 bg-black/45 backdrop-blur-xs transition-opacity duration-200"
@@ -2917,7 +2927,7 @@ export default function PropertyVerification() {
           />
 
           {/* Drawer Window */}
-          <div className="relative w-full max-w-2xl bg-[var(--bg-surface)] h-full shadow-2xl flex flex-col z-10 border-l border-[var(--border)] animate-in slide-in-from-right duration-250">
+          <div className="relative w-full min-w-0 max-w-2xl bg-[var(--bg-surface)] h-dvh shadow-2xl flex flex-col z-10 border-l border-[var(--border)] animate-in slide-in-from-right duration-250">
             
             {/* ── Drawer Header (Mobile-Responsive: stacked rows < sm, inline >= sm) ── */}
             <div className="p-3 sm:p-4 border-b border-[var(--border)] flex flex-col sm:flex-row sm:items-center justify-between gap-2 sm:gap-3 shrink-0 bg-[var(--bg-surface)]">
@@ -3032,7 +3042,7 @@ export default function PropertyVerification() {
             </div>
 
             {/* ── Drawer Scrollable Body ── */}
-            <div className="flex-1 overflow-y-auto overflow-x-hidden p-3.5 sm:p-5 space-y-4 sm:space-y-5 custom-scrollbar">
+            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain overflow-x-hidden p-3.5 sm:p-5 space-y-4 sm:space-y-5 custom-scrollbar">
               
               {/* If Rejected Alert Banner */}
               {selectedItem.status === 'Rejected' && selectedItem.rejectionReason && (
@@ -4507,14 +4517,14 @@ export default function PropertyVerification() {
               </div>
             )}
           </div>
-        </div>
+        </div>), document.body)
       )}
 
       {/* ── 06. QUICK REJECTION MODAL ── */}
       {showRejectModal && selectedItem && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+        createPortal((<div className="listing-viewport-overlay fixed inset-0 z-[70] flex items-center justify-center p-4">
           <div className="fixed inset-0 bg-black/50 backdrop-blur-xs" onClick={() => setShowRejectModal(false)} />
-          <div className="relative w-full max-w-md bg-[var(--bg-surface)] border border-[var(--border)] rounded-2xl shadow-2xl p-4 sm:p-5 z-10 space-y-4 animate-in zoom-in-95 duration-200 max-h-[90vh] overflow-y-auto">
+          <div className="relative w-full max-w-md bg-[var(--bg-surface)] border border-[var(--border)] rounded-2xl shadow-2xl p-4 sm:p-5 z-10 space-y-4 animate-in zoom-in-95 duration-200 max-h-[calc(100dvh-2rem)] overflow-y-auto overscroll-contain">
             <div className="flex items-center justify-between pb-3 border-b border-[var(--border)]">
               <div>
                 <h3 className="text-base font-bold text-[var(--text-primary)]">Reject Property Listing</h3>
@@ -4584,14 +4594,14 @@ export default function PropertyVerification() {
               </button>
             </div>
           </div>
-        </div>
+        </div>), document.body)
       )}
 
       {/* ── 07. DELETE CONFIRMATION MODAL ── */}
       {showDeleteModal && selectedItem && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+        createPortal((<div className="listing-viewport-overlay fixed inset-0 z-[70] flex items-center justify-center p-4">
           <div className="fixed inset-0 bg-black/50 backdrop-blur-xs" onClick={() => setShowDeleteModal(false)} />
-          <div className="relative w-full max-w-sm bg-[var(--bg-surface)] border border-[var(--border)] rounded-2xl shadow-2xl p-5 z-10 space-y-4">
+          <div className="relative w-full max-w-sm bg-[var(--bg-surface)] border border-[var(--border)] rounded-2xl shadow-2xl p-5 z-10 space-y-4 max-h-[calc(100dvh-2rem)] overflow-y-auto overscroll-contain">
             <div className="w-10 h-10 rounded-2xl bg-rose-500/12 text-rose-600 flex items-center justify-center mx-auto">
               <Trash2 size={20} />
             </div>
@@ -4619,14 +4629,14 @@ export default function PropertyVerification() {
               </button>
             </div>
           </div>
-        </div>
+        </div>), document.body)
       )}
 
       {/* ── 07B. MARK AS SOLD MODAL (REQUIREMENT 15) ── */}
       {showMarkSoldModal && selectedItem && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+        createPortal((<div className="listing-viewport-overlay fixed inset-0 z-[70] flex items-center justify-center p-4">
           <div className="fixed inset-0 bg-black/50 backdrop-blur-xs" onClick={() => setShowMarkSoldModal(false)} />
-          <div className="relative w-full max-w-md bg-[var(--bg-surface)] border border-[var(--border)] rounded-2xl shadow-2xl p-4 sm:p-5 z-10 space-y-4 animate-in zoom-in-95 duration-200 max-h-[90vh] overflow-y-auto">
+          <div className="relative w-full max-w-md bg-[var(--bg-surface)] border border-[var(--border)] rounded-2xl shadow-2xl p-4 sm:p-5 z-10 space-y-4 animate-in zoom-in-95 duration-200 max-h-[calc(100dvh-2rem)] overflow-y-auto overscroll-contain">
             <div className="flex items-center justify-between pb-3 border-b border-[var(--border)]">
               <div>
                 <h3 className="text-base font-bold text-[var(--text-primary)]">Mark Property as Sold</h3>
@@ -4701,14 +4711,14 @@ export default function PropertyVerification() {
               </button>
             </div>
           </div>
-        </div>
+        </div>), document.body)
       )}
 
       {/* ── 07C. CONFIRM SALE STATUS MODAL (REQUIREMENT 15) ── */}
       {showConfirmSaleModal && selectedItem && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+        createPortal((<div className="listing-viewport-overlay fixed inset-0 z-[70] flex items-center justify-center p-4">
           <div className="fixed inset-0 bg-black/50 backdrop-blur-xs" onClick={() => setShowConfirmSaleModal(false)} />
-          <div className="relative w-full max-w-md bg-[var(--bg-surface)] border border-[var(--border)] rounded-2xl shadow-2xl p-4 sm:p-5 z-10 space-y-4 animate-in zoom-in-95 duration-200 max-h-[90vh] overflow-y-auto">
+          <div className="relative w-full max-w-md bg-[var(--bg-surface)] border border-[var(--border)] rounded-2xl shadow-2xl p-4 sm:p-5 z-10 space-y-4 animate-in zoom-in-95 duration-200 max-h-[calc(100dvh-2rem)] overflow-y-auto overscroll-contain">
             <div className="flex items-center justify-between pb-3 border-b border-[var(--border)]">
               <div>
                 <h3 className="text-base font-bold text-[var(--text-primary)]">
@@ -4784,18 +4794,18 @@ export default function PropertyVerification() {
               </button>
             </div>
           </div>
-        </div>
+        </div>), document.body)
       )}
 
       {/* ── 07D. ADMIN COMMISSION & COMMISSION DISCOUNT APPROVAL MODAL ── */}
       {showCommissionModal && commissionModalTarget && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4">
+        createPortal((<div className="listing-viewport-overlay fixed inset-0 z-[70] flex items-center justify-center p-0 sm:p-4">
           <div
             className="fixed inset-0 bg-black/60 backdrop-blur-xs transition-opacity duration-200"
             onClick={() => !isSubmittingAction && setShowCommissionModal(false)}
           />
 
-          <div className="relative w-full max-w-xl bg-[var(--bg-surface)] border border-[var(--border)] rounded-2xl shadow-2xl z-10 animate-in zoom-in-95 duration-200 max-h-[92vh] flex flex-col overflow-hidden">
+          <div className="relative w-full min-w-0 max-sm:h-dvh max-sm:max-h-[100dvh] sm:max-w-xl bg-[var(--bg-surface)] sm:border border-[var(--border)] sm:rounded-2xl shadow-2xl z-10 animate-in zoom-in-95 duration-200 sm:max-h-[92dvh] flex flex-col overflow-hidden">
             {/* Modal Header */}
             <div className="px-5 py-4 border-b border-[var(--border)] flex items-center justify-between shrink-0 bg-[var(--bg-surface)]">
               <div className="flex items-center gap-2.5 min-w-0">
@@ -5167,7 +5177,7 @@ export default function PropertyVerification() {
             </div>
 
             {/* Modal Actions Footer */}
-            <div className="px-5 py-3.5 border-t border-[var(--border)] bg-[var(--bg-muted)]/30 flex items-center justify-between gap-2 shrink-0">
+            <div className="px-3 sm:px-5 pt-3 pb-[max(.75rem,env(safe-area-inset-bottom))] border-t border-[var(--border)] bg-[var(--bg-surface)] flex flex-wrap items-center justify-between gap-2 shrink-0">
               <button
                 type="button"
                 onClick={() => setShowCommissionModal(false)}
@@ -5211,18 +5221,18 @@ export default function PropertyVerification() {
               </div>
             </div>
           </div>
-        </div>
+        </div>), document.body)
       )}
 
       {/* ── 07E. PROPERTY INVESTMENT SCORE MODAL ── */}
       {showScoreModal && editingScoreItem && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4">
+        createPortal((<div className="listing-viewport-overlay fixed inset-0 z-[70] flex items-center justify-center p-0 sm:p-4">
           <div
             className="fixed inset-0 bg-black/60 backdrop-blur-xs transition-opacity duration-200"
             onClick={() => !isSavingScore && setShowScoreModal(false)}
           />
 
-          <div className="relative w-full max-w-lg bg-[var(--bg-surface)] border border-[var(--border)] rounded-2xl shadow-2xl z-10 animate-in zoom-in-95 duration-200 max-h-[92vh] flex flex-col overflow-hidden">
+          <div className="relative w-full min-w-0 max-sm:h-dvh max-sm:max-h-[100dvh] sm:max-w-lg bg-[var(--bg-surface)] sm:border border-[var(--border)] sm:rounded-2xl shadow-2xl z-10 animate-in zoom-in-95 duration-200 sm:max-h-[92dvh] flex flex-col overflow-hidden">
             {/* Header */}
             <div className="px-5 py-4 border-b border-[var(--border)] flex items-center justify-between shrink-0 bg-[var(--bg-surface)]">
               <div className="flex items-center gap-2.5 min-w-0">
@@ -5412,18 +5422,18 @@ export default function PropertyVerification() {
               </button>
             </div>
           </div>
-        </div>
+        </div>), document.body)
       )}
 
       {/* ── 07E. ADMIN EDIT APPROVAL LISTING MODAL ── */}
       {showEditModal && editTargetItem && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4">
+        createPortal((<div className="listing-viewport-overlay fixed inset-0 z-[70] flex items-center justify-center p-0 sm:p-4">
           <div
             className="fixed inset-0 bg-black/60 backdrop-blur-xs transition-opacity duration-200"
             onClick={() => !isSavingListing && setShowEditModal(false)}
           />
 
-          <div className="relative w-full max-w-2xl bg-[var(--bg-surface)] border border-[var(--border)] rounded-2xl shadow-2xl z-10 animate-in zoom-in-95 duration-200 max-h-[92vh] flex flex-col overflow-hidden">
+          <div className="relative w-full min-w-0 max-sm:h-dvh max-sm:max-h-[100dvh] sm:max-w-2xl bg-[var(--bg-surface)] sm:border border-[var(--border)] sm:rounded-2xl shadow-2xl z-10 animate-in zoom-in-95 duration-200 sm:max-h-[92dvh] flex flex-col overflow-hidden">
             {/* Modal Header */}
             <div className="px-5 py-4 border-b border-[var(--border)] flex items-center justify-between shrink-0 bg-[var(--bg-surface)]">
               <div className="flex items-center gap-2.5 min-w-0">
@@ -6067,12 +6077,12 @@ export default function PropertyVerification() {
               </button>
             </div>
           </div>
-        </div>
+        </div>), document.body)
       )}
 
       {/* ── 08. FULLSCREEN LIGHTBOX ── */}
       {lightboxOpen && selectedItem && (
-        <div className="fixed inset-0 z-[60] bg-black/95 flex flex-col justify-between p-4 select-none">
+        createPortal((<div className="listing-viewport-overlay fixed inset-0 z-[85] bg-black/95 flex flex-col justify-between p-4 select-none">
           <div className="flex items-center justify-between text-white shrink-0">
             <div className="flex items-center gap-3">
               <span className="text-xs font-mono font-bold bg-white/10 px-2.5 py-1 rounded-md">
@@ -6170,7 +6180,7 @@ export default function PropertyVerification() {
           <div className="text-center text-white/70 text-xs shrink-0">
             Press Esc to close • Use Left / Right arrow keys to navigate
           </div>
-        </div>
+        </div>), document.body)
       )}
     </div>
   );

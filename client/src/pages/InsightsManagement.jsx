@@ -1,3 +1,4 @@
+import './content-mobile.css';
 import React, { useState, useEffect } from 'react';
 import AdminLoader from '../components/common/AdminLoader';
 import { useNavigate, Link } from 'react-router-dom';
@@ -620,10 +621,10 @@ const InsightsManagement = () => {
                     {/* Center 2-Line Content */}
                     <div className="min-w-0 flex-1">
                       {/* Line 1: Title & Status */}
-                      <div className="flex items-center justify-between gap-2">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
                         <Link
                           to={`/admin/insights/edit/${blog._id}`}
-                          className="font-semibold text-xs text-[var(--text-primary)] hover:text-brand truncate block transition-colors leading-tight"
+                          className="font-semibold text-xs text-[var(--text-primary)] hover:text-brand block transition-colors whitespace-normal [overflow-wrap:anywhere] leading-tight"
                           title={blog.title}
                         >
                           {blog.title}
@@ -647,12 +648,12 @@ const InsightsManagement = () => {
                       </div>
 
                       {/* Line 2: Meta Info (Category • Author • Views • Date) */}
-                      <div className="flex items-center gap-1.5 text-[10.5px] text-[var(--text-muted)] mt-1 truncate">
-                        <span className="font-medium text-purple-700 dark:text-purple-400 truncate max-w-[95px]">
+                      <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[10.5px] text-[var(--text-muted)] mt-1">
+                        <span className="font-medium text-purple-700 dark:text-purple-400 min-w-0 basis-full [overflow-wrap:anywhere]">
                           {blog.category?.name || 'Uncategorized'}
                         </span>
                         <span>•</span>
-                        <span className="truncate max-w-[70px]">{blog.author || 'Admin'}</span>
+                        <span className="min-w-0 [overflow-wrap:anywhere]">{blog.author || 'Admin'}</span>
                         <span>•</span>
                         <span className="shrink-0 font-mono text-[10px] text-[var(--text-primary)] font-semibold">
                           {Number(blog.views || 0).toLocaleString()} views
@@ -705,17 +706,17 @@ const InsightsManagement = () => {
 
             {/* ── DESKTOP DATA TABLE: (Hidden on Mobile < md, Visible on Desktop >= md) ── */}
             <div className="hidden md:block w-full overflow-x-auto custom-scrollbar">
-              <table className="w-full text-left border-collapse table-fixed min-w-[700px]">
+              <table className="w-full text-left border-collapse table-fixed min-w-[850px]">
               <colgroup>
                 <col className="w-[3.5%]" />
                 <col className="w-[3.5%]" />
-                <col className="w-[30%]" />
-                <col className="w-[12%]" />
-                <col className="w-[12%]" />
+                <col className="w-[27%]" />
+                <col className="w-[18%]" />
+                <col className="w-[11%]" />
                 <col className="w-[10%]" />
-                <col className="w-[6%]" />
+                <col className="w-[5%]" />
                 <col className="w-[10%]" />
-                <col className="w-[13%]" />
+                <col className="w-[12%]" />
               </colgroup>
               <thead>
                 <tr className="border-b border-[var(--border)] bg-[var(--bg-muted)]/50 text-[11px] font-semibold text-[var(--text-muted)]">
@@ -792,16 +793,16 @@ const InsightsManagement = () => {
                             )}
                           </div>
 
-                          <div className="min-w-0 flex-1 truncate">
+                          <div className="min-w-0 flex-1">
                             <Link
                               to={`/admin/insights/edit/${blog._id}`}
-                              className="font-medium text-xs text-[var(--text-primary)] hover:text-brand truncate block transition-colors"
+                              className="font-medium text-xs text-[var(--text-primary)] hover:text-brand block transition-colors whitespace-normal [overflow-wrap:anywhere]"
                               title={blog.title}
                             >
                               {blog.title}
                             </Link>
-                            <div className="flex items-center gap-1.5 text-[10px] text-[var(--text-muted)] truncate">
-                              <span className="font-mono text-slate-400 truncate">
+                            <div className="flex items-center gap-1.5 text-[10px] text-[var(--text-muted)] flex-wrap">
+                              <span className="min-w-0 whitespace-normal [overflow-wrap:anywhere] font-mono text-slate-400">
                                 /{blog.slug}
                               </span>
                               {blog.isFeatured && (
@@ -815,17 +816,13 @@ const InsightsManagement = () => {
                       </td>
 
                       {/* Category */}
-                      <td className="py-1.5 px-3 align-middle whitespace-nowrap min-w-0">
-                        <Badge color="purple" variant="pastel" size="xs" icon={<Folder size={10} className="shrink-0" />}>
-                          {blog.category?.name || 'Uncategorized'}
-                        </Badge>
-                      </td>
+                      <td className="py-1.5 px-3 align-middle min-w-0"><span className="inline-flex max-w-full items-start gap-1 rounded-md bg-purple-500/10 px-1.5 py-1 text-[10.5px] font-semibold leading-snug text-purple-700 dark:text-purple-300"><Folder size={10} className="mt-0.5 shrink-0" /><span className="min-w-0 whitespace-normal [overflow-wrap:anywhere]">{blog.category?.name || 'Uncategorized'}</span></span></td>
 
                       {/* Author & Read Time */}
-                      <td className="py-1.5 px-3 align-middle whitespace-nowrap min-w-0 text-[11px]">
-                        <div className="flex items-center gap-1 text-[var(--text-primary)] font-medium truncate">
+                      <td className="py-1.5 px-3 align-middle min-w-0 text-[11px]">
+                        <div className="flex items-center gap-1 text-[var(--text-primary)] font-medium">
                           <User size={10} className="text-slate-400 shrink-0" />
-                          <span className="truncate">{blog.author || 'Admin'}</span>
+                          <span className="min-w-0 whitespace-normal [overflow-wrap:anywhere]">{blog.author || 'Admin'}</span>
                         </div>
                         <div className="text-[10px] text-[var(--text-muted)] flex items-center gap-1">
                           <Clock size={9} />
@@ -947,14 +944,14 @@ const InsightsManagement = () => {
                   <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-black/30 pointer-events-none" />
 
                   {/* Top-Left: Checkbox & Category */}
-                  <div className="absolute top-2.5 left-2.5 flex items-center gap-1.5 z-10" onClick={(e) => e.stopPropagation()}>
+                  <div className="absolute top-2.5 left-2.5 right-24 flex items-start gap-1.5 z-10" onClick={(e) => e.stopPropagation()}>
                     <input
                       type="checkbox"
                       checked={isSelected}
                       onChange={() => handleToggleSelectOne(blog._id)}
-                      className="w-4 h-4 rounded accent-brand bg-white/90 cursor-pointer shadow-xs"
+                      className="w-4 h-4 shrink-0 rounded accent-brand bg-white/90 cursor-pointer shadow-xs"
                     />
-                    <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-white/90 dark:bg-slate-900/90 text-purple-700 dark:text-purple-300 shadow-xs backdrop-blur-xs">
+                    <span className="min-w-0 whitespace-normal [overflow-wrap:anywhere] px-2 py-0.5 rounded-md text-[10px] font-bold bg-white/90 dark:bg-slate-900/90 text-purple-700 dark:text-purple-300 shadow-xs backdrop-blur-xs">
                       {blog.category?.name || 'Uncategorized'}
                     </span>
                   </div>
@@ -1114,7 +1111,7 @@ const InsightsManagement = () => {
 
       {/* Single Delete Confirmation Modal */}
       {deleteModal.open && (
-        <div className="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4 animate-in fade-in duration-150">
+        <div className="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4 animate-in fade-in duration-150 content-phone-modal">
           <div className="bg-[var(--bg-surface)] rounded-xl border border-[var(--border)] max-w-sm w-full p-5 shadow-xl space-y-4">
             <div className="flex items-center gap-3">
               <div className="w-10 h-10 rounded-lg bg-red-50 dark:bg-red-950/50 text-red-600 flex items-center justify-center shrink-0">
@@ -1157,7 +1154,7 @@ const InsightsManagement = () => {
 
       {/* Bulk Delete Confirmation Modal */}
       {showBulkDeleteModal && (
-        <div className="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4 animate-in fade-in duration-150">
+        <div className="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4 animate-in fade-in duration-150 content-phone-modal">
           <div className="bg-[var(--bg-surface)] rounded-xl border border-[var(--border)] max-w-sm w-full p-5 shadow-xl space-y-4">
             <div className="flex items-center gap-3">
               <div className="w-10 h-10 rounded-lg bg-red-50 dark:bg-red-950/50 text-red-600 flex items-center justify-center shrink-0">

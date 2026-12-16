@@ -1,3 +1,4 @@
+import './content-mobile.css';
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import AdminLoader from '../components/common/AdminLoader';
 import { useSearchParams } from 'react-router-dom';
@@ -801,7 +802,7 @@ export default function BroadcastManagement() {
                       className="p-3 transition-colors hover:bg-[var(--bg-muted)]/30 active:bg-[var(--bg-muted)]/50 space-y-2"
                     >
                       {/* Top Row: Type Badge + Priority + Time */}
-                      <div className="flex items-center justify-between gap-2">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
                         <div className="flex items-center gap-1.5 min-w-0">
                           <Badge
                             color={typeConf.badgeColor || 'sky'}
@@ -841,7 +842,7 @@ export default function BroadcastManagement() {
                       </div>
 
                       {/* Bottom Row: Audience + Recipients + Actions */}
-                      <div className="flex items-center justify-between gap-2 pt-1 border-t border-[var(--border)]/40">
+                      <div className="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-[var(--border)]/40">
                         <div className="flex items-center gap-1.5 text-[10.5px] min-w-0">
                           {b.targetAudience === 'all' && (
                             <span className="inline-flex items-center gap-1 text-blue-600 dark:text-blue-400 font-medium truncate">
@@ -1661,7 +1662,7 @@ export default function BroadcastManagement() {
                     {/* Clean Notification Card Simulator (Apple / Modern Drawer style) */}
                     <div className="p-4 rounded-xl bg-[var(--bg-surface)] border border-[var(--border)] shadow-xs space-y-2.5 transition-all">
                       {/* Top Row: Brand Mark, Time & Priority */}
-                      <div className="flex items-center justify-between gap-2">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
                         <div className="flex items-center gap-2">
                           <div className="w-6 h-6 rounded-lg bg-[var(--color-brand)] text-white font-bold text-[10px] flex items-center justify-center shadow-2xs">
                             G
@@ -1771,7 +1772,7 @@ export default function BroadcastManagement() {
       {/* 2. BROADCAST DETAIL / INSPECTION MODAL */}
       {/* ========================================================================= */}
       {selectedBroadcast && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 content-phone-modal">
           <div
             className="fixed inset-0 bg-black/50 backdrop-blur-xs transition-opacity"
             onClick={() => setSelectedBroadcast(null)}
@@ -1933,7 +1934,7 @@ export default function BroadcastManagement() {
       {/* 3. DELETE & RETRACT CONFIRMATION MODAL */}
       {/* ========================================================================= */}
       {deleteConfirm.isOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 content-phone-modal">
           <div
             className="fixed inset-0 bg-black/50 backdrop-blur-xs transition-opacity"
             onClick={() => !deleteConfirm.loading && setDeleteConfirm({ isOpen: false, id: null, title: '', loading: false })}

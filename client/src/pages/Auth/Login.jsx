@@ -167,7 +167,7 @@ const Login = () => {
   return (
     <div 
       style={{ colorScheme: 'dark' }}
-      className="dark relative min-h-screen w-full flex flex-col items-center justify-center bg-[#111111] text-[#DDDDDD] p-4 sm:p-6 font-sans overflow-hidden select-none"
+      className="dark relative min-h-dvh w-full flex flex-col items-center justify-center bg-[#111111] text-[#DDDDDD] p-4 sm:p-6 font-sans overflow-hidden select-none"
     >
       
       {/* ── Background Ambient Glow ── */}
@@ -201,7 +201,7 @@ const Login = () => {
         initial={{ opacity: 0, y: 18, scale: 0.98 }}
         animate={{ opacity: 1, y: 0, scale: 1 }}
         transition={{ duration: 0.4, ease: [0.16, 1, 0.3, 1] }}
-        className="relative w-full max-w-[365px] rounded-[22px] p-5 sm:p-6.5 z-10 bg-[#111111]/90 backdrop-blur-xl border border-[#444444]/80 shadow-2xl"
+        className="relative w-full max-w-[400px] rounded-[22px] p-5 sm:p-6.5 z-10 bg-[#111111]/90 backdrop-blur-xl border border-[#444444]/80 shadow-2xl"
       >
 
         {/* Admin Panel Heading */}

@@ -15,8 +15,9 @@ export const getBaseUrl = () => {
   // 2. Local browser environment detection
   if (typeof window !== 'undefined') {
     const host = window.location.hostname;
-    if (host === 'localhost' || host === '127.0.0.1' || host.startsWith('192.168.')) {
-      return 'http://localhost:5001';
+    const isLanHost = /^(?:127\.|192\.168\.|10\.|172\.(?:1[6-9]|2\d|3[01])\.)/.test(host);
+    if (host === 'localhost' || host === '[::1]' || isLanHost) {
+      return 'http://' + host + ':5001';
     }
     if (host.includes('gharmb.com')) {
       return 'https://server.gharmb.com';

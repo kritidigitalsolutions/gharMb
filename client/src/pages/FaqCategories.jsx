@@ -1,3 +1,4 @@
+import './content-mobile.css';
 import React, { useState, useEffect } from 'react';
 import AdminLoader from '../components/common/AdminLoader';
 import { Link } from 'react-router-dom';
@@ -511,7 +512,7 @@ const FaqCategories = () => {
           </div>
         ) : (
           <div className="w-full overflow-x-auto custom-scrollbar">
-            <table className="w-full text-left border-collapse table-fixed min-w-[650px]">
+            <table role="table" className="content-mobile-table mobile-FaqCategories w-full text-left border-collapse table-fixed min-w-[650px]">
               <colgroup>
                 <col className="w-[5%]" />
                 <col className="w-[32%]" />
@@ -521,9 +522,9 @@ const FaqCategories = () => {
                 <col className="w-[9%]" />
                 <col className="w-[8%]" />
               </colgroup>
-              <thead>
-                <tr className="border-b border-[var(--border)] bg-[var(--bg-muted)]/60 text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
-                  <th className="py-2 px-2 text-center align-middle">
+              <thead role="rowgroup">
+                <tr role="row" className="border-b border-[var(--border)] bg-[var(--bg-muted)]/60 text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
+                  <th role="columnheader" className="py-2 px-2 text-center align-middle">
                     <button
                       type="button"
                       onClick={handleToggleSelectAll}
@@ -543,15 +544,15 @@ const FaqCategories = () => {
                       )}
                     </button>
                   </th>
-                  <th className="py-2 px-3 align-middle">Category Name</th>
-                  <th className="py-2 px-3 align-middle">Slug (URL Key)</th>
-                  <th className="py-2 px-3 text-center align-middle">FAQs Count</th>
-                  <th className="py-2 px-3 text-center align-middle">Status</th>
-                  <th className="py-2 px-3 align-middle">Created Date</th>
-                  <th className="py-2 px-3 text-right align-middle">Actions</th>
+                  <th role="columnheader" className="py-2 px-3 align-middle">Category Name</th>
+                  <th role="columnheader" className="py-2 px-3 align-middle">Slug (URL Key)</th>
+                  <th role="columnheader" className="py-2 px-3 text-center align-middle">FAQs Count</th>
+                  <th role="columnheader" className="py-2 px-3 text-center align-middle">Status</th>
+                  <th role="columnheader" className="py-2 px-3 align-middle">Created Date</th>
+                  <th role="columnheader" className="py-2 px-3 text-right align-middle">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[var(--border)] text-xs">
+              <tbody role="rowgroup" className="divide-y divide-[var(--border)] text-xs">
                 {filteredCategories.map((cat) => {
                   const isSelected = selectedCatIds.includes(cat._id);
                   return (
@@ -564,7 +565,7 @@ const FaqCategories = () => {
                       }`}
                     >
                       {/* Checkbox */}
-                      <td className="py-1.5 px-2 text-center align-middle">
+                      <td role="cell" className="py-1.5 px-2 text-center align-middle"><div className="content-mobile-value">
                         <button
                           type="button"
                           onClick={() => handleToggleSelectOne(cat._id)}
@@ -574,33 +575,33 @@ const FaqCategories = () => {
                         >
                           {isSelected ? <CheckSquare size={14} /> : <Square size={14} />}
                         </button>
-                      </td>
+                      </div></td>
 
                       {/* Category Name */}
-                      <td className="py-1.5 px-3 font-semibold text-[var(--text-primary)] align-middle min-w-0">
+                      <td role="cell" className="py-1.5 px-3 font-semibold text-[var(--text-primary)] align-middle min-w-0"><div className="content-mobile-value">
                         <div className="flex items-center gap-2 min-w-0">
                           <div className="w-6 h-6 rounded-md bg-brand/10 text-brand flex items-center justify-center shrink-0">
                             <Folder size={12} />
                           </div>
                           <span className="group-hover:text-brand transition-colors text-xs truncate">{cat.name}</span>
                         </div>
-                      </td>
+                      </div></td>
 
                       {/* Slug */}
-                      <td className="py-1.5 px-3 font-mono text-[10px] text-[var(--text-muted)] align-middle min-w-0 truncate">
+                      <td role="cell" className="py-1.5 px-3 font-mono text-[10px] text-[var(--text-muted)] align-middle min-w-0 truncate"><div className="content-mobile-value">
                         /{cat.slug}
-                      </td>
+                      </div></td>
 
                       {/* FAQs count */}
-                      <td className="py-1.5 px-3 text-center align-middle whitespace-nowrap">
+                      <td role="cell" className="py-1.5 px-3 text-center align-middle whitespace-nowrap"><div className="content-mobile-value">
                         <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[var(--bg-muted)] border border-[var(--border)] text-[var(--text-primary)] font-medium text-[10px]">
                           <FileText size={10} className="text-slate-400" />
                           {cat.faqCount || 0}
                         </span>
-                      </td>
+                      </div></td>
 
                       {/* Status */}
-                      <td className="py-1.5 px-3 text-center align-middle whitespace-nowrap">
+                      <td role="cell" className="py-1.5 px-3 text-center align-middle whitespace-nowrap"><div className="content-mobile-value">
                         <button
                           type="button"
                           onClick={() => handleToggleActive(cat)}
@@ -614,10 +615,10 @@ const FaqCategories = () => {
                           <span className={`w-1.5 h-1.5 rounded-full ${cat.isActive ? 'bg-emerald-500' : 'bg-slate-400'}`} />
                           <span>{cat.isActive ? 'Active' : 'Hidden'}</span>
                         </button>
-                      </td>
+                      </div></td>
 
                       {/* Created Date */}
-                      <td className="py-1.5 px-3 text-[10px] text-[var(--text-muted)] whitespace-nowrap align-middle">
+                      <td role="cell" className="py-1.5 px-3 text-[10px] text-[var(--text-muted)] whitespace-nowrap align-middle"><div className="content-mobile-value">
                         {cat.createdAt
                           ? new Date(cat.createdAt).toLocaleDateString('en-US', {
                               month: 'short',
@@ -625,10 +626,10 @@ const FaqCategories = () => {
                               year: 'numeric',
                             })
                           : '—'}
-                      </td>
+                      </div></td>
 
                       {/* Actions */}
-                      <td className="py-1.5 px-3 text-right whitespace-nowrap align-middle">
+                      <td role="cell" className="py-1.5 px-3 text-right whitespace-nowrap align-middle"><div className="content-mobile-value">
                         <div className="inline-flex items-center justify-end gap-1 shrink-0">
                           <button
                             type="button"
@@ -648,7 +649,7 @@ const FaqCategories = () => {
                             <Trash2 size={12} />
                           </button>
                         </div>
-                      </td>
+                      </div></td>
                     </tr>
                   );
                 })}
@@ -660,7 +661,7 @@ const FaqCategories = () => {
 
       {/* --- ADD / EDIT MODAL --- */}
       {modalState.open && (
-        <div className="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4 animate-in fade-in duration-150">
+        <div className="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4 animate-in fade-in duration-150 content-phone-modal">
           <div className="bg-[var(--bg-surface)] rounded-xl border border-[var(--border)] max-w-md w-full p-5 shadow-xl space-y-4">
             <div className="flex items-center justify-between border-b border-[var(--border)] pb-3">
               <h3 className="text-sm font-semibold text-[var(--text-primary)]">
@@ -747,7 +748,7 @@ const FaqCategories = () => {
 
       {/* --- SINGLE DELETE MODAL --- */}
       {deleteModal.open && deleteModal.category && (
-        <div className="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4 animate-in fade-in duration-150">
+        <div className="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4 animate-in fade-in duration-150 content-phone-modal">
           <div className="bg-[var(--bg-surface)] rounded-xl border border-[var(--border)] max-w-sm w-full p-5 shadow-xl space-y-4">
             <div className="flex items-center gap-3">
               <div className="w-10 h-10 rounded-lg bg-red-50 dark:bg-red-950/50 text-red-600 flex items-center justify-center shrink-0">
@@ -819,7 +820,7 @@ const FaqCategories = () => {
 
       {/* --- BULK DELETE MODAL --- */}
       {showBulkDeleteModal && (
-        <div className="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4 animate-in fade-in duration-150">
+        <div className="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4 animate-in fade-in duration-150 content-phone-modal">
           <div className="bg-[var(--bg-surface)] rounded-xl border border-[var(--border)] max-w-sm w-full p-5 shadow-xl space-y-4">
             <div className="flex items-center gap-3">
               <div className="w-10 h-10 rounded-lg bg-red-50 dark:bg-red-950/50 text-red-600 flex items-center justify-center shrink-0">

@@ -1,3 +1,4 @@
+import './content-mobile.css';
 import React, { useState, useEffect, useMemo } from 'react';
 import AdminLoader from '../components/common/AdminLoader';
 import API from '../api/api';
@@ -527,7 +528,7 @@ const ServiceCatalogManagement = () => {
 
         {/* ─── DATA TABLE: RESPONSIVE SCROLLABLE TABLE ─── */}
         <div className="w-full overflow-x-auto custom-scrollbar">
-          <table className="w-full text-left border-collapse table-fixed min-w-[760px]">
+          <table role="table" className="content-mobile-table mobile-ServiceCatalogManagement w-full text-left border-collapse table-fixed min-w-[760px]">
             <colgroup>
               <col className="w-[40%]" />
               <col className="w-[20%]" />
@@ -535,12 +536,12 @@ const ServiceCatalogManagement = () => {
               <col className="w-[12%]" />
               <col className="w-[10%]" />
             </colgroup>
-            <thead>
-              <tr className="border-b border-[var(--border)] text-[var(--text-muted)] text-[11px] font-semibold uppercase tracking-wider bg-[var(--bg-muted)]/50">
+            <thead role="rowgroup">
+              <tr role="row" className="border-b border-[var(--border)] text-[var(--text-muted)] text-[11px] font-semibold uppercase tracking-wider bg-[var(--bg-muted)]/50">
                 {renderSortHeader('Service Offering', 'title')}
                 {renderSortHeader('Category', 'category')}
                 {renderSortHeader('Price / Rate', 'price')}
-                <th 
+                <th role="columnheader"
                   className="py-2 px-3 align-middle text-center whitespace-nowrap cursor-pointer select-none group/th hover:text-[var(--text-primary)] transition-colors"
                   onClick={() => handleSort('isActive')}
                 >
@@ -549,14 +550,14 @@ const ServiceCatalogManagement = () => {
                     <ArrowUpDown size={11} className={`transition-colors ${sortField === 'isActive' ? 'text-brand' : 'text-slate-400/50 opacity-0 group-hover/th:opacity-100'}`} />
                   </div>
                 </th>
-                <th className="py-2 px-3 align-middle text-right whitespace-nowrap">Actions</th>
+                <th role="columnheader" className="py-2 px-3 align-middle text-right whitespace-nowrap">Actions</th>
               </tr>
             </thead>
 
-            <tbody className="divide-y divide-[var(--border)] text-xs">
+            <tbody role="rowgroup" className="divide-y divide-[var(--border)] text-xs">
               {isLoading ? (
-                <tr>
-                  <td colSpan="5" className="py-12 text-center">
+                <tr role="row">
+                  <td role="cell" colSpan="5" className="py-12 text-center">
                     <AdminLoader
                       text="Loading service catalog..."
                       subtext="Fetching live service offerings and pricing tiers"
@@ -565,8 +566,8 @@ const ServiceCatalogManagement = () => {
                   </td>
                 </tr>
               ) : paginatedOfferings.length === 0 ? (
-                <tr>
-                  <td colSpan="5" className="py-12 text-center text-[var(--text-muted)]">
+                <tr role="row">
+                  <td role="cell" colSpan="5" className="py-12 text-center text-[var(--text-muted)]">
                     <div className="flex flex-col items-center justify-center space-y-1.5 animate-in fade-in duration-200">
                       <div className="w-9 h-9 rounded-full bg-[var(--bg-muted)] flex items-center justify-center text-[var(--text-muted)]">
                         <Search size={16} />
@@ -610,7 +611,7 @@ const ServiceCatalogManagement = () => {
                       className="group hover:bg-[var(--bg-muted)]/40 transition-colors duration-150"
                     >
                       {/* 1. Title & Subtitle */}
-                      <td className="py-1.5 px-3 align-middle min-w-0">
+                      <td role="cell" className="py-1.5 px-3 align-middle min-w-0"><div className="content-mobile-value">
                         <div className="min-w-0">
                           <div className="flex items-center gap-1.5 flex-nowrap">
                             <span className="font-semibold text-xs text-[var(--text-primary)] group-hover:text-brand transition-colors truncate">
@@ -628,24 +629,24 @@ const ServiceCatalogManagement = () => {
                             </p>
                           )}
                         </div>
-                      </td>
+                      </div></td>
 
                       {/* 2. Category */}
-                      <td className="py-1.5 px-3 align-middle whitespace-nowrap min-w-0">
+                      <td role="cell" className="py-1.5 px-3 align-middle whitespace-nowrap min-w-0"><div className="content-mobile-value">
                         <Badge color={catCfg.badgeColor || 'slate'} variant="pastel" size="xs">
                           {catCfg.label}
                         </Badge>
-                      </td>
+                      </div></td>
 
                       {/* 3. Price / Display */}
-                      <td className="py-1.5 px-3 align-middle whitespace-nowrap min-w-0">
+                      <td role="cell" className="py-1.5 px-3 align-middle whitespace-nowrap min-w-0"><div className="content-mobile-value">
                         <span className="font-semibold text-xs text-[var(--text-primary)] font-mono truncate">
                           {item.priceDisplay}
                         </span>
-                      </td>
+                      </div></td>
 
                       {/* 4. Active Toggle */}
-                      <td className="py-1.5 px-3 align-middle text-center whitespace-nowrap">
+                      <td role="cell" className="py-1.5 px-3 align-middle text-center whitespace-nowrap"><div className="content-mobile-value">
                         <button
                           type="button"
                           onClick={() => handleToggleActive(item)}
@@ -658,10 +659,10 @@ const ServiceCatalogManagement = () => {
                             <Badge.Offline size="xs">Hidden</Badge.Offline>
                           )}
                         </button>
-                      </td>
+                      </div></td>
 
                       {/* 7. Actions: Edit, Delete */}
-                      <td className="py-1.5 px-3 align-middle text-right whitespace-nowrap">
+                      <td role="cell" className="py-1.5 px-3 align-middle text-right whitespace-nowrap"><div className="content-mobile-value">
                         <div className="inline-flex items-center gap-1 justify-end shrink-0">
                           <button
                             type="button"
@@ -681,7 +682,7 @@ const ServiceCatalogManagement = () => {
                             <Trash2 size={12} />
                           </button>
                         </div>
-                      </td>
+                      </div></td>
                     </tr>
                   );
                 })
@@ -754,7 +755,7 @@ const ServiceCatalogManagement = () => {
 
       {/* ─── MODAL: CREATE OR EDIT SERVICE OFFERING (CLEAN & SIMPLE) ─── */}
       {isAddEditModalOpen && (
-        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4 transition-all duration-200">
+        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4 transition-all duration-200 content-phone-modal">
           <div className="bg-[var(--bg-surface)] text-[var(--text-primary)] rounded-2xl max-w-md w-full shadow-2xl border border-[var(--border)] overflow-hidden animate-in fade-in zoom-in-95 duration-200">
             
             {/* Modal Header */}
@@ -989,7 +990,7 @@ const ServiceCatalogManagement = () => {
 
       {/* ─── MODAL: CONFIRM DELETE OFFERING ─── */}
       {deleteConfirmItem && (
-        <div className="fixed inset-0 z-50 bg-black/45 backdrop-blur-xs flex items-center justify-center p-4 transition-all duration-200">
+        <div className="fixed inset-0 z-50 bg-black/45 backdrop-blur-xs flex items-center justify-center p-4 transition-all duration-200 content-phone-modal">
           <div className="bg-[var(--bg-surface)] text-[var(--text-primary)] rounded-xl max-w-sm w-full shadow-2xl border border-[var(--border)] p-5 space-y-3 animate-in fade-in zoom-in-95 duration-200">
             <div className="flex items-center gap-2 text-rose-600">
               <AlertTriangle size={20} />
