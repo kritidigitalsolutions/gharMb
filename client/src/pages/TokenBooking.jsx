@@ -2016,7 +2016,7 @@ export default function TokenBooking() {
                 >
                   <option value="">-- Direct Booking (No Linked Property) --</option>
                   {propertiesList
-                    .filter(p => p.listingFor === 'Rent' || p.listingFor === 'Lease' || p.listingFor === 'PG')
+                    .filter(p => p.approvalStatus === 'approved' && (p.listingFor === 'Rent' || p.listingFor === 'Lease' || p.listingFor === 'PG'))
                     .map(p => (
                       <option key={p._id} value={p._id}>
                         {p.title} ({p.city || 'City'}) • ₹{p.price ? p.price.toLocaleString() : 'N/A'}/mo [{p.submissionId || p._id.slice(-6)}]

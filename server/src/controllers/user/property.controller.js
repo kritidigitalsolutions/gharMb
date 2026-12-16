@@ -779,6 +779,46 @@ const formatPropertyCard = (p, fallbackUser = null) => {
   };
 };
 
+// Format developer projects into the same card contract used by dashboard listings.
+const formatProjectDashboardCard = (project, fallbackUser = null) => {
+  const obj = project.toObject ? project.toObject({ virtuals: true }) : { ...project };
+  const developer = obj.developer && typeof obj.developer === 'object' ? obj.developer : fallbackUser;
+  const firstBhk = Array.isArray(obj.bhkConfigurations) ? obj.bhkConfigurations[0] : null;
+  const price = Number(firstBhk?.minPrice) || Number(obj.price) || 0;
+  const galleryImages = Array.isArray(obj.projectPhotos) ? obj.projectPhotos : [];
+  const projectVideos = Array.isArray(obj.projectVideos) ? obj.projectVideos : [];
+  const card = formatPropertyCard({
+    ...obj,
+    title: obj.projectName || 'Untitled Project',
+    locality: obj.locality || '',
+    fullAddress: obj.fullAddress || '',
+    price,
+    category: obj.projectType || 'Residential',
+    propertyType: 'Project',
+    listingFor: 'Sale',
+    bedrooms: firstBhk?.bhkType || '',
+    carpetArea: firstBhk?.carpetArea,
+    images: galleryImages,
+    videos: projectVideos,
+    owner: developer,
+    listingAs: 'Developer / Builder',
+    userRole: 'builder',
+  }, fallbackUser);
+
+  return {
+    ...card,
+    itemType: 'project',
+    listingType: 'project',
+    projectName: obj.projectName || 'Untitled Project',
+    projectStatus: obj.projectStatus || '',
+    totalUnits: Number(obj.totalUnits) || 0,
+    towers: Number(obj.towers) || 0,
+    floors: obj.floors || '',
+    bhkConfigurations: Array.isArray(obj.bhkConfigurations) ? obj.bhkConfigurations : [],
+    saleStatus: obj.saleStatus || (obj.isSold ? 'sold' : 'available'),
+  };
+};
+
 // @desc    Retrieve approved live properties for search feed
 // @route   GET /api/user/properties
 // @access  Public
@@ -1639,15 +1679,41 @@ exports.getMyDashboard = async (req, res, next) => {
       });
     }
 
-    // Fetch all listings created by current user with populated owner
-    const userProperties = await Property.find({ owner: ownerId })
-      .populate('owner', 'name phone email role isVerified builderVerificationStatus agentVerificationStatus companyName reraNumber profilePicture address')
-      .sort({ createdAt: -1 });
+    // Fetch both listing types owned by the current developer.
+    const ownerFields = 'name phone email role isVerified builderVerificationStatus agentVerificationStatus companyName reraNumber profilePicture address';
+    const [userProperties, userProjects] = await Promise.all([
+      Property.find({ owner: ownerId })
+        .populate('owner', ownerFields)
+        .sort({ createdAt: -1 }),
+      Project.find({ developer: ownerId })
+        .populate('developer', ownerFields)
+        .sort({ createdAt: -1 }),
+    ]);
 
-    const totalListings = userProperties.length;
-    const liveListings = userProperties.filter((p) => p.approvalStatus === 'approved' && p.isLive);
-    const pendingListings = userProperties.filter((p) => p.approvalStatus === 'pending');
-    const rejectedListings = userProperties.filter((p) => p.approvalStatus === 'rejected');
+    const liveProperties = userProperties.filter((p) => p.approvalStatus === 'approved' && p.isLive);
+    const pendingProperties = userProperties.filter((p) => p.approvalStatus === 'pending');
+    const rejectedProperties = userProperties.filter((p) => p.approvalStatus === 'rejected');
+    const liveProjects = userProjects.filter((p) => p.approvalStatus === 'approved' && p.isLive);
+    const pendingProjects = userProjects.filter((p) => p.approvalStatus === 'pending');
+    const rejectedProjects = userProjects.filter((p) => p.approvalStatus === 'rejected');
+    const sortByCreatedAt = (a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0);
+    const liveListings = [
+      ...liveProperties.map((p) => ({ ...formatPropertyCard(p, user), itemType: 'property', listingType: 'property' })),
+      ...liveProjects.map((p) => formatProjectDashboardCard(p, user)),
+    ].sort(sortByCreatedAt);
+    const pendingListings = [
+      ...pendingProperties.map((p) => ({ ...formatPropertyCard(p, user), itemType: 'property', listingType: 'property' })),
+      ...pendingProjects.map((p) => formatProjectDashboardCard(p, user)),
+    ].sort(sortByCreatedAt);
+    const rejectedListings = [
+      ...rejectedProperties.map((p) => ({ ...formatPropertyCard(p, user), itemType: 'property', listingType: 'property' })),
+      ...rejectedProjects.map((p) => formatProjectDashboardCard(p, user)),
+    ].sort(sortByCreatedAt);
+    const allListings = [
+      ...userProperties.map((p) => ({ ...formatPropertyCard(p, user), itemType: 'property', listingType: 'property' })),
+      ...userProjects.map((p) => formatProjectDashboardCard(p, user)),
+    ].sort(sortByCreatedAt);
+    const totalListings = userProperties.length + userProjects.length;
 
     // Token requests metrics
     let pendingTokensCount = 0;
@@ -1676,13 +1742,17 @@ exports.getMyDashboard = async (req, res, next) => {
 
     // Inquiries and Shortlisted counts across all properties (all-time, not this month)
     const userPropertyIds = userProperties.map((p) => p._id);
+    const userProjectIds = userProjects.map((p) => p._id);
+    const engagementQueries = [];
+    if (userPropertyIds.length > 0) engagementQueries.push({ property: { $in: userPropertyIds } });
+    if (userProjectIds.length > 0) engagementQueries.push({ project: { $in: userProjectIds } });
     let totalInquiries = 0;
     let totalShortlisted = 0;
 
     try {
-      if (userPropertyIds.length > 0) {
-        totalInquiries = await PropertyEnquiry.countDocuments({ property: { $in: userPropertyIds } });
-        totalShortlisted = await Favorite.countDocuments({ property: { $in: userPropertyIds } });
+      if (engagementQueries.length > 0) {
+        totalInquiries = await PropertyEnquiry.countDocuments({ $or: engagementQueries });
+        totalShortlisted = await Favorite.countDocuments({ $or: engagementQueries });
       }
     } catch (err) {
       console.error('Error counting inquiries/shortlists:', err.message);
@@ -1690,14 +1760,16 @@ exports.getMyDashboard = async (req, res, next) => {
 
     // Fallback to property counters if query returned 0
     if (totalInquiries === 0) {
-      totalInquiries = userProperties.reduce((acc, p) => acc + (p.inquiriesCount || 0), 0);
+      totalInquiries = userProperties.reduce((acc, p) => acc + (p.inquiriesCount || 0), 0) +
+        userProjects.reduce((acc, p) => acc + (p.inquiriesCount || 0), 0);
     }
     if (totalShortlisted === 0) {
       totalShortlisted = userProperties.reduce((acc, p) => acc + (p.shortlistedCount || 0), 0);
     }
 
     // Total Views (all-time)
-    const totalViews = userProperties.reduce((acc, p) => acc + (p.viewsCount || 0), 0);
+    const totalViews = userProperties.reduce((acc, p) => acc + (p.viewsCount || 0), 0) +
+      userProjects.reduce((acc, p) => acc + (p.viewsCount || 0), 0);
 
     // Profile formatting
     const roleTitleMap = {
@@ -1727,18 +1799,12 @@ exports.getMyDashboard = async (req, res, next) => {
       (typeof user.address === 'string' ? user.address : '') ||
       '';
 
-    // Format list for each tab using the unified card formatter with seller role info
-    const formattedLive = liveListings.map((p) => formatPropertyCard(p, user));
-    const formattedPending = pendingListings.map((p) => formatPropertyCard(p, user));
-    const formattedRejected = rejectedListings.map((p) => formatPropertyCard(p, user));
-    const formattedAll = userProperties.map((p) => formatPropertyCard(p, user));
-
     // Active tab selection & pagination
     const activeTab = (tab || 'live').toLowerCase();
-    let currentList = formattedLive;
-    if (activeTab === 'pending') currentList = formattedPending;
-    else if (activeTab === 'rejected') currentList = formattedRejected;
-    else if (activeTab === 'all') currentList = formattedAll;
+    let currentList = liveListings;
+    if (activeTab === 'pending') currentList = pendingListings;
+    else if (activeTab === 'rejected') currentList = rejectedListings;
+    else if (activeTab === 'all') currentList = allListings;
 
     const pageNum = Math.max(1, parseInt(page, 10) || 1);
     const limitNum = Math.max(1, parseInt(limit, 10) || 10);
@@ -1851,10 +1917,16 @@ exports.getMyDashboard = async (req, res, next) => {
           },
         },
         myProperties: {
-          live: formattedLive,
-          pending: formattedPending,
-          rejected: formattedRejected,
-          all: formattedAll,
+          live: liveListings,
+          pending: pendingListings,
+          rejected: rejectedListings,
+          all: allListings,
+        },
+        myProjects: {
+          live: liveProjects.map((p) => formatProjectDashboardCard(p, user)),
+          pending: pendingProjects.map((p) => formatProjectDashboardCard(p, user)),
+          rejected: rejectedProjects.map((p) => formatProjectDashboardCard(p, user)),
+          all: userProjects.map((p) => formatProjectDashboardCard(p, user)).sort(sortByCreatedAt),
         },
         properties: paginatedProperties,
         pagination: {

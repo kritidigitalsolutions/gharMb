@@ -2681,7 +2681,7 @@ export default function PropertyVerification() {
                           >
                             {item.title}
                           </span>
-                          <div className="flex items-center gap-1.5 text-[10.5px] text-[var(--text-muted)] truncate font-mono mt-0.5 leading-tight">
+                          <div className="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-[10.5px] text-[var(--text-muted)] font-mono mt-0.5 leading-tight">
                             <span className="font-medium text-[var(--text-secondary)]">{item.id}</span>
                             {[item.bhk, item.area].filter(Boolean).length > 0 && (
                               <>
