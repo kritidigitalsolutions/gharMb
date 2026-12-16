@@ -127,7 +127,7 @@ const Login = () => {
       const response = await API.post('/admin/auth/login', {
         email: cleanEmail,
         password
-      });
+      }, { timeout: 12000 });
 
       const token = response?.data?.token || response?.data?.data?.token;
       const adminData = response?.data?.admin || response?.data?.data?.admin;
@@ -152,9 +152,13 @@ const Login = () => {
         setError(response?.data?.message || 'Login failed. Invalid response from server.');
       }
     } catch (err) {
-      console.error('Login error:', err);
-      const msg = err.response?.data?.message || err.message || 'Invalid email or password.';
-      setError(msg);
+      if (err.code === 'ECONNABORTED' || err.code === 'ETIMEDOUT') {
+        setError('The server took too long to respond. Please try signing in again.');
+      } else if (err.response?.status >= 500 || err.code === 'ERR_NETWORK') {
+        setError('The sign-in server is temporarily unavailable. Please try again shortly.');
+      } else {
+        setError(err.response?.data?.message || 'Could not sign in. Please try again.');
+      }
     } finally {
       setLoading(false);
     }

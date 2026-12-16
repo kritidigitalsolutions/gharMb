@@ -4,6 +4,8 @@
  */
 
 const Property = require('../../models/property.model');
+const projectDiscoveryFields = require('../../utils/projectDiscovery.helper');
+const { getCityTerm, locationConditions, keywordConditions, addLocationFilter, locationPattern } = require('../../utils/listingLocation.helper');
 const Project = require('../../models/project.model');
 const User = require('../../models/user.model');
 const Favorite = require('../../models/favorite.model');
@@ -847,6 +849,24 @@ exports.getAllProperties = async (req, res, next) => {
       loanAssistanceNeeded,
     } = req.query;
 
+    const roleParam = (req.query.role || req.query.userRole || req.query.postedByRole || '').trim().toLowerCase();
+    const listingAsParam = (req.query.listingAs || '').trim().toLowerCase();
+    const isNewProjects =
+      req.path?.includes('new-projects') ||
+      req.originalUrl?.includes('new-projects') ||
+      req.query.isNewProjects === 'true' ||
+      req.query.newProjects === 'true' ||
+      req.query.isProject === 'true' ||
+      req.query.project === 'true' ||
+      req.query.isDeveloper === 'true' ||
+      req.query.developer === 'true' ||
+      req.query.isBuilder === 'true' ||
+      req.query.builder === 'true' ||
+      roleParam === 'builder' ||
+      roleParam === 'developer' ||
+      listingAsParam.includes('builder') ||
+      listingAsParam.includes('developer');
+
     const query = {
       approvalStatus: 'approved',
       isLive: true,
@@ -900,22 +920,17 @@ exports.getAllProperties = async (req, res, next) => {
       }
     }
     if (propertyType) query.propertyType = new RegExp(`^${propertyType.trim()}$`, 'i');
-    if (city) query.city = new RegExp(city.trim(), 'i');
-    if (locality) query.locality = new RegExp(locality.trim(), 'i');
+    addLocationFilter(query, city);
+    if (locality) query.locality = locationPattern(locality, { metropolitan: false });
     if (bedrooms) query.bedrooms = bedrooms;
 
     const search = req.query.search;
-    if (search && search.trim()) {
-      const searchRegex = new RegExp(search.trim(), 'i');
+    if (typeof search === 'string' && search.trim()) {
+      const matchFields = keywordConditions(search, ['title', 'submissionId', 'propertyType', 'description']);
       if (!query.$and) query.$and = [];
       query.$and.push({
         $or: [
-          { title: searchRegex },
-          { city: searchRegex },
-          { locality: searchRegex },
-          { submissionId: searchRegex },
-          { propertyType: searchRegex },
-          { description: searchRegex },
+          ...matchFields,
         ],
       });
     }
@@ -946,24 +961,6 @@ exports.getAllProperties = async (req, res, next) => {
     }
 
     // 🛡️ NEW PROJECTS PAGE RULE: Display ONLY Developer/Builder properties
-    const roleParam = (req.query.role || req.query.userRole || req.query.postedByRole || '').trim().toLowerCase();
-    const listingAsParam = (req.query.listingAs || '').trim().toLowerCase();
-    const isNewProjects =
-      req.path?.includes('new-projects') ||
-      req.originalUrl?.includes('new-projects') ||
-      req.query.isNewProjects === 'true' ||
-      req.query.newProjects === 'true' ||
-      req.query.isProject === 'true' ||
-      req.query.project === 'true' ||
-      req.query.isDeveloper === 'true' ||
-      req.query.developer === 'true' ||
-      req.query.isBuilder === 'true' ||
-      req.query.builder === 'true' ||
-      roleParam === 'builder' ||
-      roleParam === 'developer' ||
-      listingAsParam.includes('builder') ||
-      listingAsParam.includes('developer');
-
     if (isNewProjects) {
       // 🛡️ NEW PROJECTS RULE: Developer & Builder inventory must strictly be for Sale / Purchase
       // Exclude Rent, Lease, and PG listings from the new projects feed
@@ -2514,8 +2511,7 @@ exports.getNearMeProperties = async (req, res, next) => {
 
     const radiusInRadians = maxDistanceInKm / 6378.1;
 
-    const hasValidCity = city && city !== 'null' && city !== 'undefined' && city.trim() !== '';
-    const cleanCity = hasValidCity ? city.split(',')[0].trim() : null;
+    const cleanCity = getCityTerm(city);
 
     if (isGeospatial) {
       const geoFilter = {
@@ -2529,14 +2525,13 @@ exports.getNearMeProperties = async (req, res, next) => {
       if (cleanCity) {
         query.$or = [
           geoFilter,
-          { city: new RegExp(`^${cleanCity}$`, 'i') },
-          { city: new RegExp(cleanCity, 'i') },
+          ...locationConditions(cleanCity),
         ];
       } else {
         query.location = geoFilter.location;
       }
     } else if (cleanCity) {
-      query.city = new RegExp(cleanCity, 'i');
+      addLocationFilter(query, cleanCity);
     }
 
     const pageNum = Math.max(1, parseInt(page, 10) || 1);
@@ -2687,17 +2682,12 @@ exports.getExploreNearMeProperties = async (req, res, next) => {
       if (maxPrice) query.price.$lte = Number(maxPrice);
     }
 
-    if (search && search.trim()) {
-      const searchRegex = new RegExp(search.trim(), 'i');
+    if (typeof search === 'string' && search.trim()) {
+      const matchFields = keywordConditions(search, ['title', 'submissionId', 'propertyType', 'description']);
       if (!query.$and) query.$and = [];
       query.$and.push({
         $or: [
-          { title: searchRegex },
-          { city: searchRegex },
-          { locality: searchRegex },
-          { submissionId: searchRegex },
-          { propertyType: searchRegex },
-          { description: searchRegex },
+          ...matchFields,
         ],
       });
     }
@@ -2724,8 +2714,7 @@ exports.getExploreNearMeProperties = async (req, res, next) => {
 
     const radiusInRadians = maxDistanceInKm / 6378.1;
 
-    const hasValidCity = city && city !== 'null' && city !== 'undefined' && city.trim() !== '';
-    const cleanCity = hasValidCity ? city.split(',')[0].trim() : null;
+    const cleanCity = getCityTerm(city);
 
     if (isGeospatial) {
       const geoFilter = {
@@ -2739,14 +2728,13 @@ exports.getExploreNearMeProperties = async (req, res, next) => {
       if (cleanCity) {
         query.$or = [
           geoFilter,
-          { city: new RegExp(`^${cleanCity}$`, 'i') },
-          { city: new RegExp(cleanCity, 'i') },
+          ...locationConditions(cleanCity),
         ];
       } else {
         query.location = geoFilter.location;
       }
     } else if (cleanCity) {
-      query.city = new RegExp(cleanCity, 'i');
+      addLocationFilter(query, cleanCity);
     }
 
     const pageNum = Math.max(1, parseInt(page, 10) || 1);
@@ -2776,17 +2764,10 @@ exports.getExploreNearMeProperties = async (req, res, next) => {
       projectQuery._id = null;
     }
 
-    if (search && search.trim()) {
-      const searchRegex = new RegExp(search.trim(), 'i');
+    if (typeof search === 'string' && search.trim()) {
       projectQuery.$and = [{
         $or: [
-          { projectName: searchRegex },
-          { developerName: searchRegex },
-          { city: searchRegex },
-          { locality: searchRegex },
-          { submissionId: searchRegex },
-          { projectType: searchRegex },
-          { description: searchRegex },
+          ...keywordConditions(search, ['projectName', 'developerName', 'submissionId', 'projectType', 'description']),
         ],
       }];
     }
@@ -2805,15 +2786,14 @@ exports.getExploreNearMeProperties = async (req, res, next) => {
         projectQuery.$and.push({
           $or: [
             geoFilter,
-            { city: new RegExp(`^${cleanCity}$`, 'i') },
-            { city: new RegExp(cleanCity, 'i') },
+            ...locationConditions(cleanCity),
           ],
         });
       } else {
         projectQuery.location = geoFilter.location;
       }
     } else if (cleanCity) {
-      projectQuery.city = new RegExp(cleanCity, 'i');
+      addLocationFilter(projectQuery, cleanCity);
     }
 
     const [rawProperties, rawProjects] = await Promise.all([
@@ -2821,6 +2801,7 @@ exports.getExploreNearMeProperties = async (req, res, next) => {
         .populate('owner', 'name email phone profilePicture role isVerified builderVerificationStatus agentVerificationStatus companyName reraNumber')
         .lean(),
       Project.find(projectQuery)
+        .select('-adminNote')
         .populate('developer', 'name companyName phone profilePicture builderDocs isVerified')
         .lean(),
     ]);
@@ -2829,8 +2810,6 @@ exports.getExploreNearMeProperties = async (req, res, next) => {
     let properties = rawProperties.map((p) => {
       const userCoords = isGeospatial ? { lat: Number(targetLat), lng: Number(targetLng) } : null;
       const enriched = enrichPropertyWithSellerRole(p, null, userCoords);
-      const isRent = ['rent', 'lease', 'pg'].includes((enriched.listingFor || '').toLowerCase());
-      const isResale = !isRent;
 
       let distanceKm = enriched.distanceInKm;
       if (
@@ -2851,9 +2830,6 @@ exports.getExploreNearMeProperties = async (req, res, next) => {
       }
       return {
         ...enriched,
-        isResale,
-        isRent,
-        listingIntent: isRent ? 'Rent' : (enriched.listingFor || 'Resale'),
         distanceInKm: distanceKm,
         distanceMeters: distanceKm !== null ? Math.round(distanceKm * 1000) : null,
         distance: distanceKm !== null ? `${distanceKm} km` : null,
@@ -2885,19 +2861,9 @@ exports.getExploreNearMeProperties = async (req, res, next) => {
         developerName: project.developerName || project.developer?.companyName || project.developer?.name || 'Developer',
         owner: project.developer || null,
         postedBy: project.developer || null,
-        postedByRole: 'Builder',
-        sellerRole: 'Builder',
-        role: 'builder',
-        userRole: 'builder',
-        isProject: true,
-        itemType: 'project',
+        ...projectDiscoveryFields,
         category: project.projectType || 'Residential',
         propertyType: project.projectType || 'Residential',
-        listingFor: 'Sale',
-        listingIntent: 'Sale',
-        isSale: true,
-        isRent: false,
-        isResale: false,
         price,
         formattedPrice: firstBhk?.priceRangeText || (price > 0 ? formatIndianPrice(price, 'Sale') : 'Price on Request'),
         bhkConfigurations,
@@ -2984,8 +2950,8 @@ exports.getVerifiedProperties = async (req, res, next) => {
 
     if (category)     query.category     = new RegExp(`^${category.trim()}$`, 'i');
     if (propertyType) query.propertyType = new RegExp(`^${propertyType.trim()}$`, 'i');
-    if (city)         query.city         = new RegExp(city.trim(), 'i');
-    if (locality)     query.locality     = new RegExp(locality.trim(), 'i');
+    addLocationFilter(query, city);
+    if (locality)     query.locality     = locationPattern(locality, { metropolitan: false });
 
     // 🛡️ VERIFIED PROPERTIES RULE: Strictly display ONLY Resale & Rent properties
     // (Developer/Builder primary projects belong to New Projects, not Resale/Rentals)
@@ -3024,16 +2990,11 @@ exports.getVerifiedProperties = async (req, res, next) => {
       });
     }
 
-    if (search) {
-      const searchRegex = new RegExp(search.trim(), 'i');
+    if (typeof search === 'string' && search.trim()) {
+      const matchFields = keywordConditions(search, ['title', 'submissionId', 'propertyType', 'description']);
       query.$and.push({
         $or: [
-          { title: searchRegex },
-          { city: searchRegex },
-          { locality: searchRegex },
-          { submissionId: searchRegex },
-          { propertyType: searchRegex },
-          { description: searchRegex },
+          ...matchFields,
         ],
       });
     }
@@ -3147,18 +3108,13 @@ exports.getLatestProperties = async (req, res, next) => {
       }
     }
     if (propertyType) query.propertyType = new RegExp(`^${propertyType.trim()}$`, 'i');
-    if (city)         query.city         = new RegExp(city.trim(), 'i');
-    if (locality)     query.locality     = new RegExp(locality.trim(), 'i');
+    addLocationFilter(query, city);
+    if (locality)     query.locality     = locationPattern(locality, { metropolitan: false });
 
-    if (search) {
-      const searchRegex = new RegExp(search.trim(), 'i');
+    if (typeof search === 'string' && search.trim()) {
+      const matchFields = keywordConditions(search, ['title', 'submissionId', 'propertyType', 'description']);
       query.$or = [
-        { title: searchRegex },
-        { city: searchRegex },
-        { locality: searchRegex },
-        { submissionId: searchRegex },
-        { propertyType: searchRegex },
-        { description: searchRegex },
+        ...matchFields,
       ];
     }
 
@@ -3248,7 +3204,7 @@ exports.getNewProjectsProperties = async (req, res, next) => {
 
     if (category) query.category = new RegExp(`^${category.trim()}$`, 'i');
     if (propertyType) query.propertyType = new RegExp(`^${propertyType.trim()}$`, 'i');
-    if (locality) query.locality = new RegExp(locality.trim(), 'i');
+    if (locality) query.locality = locationPattern(locality, { metropolitan: false });
     if (bedrooms) query.bedrooms = bedrooms;
 
     if (minPrice || maxPrice) {
@@ -3273,16 +3229,11 @@ exports.getNewProjectsProperties = async (req, res, next) => {
     if (!query.$and) query.$and = [];
     query.$and.push({ $or: builderConditions });
 
-    if (search && search.trim()) {
-      const searchRegex = new RegExp(search.trim(), 'i');
+    if (typeof search === 'string' && search.trim()) {
+      const matchFields = keywordConditions(search, ['title', 'submissionId', 'propertyType', 'description']);
       query.$and.push({
         $or: [
-          { title: searchRegex },
-          { city: searchRegex },
-          { locality: searchRegex },
-          { submissionId: searchRegex },
-          { propertyType: searchRegex },
-          { description: searchRegex },
+          ...matchFields,
         ],
       });
     }
@@ -3296,8 +3247,7 @@ exports.getNewProjectsProperties = async (req, res, next) => {
       !isNaN(Number(targetLat)) &&
       !isNaN(Number(targetLng));
 
-    const hasValidCity = city && city !== 'null' && city !== 'undefined' && city.trim() !== '';
-    const cleanCity = hasValidCity ? city.split(',')[0].trim() : null;
+    const cleanCity = getCityTerm(city);
 
     if (isGeospatial) {
       const rawRadius = radius ?? distanceInKm ?? distance ?? maxDistance ?? 50;
@@ -3324,15 +3274,14 @@ exports.getNewProjectsProperties = async (req, res, next) => {
         query.$and.push({
           $or: [
             geoFilter,
-            { city: new RegExp(`^${cleanCity}$`, 'i') },
-            { city: new RegExp(cleanCity, 'i') },
+            ...locationConditions(cleanCity),
           ],
         });
       } else {
         query.location = geoFilter.location;
       }
     } else if (cleanCity) {
-      query.city = new RegExp(cleanCity, 'i');
+      addLocationFilter(query, cleanCity);
     }
 
     const pageNum = Math.max(1, parseInt(page, 10) || 1);
@@ -3378,20 +3327,13 @@ exports.getNewProjectsProperties = async (req, res, next) => {
     }
     if (category) projectQuery.projectType = new RegExp(`^${category.trim()}$`, 'i');
     if (propertyType) projectQuery.projectType = new RegExp(`^${propertyType.trim()}$`, 'i');
-    if (locality) projectQuery.locality = new RegExp(locality.trim(), 'i');
+    if (locality) projectQuery.locality = locationPattern(locality, { metropolitan: false });
     if (bedrooms) {
       projectQuery['bhkConfigurations.bhkType'] = new RegExp(String(bedrooms).trim(), 'i');
     }
-    if (search && search.trim()) {
-      const searchRegex = new RegExp(search.trim(), 'i');
+    if (typeof search === 'string' && search.trim()) {
       projectQuery.$or = [
-        { projectName: searchRegex },
-        { developerName: searchRegex },
-        { city: searchRegex },
-        { locality: searchRegex },
-        { submissionId: searchRegex },
-        { projectType: searchRegex },
-        { description: searchRegex },
+        ...keywordConditions(search, ['projectName', 'developerName', 'submissionId', 'projectType', 'description']),
       ];
     }
 
@@ -3421,8 +3363,7 @@ exports.getNewProjectsProperties = async (req, res, next) => {
         projectQuery.$and.push({
           $or: [
             projectGeoFilter,
-            { city: new RegExp(cleanCity, 'i') },
-            { locality: new RegExp(cleanCity, 'i') },
+            ...locationConditions(cleanCity),
           ],
         });
       } else {
@@ -3432,8 +3373,7 @@ exports.getNewProjectsProperties = async (req, res, next) => {
       projectQuery.$and = projectQuery.$and || [];
       projectQuery.$and.push({
         $or: [
-          { city: new RegExp(cleanCity, 'i') },
-          { locality: new RegExp(cleanCity, 'i') },
+          ...locationConditions(cleanCity),
         ],
       });
     }
@@ -3470,8 +3410,7 @@ exports.getNewProjectsProperties = async (req, res, next) => {
         return {
           _id: proj._id,
           id: proj._id,
-          isProject: true,
-          itemType: 'project',
+          ...projectDiscoveryFields,
           submissionId: proj.submissionId,
           title: proj.projectName,
           projectName: proj.projectName,
@@ -3479,20 +3418,13 @@ exports.getNewProjectsProperties = async (req, res, next) => {
           companyName: proj.developer?.companyName || proj.developerName || '',
           owner: proj.developer || null,
           postedBy: proj.developer || null,
-          postedByRole: 'Builder',
-          sellerRole: 'Builder',
-          role: 'builder',
-          userRole: 'builder',
           category: proj.projectType || 'Residential',
           propertyType: proj.projectType || 'Residential',
           projectType: proj.projectType || 'Residential',
           projectStatus: proj.projectStatus || 'Under Construction',
-          listingFor: 'Sale',
-          listingIntent: 'Sale',
-          displayListingFor: 'Sale',
-          isSale: true,
-          isRent: false,
-          isResale: false,
+          loanApproved: Boolean(proj.loanApproved),
+          ocReceived: Boolean(proj.ocReceived),
+          ccReceived: Boolean(proj.ccReceived),
           city: proj.city,
           locality: proj.locality,
           fullAddress: proj.fullAddress,

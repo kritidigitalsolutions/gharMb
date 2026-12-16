@@ -7,6 +7,15 @@ const PageContent = require('../../models/page-content.model');
 const Property = require('../../models/property.model');
 const User = require('../../models/user.model');
 
+const SUPPORT_CONTACT_FIELDS = ['helpline', 'tollFree', 'whatsapp', 'supportEmail', 'workingHours'];
+
+// Contact Details owns public channel values. Keep Help content independent.
+function contactChannelOverrides(metadata) {
+  return Object.fromEntries(SUPPORT_CONTACT_FIELDS
+    .filter((key) => typeof metadata?.[key] === 'string')
+    .map((key) => [key, metadata[key].trim()]));
+}
+
 // Helper to normalize input slug from app
 const normalizeType = (slug = '') => {
   const s = String(slug).toLowerCase().trim().replace(/[^a-z0-9]/g, '');
@@ -110,7 +119,11 @@ exports.getPageContent = async (req, res, next) => {
       });
     }
 
-    let pageContent = await PageContent.findOne({ type }).populate('lastUpdatedBy', 'name email');
+    const [pageContent, contactPage] = await Promise.all([
+      PageContent.findOne({ type }).populate('lastUpdatedBy', 'name email'),
+      type === 'help-support' ? PageContent.findOne({ type: 'contact-us' }).select('metadata').lean() : null
+    ]);
+    const channelOverrides = contactChannelOverrides(contactPage?.metadata);
 
     // Dynamically compute real platform metrics for about-us
     let liveMetrics = null;
@@ -132,8 +145,8 @@ exports.getPageContent = async (req, res, next) => {
 
     // If not in database, return rich default payload
     if (!pageContent) {
-      const fallback = DEFAULT_PAGE_CONTENT[type] || {};
-      const metadata = fallback.metadata || { ...fallback };
+      const fallback = { ...DEFAULT_PAGE_CONTENT[type], ...channelOverrides };
+      const metadata = { ...(fallback.metadata || fallback), ...channelOverrides };
       if (liveMetrics) {
         fallback.metrics = liveMetrics;
         metadata.metrics = liveMetrics;
@@ -153,7 +166,7 @@ exports.getPageContent = async (req, res, next) => {
     // Merge metadata top-level so both mobile app (reading data.mission/data.helpline)
     // and web (reading data.metadata) get 100% of fields seamlessly
     const plainDoc = pageContent.toObject ? pageContent.toObject() : pageContent;
-    const meta = plainDoc.metadata || {};
+    const meta = { ...plainDoc.metadata, ...channelOverrides };
 
     const unifiedPayload = {
       ...meta,
@@ -164,6 +177,7 @@ exports.getPageContent = async (req, res, next) => {
       headline: meta.headline || plainDoc.title,
       helpline: meta.helpline || '',
       whatsapp: meta.whatsapp || '',
+      tollFree: meta.tollFree || '',
       supportEmail: meta.supportEmail || '',
       workingHours: meta.workingHours || '',
       headquarters: meta.headquarters || '',

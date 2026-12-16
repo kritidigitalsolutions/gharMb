@@ -561,6 +561,7 @@ exports.createProperty = async (req, res, next) => {
       locality,
       fullAddress,
       pincode,
+      state,
       price,
       bedrooms,
       carpetArea,
@@ -710,6 +711,7 @@ exports.createProperty = async (req, res, next) => {
       locality,
       fullAddress,
       pincode,
+      state,
       ...req.body,
     });
 
@@ -730,6 +732,7 @@ exports.createProperty = async (req, res, next) => {
       propertyType: effectivePropertyType,
       title: String(title).trim(),
       city: String(city).trim(),
+      state: String(state || '').trim(),
       locality: String(locality).trim(),
       fullAddress: String(fullAddress || `${locality}, ${city}`).trim(),
       pincode: String(pincode || '122001').trim(),
@@ -741,6 +744,7 @@ exports.createProperty = async (req, res, next) => {
       reraNumber: reraVal,
       reraNumbers,
       amenities: normalizedAmenities,
+      loanApproved: req.body.loanApproved === true || req.body.loanApproved === 'true',
       ocReceived: ocReceived === true || ocReceived === 'true',
       ccReceived: ccReceived === true || ccReceived === 'true',
       keyHandover: keyHandover === true || keyHandover === 'true',
@@ -938,6 +942,9 @@ exports.updateProperty = async (req, res, next) => {
     }
 
     // Statutory & handover booleans
+    if (updateFields.loanApproved !== undefined) {
+      updateFields.loanApproved = updateFields.loanApproved === true || updateFields.loanApproved === 'true';
+    }
     if (updateFields.ocReceived !== undefined) {
       updateFields.ocReceived = updateFields.ocReceived === true || updateFields.ocReceived === 'true';
     }

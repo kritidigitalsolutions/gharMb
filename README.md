@@ -90,3 +90,16 @@ This will run both backend and frontend together:
 
 - **Frontend:** React 19, Vite, Tailwind CSS, Lucide Icons, Recharts
 - **Backend:** Node.js, Express, MongoDB (Mongoose), JWT, Firebase Admin
+
+## Admin listing map setup
+
+Add `VITE_GOOGLE_MAPS_API_KEY` to `client/.env.local` (or the admin build environment).
+Enable Maps JavaScript API for that browser key and restrict it to the admin
+site and approved local development origins. Set `VITE_GOOGLE_MAPS_MAP_ID` to
+a JavaScript map ID for production; local development can use `DEMO_MAP_ID`.
+Rebuild or restart the admin client after changing either value.
+
+The admin uses Google Maps to place the pin. The existing admin address lookup
+resolves that point independently, and the form cannot proceed without a
+resolved address, pincode, and valid pin. Search centers the map without
+selecting a location. The Android app and listing API payload format are unchanged.

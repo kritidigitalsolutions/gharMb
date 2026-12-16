@@ -3,6 +3,7 @@ import { useLocation, useSearchParams, useNavigate } from 'react-router-dom';
 import AdminLoader from '../components/common/AdminLoader';
 import SmoothImage from '../components/common/SmoothImage';
 import ProjectLocationPicker from '../components/common/ProjectLocationPicker';
+import { hasCompleteListingAddress, parseListingPin } from '../utils/listingMapLocation';
 import API, { getMediaUrl } from '../api/api';
 import Badge from '../components/ui/Badge';
 import {
@@ -116,11 +117,13 @@ const INITIAL_ADD_LISTING_FORM = {
   reraList: [{ name: 'Phase 1', reraNumber: '' }],
   city: '',
   locality: '',
+  state: '',
   fullAddress: '',
   pincode: '',
   latitude: '',
   longitude: '',
   possessionDate: 'Dec 2026',
+  loanApproved: false,
   ocReceived: false,
   ccReceived: false,
   keyHandover: false,
@@ -137,9 +140,7 @@ const INITIAL_ADD_LISTING_FORM = {
   furnishing: 'Unfurnished',
   facingDirection: '',
   parking: '1 covered',
-  bhkConfigurations: [
-    { bhkType: '2 BHK', carpetArea: '', minPrice: '', maxPrice: '', priceRangeText: '', availableUnits: '', planFile: null },
-  ],
+  bhkConfigurations: [],
   allowInstallments: false,
   installmentDetails: {
     downPaymentPercentage: '20',
@@ -179,6 +180,14 @@ const PRESET_REJECT_REASONS = [
   'Corporate office verification and director authorization pending',
   'Blueprint structural plans or environmental clearance not attached'
 ];
+
+function getPossessionDateOptions(today = new Date()) {
+  const start = today.getFullYear() * 2 + Number(today.getMonth() > 5);
+  return Array.from({ length: 6 }, (_, offset) => {
+    const half = start + offset;
+    return `${half % 2 ? 'Dec' : 'June'} ${Math.floor(half / 2)}`;
+  });
+}
 
 export default function BuilderManagement() {
   const location = useLocation();
@@ -566,6 +575,7 @@ export default function BuilderManagement() {
             locality: p.locality || '',
             fullAddress: p.fullAddress || '',
             pincode: p.pincode || '',
+            state: p.state || '',
             towers: p.towers ?? '',
             floors: p.floors ?? '',
             adminNote: p.adminNote || '',
@@ -589,6 +599,9 @@ export default function BuilderManagement() {
             price: firstBhk?.minPrice || p.price || 0,
             priceDisplay,
             itemType: 'project',
+            loanApproved: Boolean(p.loanApproved),
+            ocReceived: Boolean(p.ocReceived),
+            ccReceived: Boolean(p.ccReceived),
             photos: photos.map(getDocumentUrl),
             videos: videos.map(getDocumentUrl),
             rawPhotos: photos,
@@ -653,6 +666,7 @@ export default function BuilderManagement() {
             locality: p.locality || '',
             fullAddress: p.fullAddress || '',
             pincode: p.pincode || '',
+            state: p.state || '',
             listingFor: p.listingFor || 'Sale',
             bedrooms: p.bedrooms ?? '',
             carpetArea: p.carpetArea ?? '',
@@ -684,6 +698,7 @@ export default function BuilderManagement() {
             reraNumbers: Array.isArray(p.reraNumbers) ? p.reraNumbers : [],
             bhkConfigurations: Array.isArray(p.bhkConfigurations) ? p.bhkConfigurations : [],
             amenities: Array.isArray(p.amenities) ? p.amenities : [],
+            loanApproved: Boolean(p.loanApproved),
             ocReceived: Boolean(p.ocReceived),
             ccReceived: Boolean(p.ccReceived),
             totalFloors: p.totalFloors || '',
@@ -1629,9 +1644,7 @@ export default function BuilderManagement() {
             planFile: null,
             existingPlanImage: b.planImage || b.floorPlanUrl || b.floorPlan || '',
           }))
-        : [
-            { bhkType: '2 BHK', carpetArea: '', minPrice: '', maxPrice: '', priceRangeText: '', availableUnits: '', planFile: null },
-          ];
+        : [];
 
     const mappedLandmarks =
       Array.isArray(item.nearbyLandmarks) && item.nearbyLandmarks.length > 0
@@ -1660,11 +1673,13 @@ export default function BuilderManagement() {
       reraList: mappedReras,
       city: item.city && item.city !== 'India' ? item.city : '',
       locality: item.locality || '',
+      state: item.state || '',
       fullAddress: item.fullAddress || '',
       pincode: item.pincode || '',
       latitude: coords ? String(coords[1] ?? '') : '',
       longitude: coords ? String(coords[0] ?? '') : '',
       possessionDate: item.possessionDate || '',
+      loanApproved: Boolean(item.loanApproved),
       ocReceived: Boolean(item.ocReceived),
       ccReceived: Boolean(item.ccReceived),
       keyHandover: Boolean(item.keyHandover),
@@ -1755,9 +1770,7 @@ export default function BuilderManagement() {
       itemType: defaultType,
       city: defaultCity,
       reraList: [{ name: 'Phase 1', reraNumber: defaultRera }],
-      bhkConfigurations: [
-        { bhkType: '2 BHK', carpetArea: '', minPrice: '', maxPrice: '', priceRangeText: '', availableUnits: '', planFile: null },
-      ],
+      bhkConfigurations: [],
       nearbyLandmarks: [{ locationName: '', distance: '' }],
       amenities: ['24x7 Security', 'Lift', 'Power Backup'],
       installmentDetails: { ...INITIAL_ADD_LISTING_FORM.installmentDetails },
@@ -1847,8 +1860,8 @@ export default function BuilderManagement() {
         showToast('At least one RERA Registration Number is required for Developer Projects.', 'error');
         return false;
       }
-      if (!addListingForm.city.trim() || !addListingForm.locality.trim()) {
-        showToast('City and Locality are required.', 'error');
+      if (!parseListingPin(addListingForm.latitude, addListingForm.longitude) || !hasCompleteListingAddress(addListingForm)) {
+        showToast('Choose a location on Google Maps before continuing.', 'error');
         return false;
       }
     } else if (step === 2) {
@@ -1950,15 +1963,16 @@ export default function BuilderManagement() {
         formData.append('reraNumbers', JSON.stringify(cleanReras));
         formData.append('reraProjectNumber', cleanReras[0]?.reraNumber || '');
         formData.append('city', addListingForm.city.trim());
+        formData.append('state', addListingForm.state.trim());
         formData.append('locality', addListingForm.locality.trim());
-        formData.append(
-          'fullAddress',
-          addListingForm.fullAddress.trim() || `${addListingForm.locality.trim()}, ${addListingForm.city.trim()}`
-        );
-        formData.append('pincode', addListingForm.pincode.trim() || '122001');
-        if (addListingForm.latitude) formData.append('latitude', addListingForm.latitude.trim());
-        if (addListingForm.longitude) formData.append('longitude', addListingForm.longitude.trim());
+        formData.append('fullAddress', addListingForm.fullAddress.trim());
+        formData.append('pincode', addListingForm.pincode.trim());
+        formData.append('latitude', addListingForm.latitude.trim());
+        formData.append('longitude', addListingForm.longitude.trim());
         formData.append('possessionDate', addListingForm.possessionDate.trim() || 'Dec 2026');
+        formData.append('loanApproved', String(Boolean(addListingForm.loanApproved)));
+        formData.append('ocReceived', String(Boolean(addListingForm.ocReceived)));
+        formData.append('ccReceived', String(Boolean(addListingForm.ccReceived)));
         formData.append('totalUnits', String(Number(addListingForm.totalUnits) || 0));
         formData.append('openSpacePercentage', String(Number(addListingForm.openSpacePercentage) || 0));
         formData.append('towers', String(Number(addListingForm.towers) || 1));
@@ -2016,15 +2030,14 @@ export default function BuilderManagement() {
         formData.append('reraNumbers', JSON.stringify(cleanReras));
         formData.append('reraNumber', cleanReras[0]?.reraNumber || '');
         formData.append('city', addListingForm.city.trim());
+        formData.append('state', addListingForm.state.trim());
         formData.append('locality', addListingForm.locality.trim());
-        formData.append(
-          'fullAddress',
-          addListingForm.fullAddress.trim() || `${addListingForm.locality.trim()}, ${addListingForm.city.trim()}`
-        );
-        formData.append('pincode', addListingForm.pincode.trim() || '122001');
-        if (addListingForm.latitude) formData.append('latitude', addListingForm.latitude.trim());
-        if (addListingForm.longitude) formData.append('longitude', addListingForm.longitude.trim());
+        formData.append('fullAddress', addListingForm.fullAddress.trim());
+        formData.append('pincode', addListingForm.pincode.trim());
+        formData.append('latitude', addListingForm.latitude.trim());
+        formData.append('longitude', addListingForm.longitude.trim());
         formData.append('possessionDate', addListingForm.possessionDate.trim());
+        formData.append('loanApproved', String(Boolean(addListingForm.loanApproved)));
         formData.append('ocReceived', String(Boolean(addListingForm.ocReceived)));
         formData.append('ccReceived', String(Boolean(addListingForm.ccReceived)));
         formData.append('keyHandover', String(Boolean(addListingForm.keyHandover)));
@@ -6031,7 +6044,7 @@ export default function BuilderManagement() {
             <div className="px-4 sm:px-5 py-2.5 border-b border-[var(--border)] bg-[var(--bg-muted)]/15 flex items-center gap-1.5 overflow-x-auto custom-scrollbar shrink-0">
               {[
                 { num: 1, label: 'Basic & RERA' },
-                { num: 2, label: 'BHK & Specs' },
+                { num: 2, label: 'Property Specs' },
                 { num: 3, label: 'Amenities & Nearby' },
                 { num: 4, label: 'Media & Plans' },
                 { num: 5, label: 'Publish Review' },
@@ -6186,16 +6199,6 @@ export default function BuilderManagement() {
                               className="w-full px-3 py-2 rounded-xl bg-[var(--bg-muted)]/60 border border-[var(--border)] text-xs text-[var(--text-primary)] outline-none"
                             />
                           </div>
-                          <div className="space-y-1">
-                            <label className="text-[11px] font-semibold text-[var(--text-primary)] block">Possession Date</label>
-                            <input
-                              type="text"
-                              value={addListingForm.possessionDate}
-                              onChange={(e) => setAddListingForm({ ...addListingForm, possessionDate: e.target.value })}
-                              placeholder="e.g. Dec 2026"
-                              className="w-full px-3 py-2 rounded-xl bg-[var(--bg-muted)]/60 border border-[var(--border)] text-xs text-[var(--text-primary)] outline-none"
-                            />
-                          </div>
                         </div>
 
                         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -6346,125 +6349,39 @@ export default function BuilderManagement() {
                       </div>
                     </div>
 
-                    {/* Location & GPS Coordinates */}
-                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                      <div className="space-y-1">
-                        <label className="text-[11px] font-semibold text-[var(--text-primary)] block">
-                          Locality / Sector <span className="text-rose-500">*</span>
-                        </label>
-                        <input
-                          type="text"
-                          value={addListingForm.locality}
-                          onChange={(e) => setAddListingForm({ ...addListingForm, locality: e.target.value })}
-                          placeholder="e.g. Sector 62 / Mira Road"
-                          className="w-full px-3 py-2 rounded-xl bg-[var(--bg-muted)]/60 border border-[var(--border)] focus:border-brand text-xs text-[var(--text-primary)] outline-none"
-                        />
-                      </div>
-                      <div className="space-y-1">
-                        <label className="text-[11px] font-semibold text-[var(--text-primary)] block">
-                          City <span className="text-rose-500">*</span>
-                        </label>
-                        <input
-                          type="text"
-                          value={addListingForm.city}
-                          onChange={(e) => setAddListingForm({ ...addListingForm, city: e.target.value })}
-                          placeholder="e.g. Mumbai / Gurugram"
-                          className="w-full px-3 py-2 rounded-xl bg-[var(--bg-muted)]/60 border border-[var(--border)] focus:border-brand text-xs text-[var(--text-primary)] outline-none"
-                        />
-                      </div>
-                      <div className="space-y-1">
-                        <label className="text-[11px] font-semibold text-[var(--text-primary)] block">Pincode</label>
-                        <input
-                          type="text"
-                          value={addListingForm.pincode}
-                          onChange={(e) => setAddListingForm({ ...addListingForm, pincode: e.target.value })}
-                          placeholder="e.g. 401107"
-                          className="w-full px-3 py-2 rounded-xl bg-[var(--bg-muted)]/60 border border-[var(--border)] text-xs text-[var(--text-primary)] outline-none font-mono"
-                        />
-                      </div>
-                    </div>
-
-                    <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
-                      <div className="sm:col-span-2 space-y-1">
-                        <label className="text-[11px] font-semibold text-[var(--text-primary)] block">Full Address</label>
-                        <input
-                          type="text"
-                          value={addListingForm.fullAddress}
-                          onChange={(e) => setAddListingForm({ ...addListingForm, fullAddress: e.target.value })}
-                          placeholder="Street, landmark (auto-fills if blank)"
-                          className="w-full px-3 py-2 rounded-xl bg-[var(--bg-muted)]/60 border border-[var(--border)] focus:border-brand text-xs text-[var(--text-primary)] outline-none"
-                        />
-                      </div>
-                      <div className="space-y-1">
-                        <label className="text-[11px] font-semibold text-[var(--text-primary)] block">Latitude (Opt.)</label>
-                        <input
-                          type="text"
-                          value={addListingForm.latitude}
-                          onChange={(e) => setAddListingForm({ ...addListingForm, latitude: e.target.value })}
-                          placeholder="19.2812"
-                          className="w-full px-3 py-2 rounded-xl bg-[var(--bg-muted)]/60 border border-[var(--border)] text-xs font-mono text-[var(--text-primary)] outline-none"
-                        />
-                      </div>
-                      <div className="space-y-1">
-                        <label className="text-[11px] font-semibold text-[var(--text-primary)] block">Longitude (Opt.)</label>
-                        <input
-                          type="text"
-                          value={addListingForm.longitude}
-                          onChange={(e) => setAddListingForm({ ...addListingForm, longitude: e.target.value })}
-                          placeholder="72.8561"
-                          className="w-full px-3 py-2 rounded-xl bg-[var(--bg-muted)]/60 border border-[var(--border)] text-xs font-mono text-[var(--text-primary)] outline-none"
-                        />
-                      </div>
-                    </div>
-
-                    {addListingForm.itemType === 'project' && (
-                      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--border)] bg-[var(--bg-muted)]/30 px-3 py-2.5">
-                        <div className="text-[11px] text-[var(--text-muted)]">
-                          {addListingForm.latitude && addListingForm.longitude
-                            ? `Pin selected: ${addListingForm.latitude}, ${addListingForm.longitude}`
-                            : 'Select the exact project site on the map.'}
+                    <section aria-label="Listing location" className="space-y-3 rounded-xl border border-[var(--border)] bg-[var(--bg-muted)]/30 px-3 py-3">
+                      <div className="flex flex-wrap items-center justify-between gap-3">
+                        <div className="text-[11px] font-semibold text-[var(--text-primary)]">
+                          Listing location <span className="text-rose-500">*</span>
                         </div>
-                        <button
-                          type="button"
-                          onClick={() => setIsProjectMapPickerOpen(true)}
-                          className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-brand/30 bg-brand/10 px-3 text-[11px] font-bold text-brand hover:bg-brand/15"
-                        >
-                          <MapPin size={13} /> Choose on Map
+                        <button type="button" onClick={() => setIsProjectMapPickerOpen(true)}
+                          className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-brand/30 bg-brand/10 px-3 text-[11px] font-bold text-brand hover:bg-brand/15">
+                          <MapPin size={13} /> {parseListingPin(addListingForm.latitude, addListingForm.longitude)
+                            ? 'Change on Google Maps' : 'Choose on Google Maps'}
                         </button>
                       </div>
-                    )}
+                      {hasCompleteListingAddress(addListingForm) && parseListingPin(addListingForm.latitude, addListingForm.longitude) ? (
+                        <dl className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                          {[
+                            ['Locality', addListingForm.locality],
+                            ['City', addListingForm.city],
+                            ['State', addListingForm.state],
+                            ['Pincode', addListingForm.pincode],
+                            ['Full address', addListingForm.fullAddress],
+                          ].map(([label, value]) => (
+                            <div key={label} className={`min-w-0 rounded-lg border border-[var(--border)] px-2.5 py-2 ${label === 'Full address' ? 'col-span-full' : ''}`}>
+                              <dt className="text-[10px] text-[var(--text-muted)]">{label}</dt>
+                              <dd className="mt-0.5 break-words text-xs font-medium text-[var(--text-primary)]">
+                                {value || 'Not available'}
+                              </dd>
+                            </div>
+                          ))}
+                        </dl>
+                      ) : (
+                        <p className="text-xs text-[var(--text-muted)]">Choose the exact site on Google Maps to fill the location details.</p>
+                      )}
+                    </section>
 
-                    {addListingForm.itemType === 'property' && (
-                      <div className="flex flex-wrap gap-4 pt-1">
-                        <label className="inline-flex items-center gap-2 cursor-pointer text-xs font-semibold text-[var(--text-primary)]">
-                          <input
-                            type="checkbox"
-                            checked={Boolean(addListingForm.ocReceived)}
-                            onChange={(e) => setAddListingForm({ ...addListingForm, ocReceived: e.target.checked })}
-                            className="rounded border-[var(--border)] text-brand focus:ring-brand"
-                          />
-                          <span>Occupancy Certificate (OC) Received</span>
-                        </label>
-                        <label className="inline-flex items-center gap-2 cursor-pointer text-xs font-semibold text-[var(--text-primary)]">
-                          <input
-                            type="checkbox"
-                            checked={Boolean(addListingForm.ccReceived)}
-                            onChange={(e) => setAddListingForm({ ...addListingForm, ccReceived: e.target.checked })}
-                            className="rounded border-[var(--border)] text-brand focus:ring-brand"
-                          />
-                          <span>Completion Certificate (CC) Received</span>
-                        </label>
-                        <label className="inline-flex items-center gap-2 cursor-pointer text-xs font-semibold text-emerald-700 dark:text-emerald-300">
-                          <input
-                            type="checkbox"
-                            checked={Boolean(addListingForm.keyHandover)}
-                            onChange={(e) => setAddListingForm({ ...addListingForm, keyHandover: e.target.checked })}
-                            className="rounded border-[var(--border)] text-emerald-600 focus:ring-emerald-600"
-                          />
-                          <span>Ready for Key Handover</span>
-                        </label>
-                      </div>
-                    )}
                   </>
                 )}
 
@@ -6622,12 +6539,61 @@ export default function BuilderManagement() {
                       </>
                     )}
 
-                    {/* Multiple BHK Configurations (Matches Mobile Step 2) */}
+                    <fieldset className="space-y-2 rounded-xl border border-[var(--border)] p-3">
+                      <legend className="px-1 text-xs font-semibold text-[var(--text-primary)]">Possession date</legend>
+                      <div className="flex flex-wrap gap-2">
+                        {getPossessionDateOptions().map((option) => (
+                          <button key={option} type="button" aria-pressed={addListingForm.possessionDate === option}
+                            onClick={() => setAddListingForm((prev) => ({ ...prev, possessionDate: option }))}
+                            className={`rounded-lg border px-3 py-2 text-xs ${addListingForm.possessionDate === option ? 'border-brand bg-brand/10 font-semibold text-brand' : 'border-[var(--border)] text-[var(--text-muted)] hover:border-brand/50'}`}>
+                            {option}
+                          </button>
+                        ))}
+                      </div>
+                      <input type="text" aria-label="Custom possession date" value={addListingForm.possessionDate}
+                        onChange={(event) => {
+                          const possessionDate = event.target.value;
+                          setAddListingForm((prev) => ({ ...prev, possessionDate }));
+                        }}
+                        placeholder="e.g. Dec 2027"
+                        className="w-full rounded-lg border border-[var(--border)] bg-[var(--bg-muted)]/50 px-3 py-2 text-xs text-[var(--text-primary)] outline-none focus:border-brand sm:w-52"
+                      />
+                    </fieldset>
+
+                    <section aria-label="Property approvals" className="rounded-xl border border-[var(--border)] bg-[var(--bg-muted)]/25 px-3">
+                      {[
+                        ['loanApproved', 'Loan approved property', 'Pre-approved home loans available'],
+                        ['ocReceived', 'OC Received (Occupancy Certificate)', 'Authority approved for occupation'],
+                        ['ccReceived', 'CC Received (Completion Certificate)', 'Building completed according to the sanctioned plan'],
+                        ...(addListingForm.itemType === 'property'
+                          ? [['keyHandover', 'Ready for Key Handover', 'Keys are ready to hand over to the buyer']]
+                          : []),
+                      ].map(([field, label, description]) => (
+                        <label key={field} className="flex cursor-pointer items-center justify-between gap-3 border-b border-[var(--border)] py-3 last:border-b-0">
+                          <span>
+                            <span className="block text-xs font-semibold text-[var(--text-primary)]">{label}</span>
+                            <span id={`listing-spec-${field}`} className="mt-0.5 block text-[11px] text-[var(--text-muted)]">{description}</span>
+                          </span>
+                          <span className="relative shrink-0">
+                            <input type="checkbox" role="switch" aria-label={label} aria-describedby={`listing-spec-${field}`} className="peer sr-only"
+                              checked={Boolean(addListingForm[field])}
+                              onChange={(event) => {
+                                const checked = event.target.checked;
+                                setAddListingForm((prev) => ({ ...prev, [field]: checked }));
+                              }}
+                            />
+                            <span aria-hidden="true" className="block h-6 w-11 rounded-full bg-slate-400 transition-colors after:absolute after:left-0.5 after:top-0.5 after:h-5 after:w-5 after:rounded-full after:bg-white after:transition-transform peer-checked:bg-brand peer-checked:after:translate-x-5 peer-focus-visible:ring-2 peer-focus-visible:ring-brand peer-focus-visible:ring-offset-2" />
+                          </span>
+                        </label>
+                      ))}
+                    </section>
+
+                    <h3 className="text-xs font-bold text-[var(--text-primary)]">Builder Configurations &amp; Inventory</h3>
                     <div className="p-3 rounded-xl bg-[var(--bg-muted)]/30 border border-[var(--border)] space-y-2.5">
                       <div className="flex items-center justify-between">
                         <div>
                           <label className="text-[11px] font-bold text-[var(--text-primary)] block">
-                            BHK Configurations & Unit Pricing {addListingForm.itemType === 'project' && !editingListingId && <span className="text-rose-500">*</span>}
+                            Multiple BHK Configurations &amp; Pricing {addListingForm.itemType === 'project' && !editingListingId && <span className="text-rose-500">*</span>}
                           </label>
                           <p className="text-[10px] text-[var(--text-muted)]">
                             Add 1 BHK, 2 BHK, 3 BHK variants (auto-displays price range in mobile app)
@@ -6640,7 +6606,7 @@ export default function BuilderManagement() {
                               ...prev,
                               bhkConfigurations: [
                                 ...prev.bhkConfigurations,
-                                { bhkType: '3 BHK', carpetArea: '', minPrice: '', maxPrice: '', priceRangeText: '', availableUnits: '', planFile: null },
+                                { bhkType: '2 BHK', carpetArea: '', minPrice: '', maxPrice: '', priceRangeText: '', availableUnits: '', planFile: null },
                               ],
                             }))
                           }
@@ -6651,6 +6617,12 @@ export default function BuilderManagement() {
                       </div>
 
                       <div className="space-y-2">
+                        {addListingForm.bhkConfigurations.length === 0 && (
+                          <div className="rounded-lg border border-dashed border-[var(--border)] px-3 py-5 text-center">
+                            <p className="text-xs font-semibold text-[var(--text-primary)]">No BHK options added yet</p>
+                            <p className="mt-1 text-[11px] text-[var(--text-muted)]">Add a unit type and its pricing.</p>
+                          </div>
+                        )}
                         {addListingForm.bhkConfigurations.map((bhk, idx) => (
                           <div key={`bhk-row-${idx}`} className="p-2.5 rounded-xl bg-[var(--bg-surface)] border border-[var(--border)] space-y-2">
                             <div className="grid grid-cols-2 sm:grid-cols-12 gap-2 items-center">
@@ -6747,7 +6719,7 @@ export default function BuilderManagement() {
                                 </label>
                               )}
                               <div className="sm:col-span-1 flex justify-end">
-                                {addListingForm.bhkConfigurations.length > 1 && (
+                                {(addListingForm.bhkConfigurations.length > 1 || !editingListingId || addListingForm.itemType === 'property') && (
                                   <button
                                     type="button"
                                     onClick={() =>
@@ -7273,7 +7245,7 @@ export default function BuilderManagement() {
                         <div>
                           <span className="text-[var(--text-muted)] block text-[10px]">Location</span>
                           <strong className="text-[var(--text-primary)]">
-                            {addListingForm.locality}, {addListingForm.city}
+                            {addListingForm.fullAddress}
                           </strong>
                         </div>
                         <div>
@@ -7387,28 +7359,14 @@ export default function BuilderManagement() {
         open={isProjectMapPickerOpen}
         onClose={() => setIsProjectMapPickerOpen(false)}
         onSelect={({ latitude, longitude, address }) => {
-          setAddListingForm((prev) => ({
-            ...prev,
-            latitude: String(latitude),
-            longitude: String(longitude),
-            locality: address?.locality || prev.locality,
-            city: address?.city || prev.city,
-            fullAddress: address?.fullAddress || prev.fullAddress,
-            pincode: address?.pincode || prev.pincode,
-          }));
-          const addressFound = Boolean(address && (address.locality || address.city || address.fullAddress || address.pincode));
-          showToast(
-            addressFound
-              ? 'Map location selected and address fields updated.'
-              : 'Map location selected. Address lookup failed; existing address fields were kept.',
-            addressFound ? 'success' : 'error'
-          );
+          setAddListingForm((prev) => ({ ...prev, ...address, latitude: String(latitude), longitude: String(longitude) }));
           setIsProjectMapPickerOpen(false);
         }}
         latitude={addListingForm.latitude}
         longitude={addListingForm.longitude}
         locality={addListingForm.locality}
         city={addListingForm.city}
+        state={addListingForm.state}
         fullAddress={addListingForm.fullAddress}
         pincode={addListingForm.pincode}
       />
