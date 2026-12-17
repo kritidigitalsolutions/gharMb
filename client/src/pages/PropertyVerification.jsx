@@ -529,6 +529,10 @@ export default function PropertyVerification() {
       rawPincode: p.location?.pincode || p.pincode || '',
       rawPossessionDate: p.possessionDate || '',
       rawReraNumber: p.reraProjectNumber || p.reraRegistrationNumber || p.reraNumber || '',
+      ocReceived: Boolean(p.ocReceived),
+      ccReceived: Boolean(p.ccReceived),
+      rawOcReceived: Boolean(p.ocReceived),
+      rawCcReceived: Boolean(p.ccReceived),
       rawTotalUnits: p.totalUnits || '',
       rawFloors: p.floors || '',
       rawTowers: p.towers || '',
@@ -1517,6 +1521,8 @@ export default function PropertyVerification() {
             possessionDate: editFormData.possessionDate,
             reraProjectNumber: editFormData.reraNumber,
             reraNumber: editFormData.reraNumber,
+            ocReceived: Boolean(editFormData.ocReceived),
+            ccReceived: Boolean(editFormData.ccReceived),
             description: editFormData.description,
             adminNote: editFormData.adminNote,
             amenities: editFormData.amenities
@@ -1828,6 +1834,8 @@ export default function PropertyVerification() {
             possessionDate: drawerEditForm.possessionDate,
             reraProjectNumber: drawerEditForm.reraNumber,
             reraNumber: drawerEditForm.reraNumber,
+            ocReceived: Boolean(drawerEditForm.ocReceived),
+            ccReceived: Boolean(drawerEditForm.ccReceived),
             description: drawerEditForm.description,
             adminNote: drawerEditForm.adminNote,
             amenities: drawerEditForm.amenities
