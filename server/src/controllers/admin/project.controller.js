@@ -670,6 +670,32 @@ exports.updateProject = async (req, res, next) => {
       }
     }
 
+    // Top-level price edit fallback (e.g. from Property Verification drawer/modal)
+    if (price !== undefined && bhkConfigurations === undefined) {
+      const numericPrice = Number(price);
+      if (!isNaN(numericPrice) && numericPrice >= 0) {
+        if (Array.isArray(project.bhkConfigurations) && project.bhkConfigurations.length > 0) {
+          const prevMin = Number(project.bhkConfigurations[0].minPrice) || 0;
+          const prevMax = Number(project.bhkConfigurations[0].maxPrice) || 0;
+          project.bhkConfigurations[0].minPrice = numericPrice;
+          if (!prevMax || prevMax === prevMin || prevMax < numericPrice) {
+            project.bhkConfigurations[0].maxPrice = numericPrice;
+          }
+          project.markModified('bhkConfigurations');
+        } else if (numericPrice > 0) {
+          project.bhkConfigurations = [
+            {
+              bhkType: 'Standard',
+              minPrice: numericPrice,
+              maxPrice: numericPrice,
+              priceRangeText: '',
+              availableUnits: 0,
+            },
+          ];
+        }
+      }
+    }
+
     // Nearby Landmarks
     if (nearbyLandmarks !== undefined) {
       let rawLandmarks = nearbyLandmarks;

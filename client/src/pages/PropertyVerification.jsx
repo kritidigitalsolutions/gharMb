@@ -448,9 +448,46 @@ export default function PropertyVerification() {
           ...allVideos.map(url => ({ url, type: 'video' }))
         ];
 
-    const firstBhk = Array.isArray(p.bhkConfigurations) && p.bhkConfigurations.length > 0 ? p.bhkConfigurations[0] : null;
-    const priceDisplay = firstBhk?.minPrice > 0
-      ? `${formatCurrency(firstBhk.minPrice)} onwards`
+    const bhkConfigs = (Array.isArray(p.bhkConfigurations) ? p.bhkConfigurations : []).map((b) => {
+      const label = String(b?.bhkType || b?.bhk || '').trim();
+      const minP = Number(b?.minPrice ?? b?.price) || 0;
+      const maxP = Number(b?.maxPrice) || minP;
+      return {
+        ...b,
+        bhk: label,
+        bhkType: label,
+        price: minP,
+        minPrice: minP,
+        maxPrice: maxP,
+        carpetArea: b?.carpetArea !== undefined && b?.carpetArea !== null ? Number(b.carpetArea) : 0,
+        planImage: b?.planImage || b?.floorPlanUrl || b?.floorPlan || '',
+      };
+    });
+    const firstBhk = bhkConfigs.length > 0 ? bhkConfigs[0] : null;
+    const bhkLabels = bhkConfigs
+      .map((b) => String(b?.bhkType || b?.bhk || '').trim())
+      .filter(Boolean)
+      .map((lbl) => (/bhk/i.test(lbl) ? lbl : `${lbl} BHK`));
+    const bhkAreas = bhkConfigs
+      .map((b) => Number(b?.carpetArea))
+      .filter((n) => !isNaN(n) && n > 0);
+    const bhkAreaDisplay = bhkAreas.length > 0
+      ? (Math.min(...bhkAreas) === Math.max(...bhkAreas)
+          ? `${Math.min(...bhkAreas)} sq.ft`
+          : `${Math.min(...bhkAreas)} - ${Math.max(...bhkAreas)} sq.ft`)
+      : '';
+    const minPrices = bhkConfigs
+      .map((b) => Number(b?.minPrice))
+      .filter((n) => !isNaN(n) && n > 0);
+    const maxPrices = bhkConfigs
+      .map((b) => Number(b?.maxPrice || b?.minPrice))
+      .filter((n) => !isNaN(n) && n > 0);
+    const lowestPrice = minPrices.length > 0 ? Math.min(...minPrices) : (Number(p.price) || 0);
+    const highestPrice = maxPrices.length > 0 ? Math.max(...maxPrices) : lowestPrice;
+    const priceDisplay = lowestPrice > 0
+      ? (highestPrice > lowestPrice
+          ? `${formatCurrency(lowestPrice)} - ${formatCurrency(highestPrice)}`
+          : `${formatCurrency(lowestPrice)} onwards`)
       : 'Price on Request';
 
     return {
@@ -460,7 +497,10 @@ export default function PropertyVerification() {
       title: p.projectName || 'Untitled Project',
       category: p.projectType || 'Residential',
       propertyType: 'RERA Project',
-      bhk: p.bhkSummary || (firstBhk?.bhkType ? `${firstBhk.bhkType} BHK` : null),
+      bhk: p.bhkSummary || (bhkLabels.length > 0 ? bhkLabels.join(', ') : null),
+      bhkConfigurations: bhkConfigs,
+      carpetArea: bhkAreaDisplay || null,
+      floorInfo: p.floors ? String(p.floors).trim() : (p.totalFloors ? `${p.totalFloors} Floors` : 'N/A'),
       listingFor: 'Sale',
       ownerName: p.developerName || p.developer?.companyName || p.developer?.name || 'Developer Company',
       ownerRole: 'Builder / Developer',
@@ -473,7 +513,7 @@ export default function PropertyVerification() {
       city: p.city || p.location?.city || '',
       pincode: p.pincode || p.location?.pincode || '',
       price: priceDisplay,
-      priceVal: firstBhk?.minPrice || 0,
+      priceVal: lowestPrice,
       area: p.totalProjectArea || (p.projectArea ? `${p.projectArea} Acres` : 'N/A'),
       possessionDate: p.possessionDate ? String(p.possessionDate).trim() : '',
       reraNumbers: Array.isArray(p.reraNumbers) && p.reraNumbers.length > 0
@@ -518,7 +558,7 @@ export default function PropertyVerification() {
       description: p.description || p.shortDescription || '',
       adminNote: p.adminNote || p.userNote || '',
       itemType: 'project',
-      rawPrice: firstBhk?.minPrice || p.price || 0,
+      rawPrice: lowestPrice,
       rawTitle: p.projectName || '',
       rawCategory: p.projectType || 'Residential',
       rawPropertyType: 'RERA Project',
@@ -1446,6 +1486,192 @@ export default function PropertyVerification() {
     </div>
   );
 
+  const getInitialBhkConfigs = (item) =>
+    Array.isArray(item?.bhkConfigurations) && item.bhkConfigurations.length > 0
+      ? item.bhkConfigurations.map((b) => ({
+          bhkType: String(b.bhkType || b.bhk || '').trim(),
+          carpetArea: b.carpetArea !== undefined && b.carpetArea !== null ? String(b.carpetArea) : '',
+          minPrice: b.minPrice !== undefined && b.minPrice !== null ? String(b.minPrice) : (b.price !== undefined && b.price !== null ? String(b.price) : ''),
+          maxPrice: b.maxPrice !== undefined && b.maxPrice !== null ? String(b.maxPrice) : '',
+          priceRangeText: b.priceRangeText || '',
+          availableUnits: b.availableUnits !== undefined && b.availableUnits !== null ? String(b.availableUnits) : '',
+          planImage: b.planImage || b.floorPlanUrl || b.floorPlan || '',
+        }))
+      : [{ bhkType: '2 BHK', carpetArea: '', minPrice: '', maxPrice: '', priceRangeText: '', availableUnits: '', planImage: '' }];
+
+  const serializeProjectBhks = (configs) =>
+    (Array.isArray(configs) ? configs : [])
+      .filter((b) => String(b?.bhkType || '').trim())
+      .map((b) => ({
+        bhkType: String(b.bhkType).trim(),
+        carpetArea: b.carpetArea !== '' && b.carpetArea !== undefined ? Number(b.carpetArea) : undefined,
+        minPrice: Number(b.minPrice) || 0,
+        maxPrice: Number(b.maxPrice) || Number(b.minPrice) || 0,
+        priceRangeText: String(b.priceRangeText || '').trim(),
+        availableUnits: Number(b.availableUnits) || 0,
+        ...(b.planImage ? { planImage: b.planImage, floorPlan: b.planImage, floorPlanUrl: b.planImage } : {}),
+      }));
+
+  const renderProjectBhkEditor = (formState, setFormState) => {
+    const configs = Array.isArray(formState?.bhkConfigurations) ? formState.bhkConfigurations : [];
+    return (
+      <div className="space-y-2.5">
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-[11px] font-bold text-[var(--text-primary)]">
+            Multiple BHK Configurations & Pricing
+          </span>
+          <button
+            type="button"
+            onClick={() =>
+              setFormState((prev) => ({
+                ...prev,
+                bhkConfigurations: [
+                  ...(prev?.bhkConfigurations || []),
+                  { bhkType: '3 BHK', carpetArea: '', minPrice: '', maxPrice: '', priceRangeText: '', availableUnits: '', planImage: '' },
+                ],
+              }))
+            }
+            className="text-[11px] font-bold text-brand hover:underline flex items-center gap-1 cursor-pointer"
+          >
+            <Plus size={12} /> Add BHK Option
+          </button>
+        </div>
+
+        <div className="space-y-2">
+          {configs.map((bhk, idx) => (
+            <div
+              key={`pv-bhk-${idx}`}
+              className="p-2.5 rounded-xl bg-[var(--bg-surface)] border border-[var(--border)] grid grid-cols-2 sm:grid-cols-12 gap-2 items-center"
+            >
+              <input
+                type="text"
+                value={bhk.bhkType}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  setFormState((prev) => ({
+                    ...prev,
+                    bhkConfigurations: prev.bhkConfigurations.map((r, i) => (i === idx ? { ...r, bhkType: val } : r)),
+                  }));
+                }}
+                placeholder="2 BHK"
+                className="sm:col-span-2 h-7 px-2 rounded-lg bg-[var(--bg-muted)]/60 border border-[var(--border)] text-xs font-semibold"
+              />
+              <input
+                type="number"
+                min="0"
+                value={bhk.carpetArea}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  setFormState((prev) => ({
+                    ...prev,
+                    bhkConfigurations: prev.bhkConfigurations.map((r, i) => (i === idx ? { ...r, carpetArea: val } : r)),
+                  }));
+                }}
+                placeholder="Sq.ft"
+                className="sm:col-span-2 h-7 px-2 rounded-lg bg-[var(--bg-muted)]/60 border border-[var(--border)] text-xs"
+              />
+              <input
+                type="number"
+                min="0"
+                value={bhk.minPrice}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  setFormState((prev) => ({
+                    ...prev,
+                    ...(idx === 0 ? { price: val } : {}),
+                    bhkConfigurations: prev.bhkConfigurations.map((r, i) => (i === idx ? { ...r, minPrice: val } : r)),
+                  }));
+                }}
+                placeholder="Min Price ₹"
+                className="sm:col-span-3 h-7 px-2 rounded-lg bg-[var(--bg-muted)]/60 border border-[var(--border)] text-xs font-mono"
+              />
+              <input
+                type="number"
+                min="0"
+                value={bhk.maxPrice}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  setFormState((prev) => ({
+                    ...prev,
+                    bhkConfigurations: prev.bhkConfigurations.map((r, i) => (i === idx ? { ...r, maxPrice: val } : r)),
+                  }));
+                }}
+                placeholder="Max Price ₹"
+                className="sm:col-span-3 h-7 px-2 rounded-lg bg-[var(--bg-muted)]/60 border border-[var(--border)] text-xs font-mono"
+              />
+              <input
+                type="number"
+                min="0"
+                value={bhk.availableUnits}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  setFormState((prev) => ({
+                    ...prev,
+                    bhkConfigurations: prev.bhkConfigurations.map((r, i) => (i === idx ? { ...r, availableUnits: val } : r)),
+                  }));
+                }}
+                placeholder="Units"
+                className="sm:col-span-1 h-7 px-2 rounded-lg bg-[var(--bg-muted)]/60 border border-[var(--border)] text-xs"
+              />
+              <div className="sm:col-span-1 flex justify-end">
+                {configs.length > 1 && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setFormState((prev) => ({
+                        ...prev,
+                        bhkConfigurations: prev.bhkConfigurations.filter((_, i) => i !== idx),
+                      }))
+                    }
+                    className="p-1 rounded-lg text-rose-500 hover:bg-rose-500/10 cursor-pointer"
+                    title="Remove BHK"
+                  >
+                    <Trash2 size={13} />
+                  </button>
+                )}
+              </div>
+            </div>
+          ))}
+        </div>
+
+        <div className="grid grid-cols-3 gap-2 pt-1">
+          <div>
+            <label className="text-[10px] text-[var(--text-muted)] block mb-1">Floors</label>
+            <input
+              type="text"
+              value={formState?.floors || ''}
+              onChange={(e) => setFormState((prev) => ({ ...prev, floors: e.target.value }))}
+              placeholder="e.g. G + 14"
+              className="w-full h-7 px-2 rounded-lg bg-[var(--bg-surface)] border border-[var(--border)] text-xs"
+            />
+          </div>
+          <div>
+            <label className="text-[10px] text-[var(--text-muted)] block mb-1">Towers</label>
+            <input
+              type="number"
+              min="1"
+              value={formState?.towers || ''}
+              onChange={(e) => setFormState((prev) => ({ ...prev, towers: e.target.value }))}
+              placeholder="1"
+              className="w-full h-7 px-2 rounded-lg bg-[var(--bg-surface)] border border-[var(--border)] text-xs"
+            />
+          </div>
+          <div>
+            <label className="text-[10px] text-[var(--text-muted)] block mb-1">Total Units</label>
+            <input
+              type="number"
+              min="0"
+              value={formState?.totalUnits || ''}
+              onChange={(e) => setFormState((prev) => ({ ...prev, totalUnits: e.target.value }))}
+              placeholder="0"
+              className="w-full h-7 px-2 rounded-lg bg-[var(--bg-surface)] border border-[var(--border)] text-xs"
+            />
+          </div>
+        </div>
+      </div>
+    );
+  };
+
   // ── ✏️ Edit Approval Listing Handlers ──
   const openEditModal = (item) => {
     if (!item) return;
@@ -1492,6 +1718,7 @@ export default function PropertyVerification() {
       totalUnits: item.rawTotalUnits || '',
       floors: item.rawFloors || '',
       towers: item.rawTowers || '',
+      bhkConfigurations: getInitialBhkConfigs(item),
       propertyDocuments: getInitialVerificationDocs(item),
       docFiles: {},
     });
@@ -1514,6 +1741,7 @@ export default function PropertyVerification() {
             projectName: editFormData.title,
             title: editFormData.title,
             projectType: editFormData.category,
+            price: Number(editFormData.price) || 0,
             city: editFormData.city,
             locality: editFormData.locality,
             fullAddress: editFormData.fullAddress,
@@ -1534,6 +1762,7 @@ export default function PropertyVerification() {
             totalUnits: editFormData.totalUnits ? Number(editFormData.totalUnits) : undefined,
             floors: editFormData.floors,
             towers: editFormData.towers ? Number(editFormData.towers) : undefined,
+            bhkConfigurations: serializeProjectBhks(editFormData.bhkConfigurations),
             masterPlanUrl: editFormData.propertyDocuments?.masterPlan || '',
             floorPlanUrl: editFormData.propertyDocuments?.floorPlan || '',
             brochureUrl: editFormData.propertyDocuments?.brochure || '',
@@ -1658,6 +1887,7 @@ export default function PropertyVerification() {
       totalUnits: item.rawTotalUnits || '',
       floors: item.rawFloors || '',
       towers: item.rawTowers || '',
+      bhkConfigurations: getInitialBhkConfigs(item),
       gallery: itemGallery,
       images: itemImages,
       videos: itemVideos,
@@ -1827,6 +2057,7 @@ export default function PropertyVerification() {
             projectName: drawerEditForm.title,
             title: drawerEditForm.title,
             projectType: drawerEditForm.category,
+            price: Number(drawerEditForm.price) || 0,
             city: drawerEditForm.city,
             locality: drawerEditForm.locality,
             fullAddress: drawerEditForm.fullAddress,
@@ -1849,6 +2080,7 @@ export default function PropertyVerification() {
             totalUnits: drawerEditForm.totalUnits ? Number(drawerEditForm.totalUnits) : undefined,
             floors: drawerEditForm.floors,
             towers: drawerEditForm.towers ? Number(drawerEditForm.towers) : undefined,
+            bhkConfigurations: serializeProjectBhks(drawerEditForm.bhkConfigurations),
             projectPhotos: drawerEditForm.images || [],
             projectVideos: drawerEditForm.videos || [],
             images: drawerEditForm.images || [],
@@ -3198,7 +3430,18 @@ export default function PropertyVerification() {
                             type="number"
                             min="0"
                             value={drawerEditForm.price}
-                            onChange={(e) => setDrawerEditForm({ ...drawerEditForm, price: e.target.value })}
+                            onChange={(e) => {
+                              const val = e.target.value;
+                              setDrawerEditForm((prev) => {
+                                const next = { ...prev, price: val };
+                                if (selectedItem?.itemType === 'project' && Array.isArray(prev.bhkConfigurations) && prev.bhkConfigurations.length > 0) {
+                                  next.bhkConfigurations = prev.bhkConfigurations.map((r, i) =>
+                                    i === 0 ? { ...r, minPrice: val } : r
+                                  );
+                                }
+                                return next;
+                              });
+                            }}
                             className="w-full h-8 px-3 rounded-lg bg-[var(--bg-surface)] border border-[var(--border)] text-xs font-mono font-bold text-[var(--text-primary)] focus:border-brand focus:outline-none"
                           />
                           {Number(drawerEditForm.price) > 0 && (
@@ -3223,6 +3466,10 @@ export default function PropertyVerification() {
                     {/* Specs Card */}
                     <div className="p-4 rounded-2xl bg-[var(--bg-muted)]/40 border border-[var(--border)] space-y-3">
                       <h4 className="text-xs font-bold text-[var(--text-primary)] uppercase tracking-wider">Specifications</h4>
+                      {selectedItem?.itemType === 'project' ? (
+                        renderProjectBhkEditor(drawerEditForm, setDrawerEditForm)
+                      ) : (
+                        <>
                       <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
                         <div>
                           <label className="text-[10px] text-[var(--text-muted)] block mb-1">BHK / Bedrooms</label>
@@ -3325,6 +3572,8 @@ export default function PropertyVerification() {
                           className="w-full h-7 px-2.5 rounded-lg bg-[var(--bg-surface)] border border-[var(--border)] text-xs"
                         />
                       </div>
+                        </>
+                      )}
                     </div>
 
                     {/* Location Card */}
@@ -3634,7 +3883,7 @@ export default function PropertyVerification() {
                             <div>
                               <div className="flex items-center justify-between gap-1 mb-1">
                                 <span className="text-xs font-extrabold text-[var(--text-primary)]">
-                                  {bhkItem.bhk}
+                                  {bhkItem.bhk || bhkItem.bhkType}
                                 </span>
                                 {bhkItem.carpetArea > 0 && (
                                   <span className="text-[10px] text-[var(--text-muted)] font-medium">
@@ -3643,7 +3892,14 @@ export default function PropertyVerification() {
                                 )}
                               </div>
                               <span className="text-sm font-black text-emerald-600 dark:text-emerald-400 block">
-                                {formatCurrency(bhkItem.price)}
+                                {(() => {
+                                  const minP = Number(bhkItem.price ?? bhkItem.minPrice) || 0;
+                                  const maxP = Number(bhkItem.maxPrice) || minP;
+                                  if (minP <= 0) return 'Price on Request';
+                                  return maxP > minP
+                                    ? `${formatCurrency(minP)} - ${formatCurrency(maxP)}`
+                                    : formatCurrency(minP);
+                                })()}
                               </span>
                             </div>
                             {bhkItem.planImage && (
@@ -5697,6 +5953,10 @@ export default function PropertyVerification() {
               {/* TAB 3: Specs & Features */}
               {activeEditTab === 'specs' && (
                 <div className="space-y-3.5">
+                  {editTargetItem?.itemType === 'project' ? (
+                    renderProjectBhkEditor(editFormData, setEditFormData)
+                  ) : (
+                    <>
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                     <div>
                       <label className="text-[11px] text-[var(--text-muted)] block mb-1 font-semibold">
@@ -5817,74 +6077,35 @@ export default function PropertyVerification() {
                     </div>
                   </div>
 
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <div>
-                      <label className="text-[11px] text-[var(--text-muted)] block mb-1 font-semibold">
-                        Parking
-                      </label>
-                      <input
-                        type="text"
-                        value={editFormData.parking}
-                        onChange={(e) => setEditFormData({ ...editFormData, parking: e.target.value })}
-                        placeholder="e.g. 1 Covered, Open"
-                        className="w-full h-8 px-3 rounded-lg bg-[var(--bg-muted)] border border-[var(--border)] text-xs text-[var(--text-primary)] focus:outline-none focus:border-brand font-medium"
-                      />
-                    </div>
-
-                    <div>
-                      <label className="text-[11px] text-[var(--text-muted)] block mb-1 font-semibold">
-                        Amenities (comma separated)
-                      </label>
-                      <input
-                        type="text"
-                        value={editFormData.amenities}
-                        onChange={(e) => setEditFormData({ ...editFormData, amenities: e.target.value })}
-                        placeholder="Gym, Swimming Pool, Lift, Security, Club House"
-                        className="w-full h-8 px-3 rounded-lg bg-[var(--bg-muted)] border border-[var(--border)] text-xs text-[var(--text-primary)] focus:outline-none focus:border-brand font-medium"
-                      />
-                    </div>
-                  </div>
-
-                  {editTargetItem.itemType === 'project' && (
-                    <div className="grid grid-cols-3 gap-3 p-3 rounded-xl bg-[var(--bg-muted)]/30 border border-[var(--border)]">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                       <div>
-                        <label className="text-[10.5px] text-[var(--text-muted)] block mb-1 font-medium">
-                          Total Units
-                        </label>
-                        <input
-                          type="number"
-                          min="0"
-                          value={editFormData.totalUnits}
-                          onChange={(e) => setEditFormData({ ...editFormData, totalUnits: e.target.value })}
-                          className="w-full h-7 px-2.5 rounded-lg bg-[var(--bg-surface)] border border-[var(--border)] text-xs text-[var(--text-primary)]"
-                        />
-                      </div>
-                      <div>
-                        <label className="text-[10.5px] text-[var(--text-muted)] block mb-1 font-medium">
-                          Towers
-                        </label>
-                        <input
-                          type="number"
-                          min="0"
-                          value={editFormData.towers}
-                          onChange={(e) => setEditFormData({ ...editFormData, towers: e.target.value })}
-                          className="w-full h-7 px-2.5 rounded-lg bg-[var(--bg-surface)] border border-[var(--border)] text-xs text-[var(--text-primary)]"
-                        />
-                      </div>
-                      <div>
-                        <label className="text-[10.5px] text-[var(--text-muted)] block mb-1 font-medium">
-                          Floors Structure
+                        <label className="text-[11px] text-[var(--text-muted)] block mb-1 font-semibold">
+                          Parking
                         </label>
                         <input
                           type="text"
-                          value={editFormData.floors}
-                          onChange={(e) => setEditFormData({ ...editFormData, floors: e.target.value })}
-                          placeholder="e.g. G + 14"
-                          className="w-full h-7 px-2.5 rounded-lg bg-[var(--bg-surface)] border border-[var(--border)] text-xs text-[var(--text-primary)]"
+                          value={editFormData.parking}
+                          onChange={(e) => setEditFormData({ ...editFormData, parking: e.target.value })}
+                          placeholder="e.g. 1 Covered, Open"
+                          className="w-full h-8 px-3 rounded-lg bg-[var(--bg-muted)] border border-[var(--border)] text-xs text-[var(--text-primary)] focus:outline-none focus:border-brand font-medium"
                         />
                       </div>
                     </div>
+                    </>
                   )}
+
+                  <div>
+                    <label className="text-[11px] text-[var(--text-muted)] block mb-1 font-semibold">
+                      Amenities (comma separated)
+                    </label>
+                    <input
+                      type="text"
+                      value={editFormData.amenities}
+                      onChange={(e) => setEditFormData({ ...editFormData, amenities: e.target.value })}
+                      placeholder="Gym, Swimming Pool, Lift, Security, Club House"
+                      className="w-full h-8 px-3 rounded-lg bg-[var(--bg-muted)] border border-[var(--border)] text-xs text-[var(--text-primary)] focus:outline-none focus:border-brand font-medium"
+                    />
+                  </div>
                 </div>
               )}
 

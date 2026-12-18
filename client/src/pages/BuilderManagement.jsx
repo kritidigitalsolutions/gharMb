@@ -4043,7 +4043,7 @@ export default function BuilderManagement() {
                       </div>
                       <div className="mt-2">
                         <strong className="text-xs sm:text-sm font-bold text-[var(--text-primary)] block truncate">
-                          {selectedBuilder.delivered} Projects
+                          {selectedBuilder.delivered} Units
                         </strong>
                       </div>
                     </div>
