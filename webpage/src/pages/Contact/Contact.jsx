@@ -4,11 +4,12 @@ import { API_BASE_URL } from '../../api/config';
 
 export default function Contact() {
   const [contacts, setContacts] = useState({
-    helpline: '+91 98765 43210',
-    whatsapp: '+91 98765 43210',
+    helpline: '+91 8355929272',
+    whatsapp: '+91 8355929272',
+    tollFree: '+91 8355929272',
     supportEmail: 'support@gharmb.com',
     workingHours: 'Mon – Sat: 9:00 AM – 8:00 PM IST',
-    address: 'Sector 29, Cyber City Phase 2, Gurugram, India'
+    address: 'GharMB Corporate Office, Mumbai, Maharashtra - 401107'
   });
 
   const [formData, setFormData] = useState({
@@ -33,6 +34,7 @@ export default function Contact() {
             ...prev,
             helpline: meta.helpline || prev.helpline,
             whatsapp: meta.whatsapp || prev.whatsapp,
+            tollFree: meta.tollFree || prev.tollFree,
             supportEmail: meta.supportEmail || prev.supportEmail,
             workingHours: meta.workingHours || prev.workingHours,
             address: meta.headquarters?.address
@@ -117,6 +119,20 @@ export default function Contact() {
                     <div>
                       <span className="block text-[11px] font-semibold text-text-muted uppercase">Phone Helpline</span>
                       <span className="font-semibold text-text-primary font-mono">{contacts.helpline}</span>
+                    </div>
+                  </a>
+
+                  {/* Toll-Free */}
+                  <a
+                    href={`tel:${contacts.tollFree}`}
+                    className="flex items-center gap-3.5 text-sm text-text-secondary hover:text-brand transition-colors group"
+                  >
+                    <div className="w-10 h-10 rounded-xl bg-brand-light flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
+                      <Phone size={17} className="text-brand" />
+                    </div>
+                    <div>
+                      <span className="block text-[11px] font-semibold text-text-muted uppercase">Toll-Free</span>
+                      <span className="font-semibold text-text-primary font-mono">{contacts.tollFree}</span>
                     </div>
                   </a>
 

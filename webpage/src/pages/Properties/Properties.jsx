@@ -2,8 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, Filter, Search, CheckCircle2 } from 'lucide-react';
 import PropertyCard from '../../components/property/PropertyCard';
-import { properties as fallbackProperties } from '../../data/properties';
-import { API_BASE_URL } from '../../api/config';
+import { API_BASE_URL, DEFAULT_PUBLIC_CITY } from '../../api/config';
 import { formatPropertyLocation } from '../../utils/formatLocation';
 
 export default function Properties() {
@@ -18,7 +17,12 @@ export default function Properties() {
     async function fetchProperties() {
       setIsLoading(true);
       try {
-        const res = await fetch(`${API_BASE_URL}/properties?limit=60&includeSold=true`).catch(() => null);
+        const params = new URLSearchParams({
+          city: DEFAULT_PUBLIC_CITY,
+          limit: '60',
+          includeSold: 'true',
+        });
+        const res = await fetch(`${API_BASE_URL}/properties?${params.toString()}`).catch(() => null);
         if (res && res.ok) {
           const data = await res.json();
           if (data?.status === 'success' && Array.isArray(data.data?.properties) && data.data.properties.length > 0) {
@@ -47,9 +51,9 @@ export default function Properties() {
             return;
           }
         }
-        if (isMounted) setPropertiesList(fallbackProperties);
+        if (isMounted) setPropertiesList([]);
       } catch (_) {
-        if (isMounted) setPropertiesList(fallbackProperties);
+        if (isMounted) setPropertiesList([]);
       } finally {
         if (isMounted) setIsLoading(false);
       }

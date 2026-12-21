@@ -633,6 +633,43 @@ exports.registerDeveloper = async (req, res, next) => {
 // @desc    Get all verified developers / builders (with optional city filter)
 // @route   GET /api/users/developers
 // @access  Public
+exports.getVerifiedAgents = async (req, res, next) => {
+  try {
+    const query = {
+      $or: [
+        { role: 'agent', agentVerificationStatus: 'approved' },
+        { agentVerificationStatus: 'approved', isVerified: true },
+      ],
+    };
+
+    const agents = await User.find(query)
+      .select('name profilePicture verificationDocs reraNumber experience cityOfOperation rating reviewCount isVerified agentVerificationStatus')
+      .sort({ rating: -1, createdAt: -1 });
+
+    const formattedAgents = agents.map((agent) => ({
+      id: agent._id,
+      name: agent.name,
+      profilePicture: agent.verificationDocs?.profilePhoto || agent.profilePicture || '',
+      reraNumber: agent.reraNumber || '',
+      experience: agent.experience || '',
+      cityOfOperation: agent.cityOfOperation || '',
+      rating: agent.rating !== undefined ? agent.rating : 4.5,
+      reviewCount: agent.reviewCount !== undefined ? agent.reviewCount : 0,
+      isVerified: Boolean(agent.isVerified && agent.agentVerificationStatus === 'approved'),
+    }));
+
+    res.status(200).json({
+      status: 'success',
+      results: formattedAgents.length,
+      data: {
+        agents: formattedAgents,
+      },
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
 exports.getVerifiedDevelopers = async (req, res, next) => {
   try {
     const { city } = req.query;

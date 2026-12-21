@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { Mail, ArrowUpRight } from 'lucide-react';
+import { Mail, ArrowUpRight, Phone, MessageSquare, MapPin, Clock } from 'lucide-react';
 import { PLAY_STORE_URL } from '../../api/config';
 import { fetchPublicPolicies } from '../../api/legalApi';
 
@@ -152,15 +152,6 @@ export default function Footer() {
               </a>
             </div>
 
-            <div className="pt-0.5">
-              <a
-                href="mailto:support@gharmb.com"
-                className="inline-flex items-center gap-2 text-[13px] text-white/90 hover:text-white transition-colors"
-              >
-                <Mail size={14} className="opacity-95 shrink-0" />
-                <span>support@gharmb.com</span>
-              </a>
-            </div>
           </div>
 
           {/* Navigation Columns (8 cols -> 4 clean columns on sm+, 2x2 on mobile) */}
@@ -250,6 +241,58 @@ export default function Footer() {
                   </li>
                 ))}
               </ul>
+            </div>
+          </div>
+        </div>
+
+        {/* Official Contact Gateway */}
+        <div className="mt-9 sm:mt-10 pt-7 border-t border-white/20">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+            {[
+              { label: 'Helpline', value: '+91 8355929272', href: 'tel:+918355929272', icon: Phone, iconClass: 'text-white' },
+              { label: 'WhatsApp Chat', value: '+91 8355929272', href: 'https://wa.me/918355929272', icon: MessageSquare, iconClass: 'text-white' },
+              { label: 'Support Email', value: 'support@gharmb.com', href: 'mailto:support@gharmb.com', icon: Mail, iconClass: 'text-white' },
+              { label: 'Toll-Free', value: '+91 8355929272', href: 'tel:+918355929272', icon: Phone, iconClass: 'text-white' },
+            ].map((item) => {
+              const Icon = item.icon;
+              return (
+                <a
+                  key={item.label}
+                  href={item.href}
+                  target={item.href.startsWith('http') ? '_blank' : undefined}
+                  rel={item.href.startsWith('http') ? 'noopener noreferrer' : undefined}
+                  className="rounded-xl border border-white/20 bg-white/10 px-4 py-3.5 flex items-center gap-3 hover:bg-white/15 transition-colors"
+                >
+                  <div className="w-8 h-8 rounded-lg bg-white/12 flex items-center justify-center shrink-0">
+                    <Icon size={15} className={item.iconClass} />
+                  </div>
+                  <div className="min-w-0">
+                    <span className="block text-[10px] font-bold uppercase tracking-[0.12em] text-white/75">{item.label}</span>
+                    <span className="block text-[12.5px] sm:text-[13px] font-bold text-white mt-0.5 break-words">{item.value}</span>
+                  </div>
+                </a>
+              );
+            })}
+          </div>
+
+          <div className="mt-3 grid grid-cols-1 lg:grid-cols-[1fr_auto] gap-3">
+            <div className="rounded-xl border border-white/20 bg-white/10 px-4 py-3.5 flex items-center gap-3">
+              <MapPin size={16} className="text-white shrink-0" />
+              <div>
+                <span className="block text-[10px] font-bold uppercase tracking-[0.12em] text-white/75">Registered Office</span>
+                <span className="block text-[12.5px] sm:text-[13px] font-bold text-white mt-0.5">
+                  GharMB Corporate Office, Mumbai, Maharashtra - 401107
+                </span>
+              </div>
+            </div>
+            <div className="rounded-xl border border-white/20 bg-white/10 px-4 py-3.5 flex items-center gap-3 lg:min-w-[330px]">
+              <Clock size={16} className="text-white shrink-0" />
+              <div>
+                <span className="block text-[10px] font-bold uppercase tracking-[0.12em] text-white/75">Working Hours</span>
+                <span className="block text-[12.5px] sm:text-[13px] font-bold text-white mt-0.5">
+                  Mon - Sat: 9:00 AM - 8:00 PM IST
+                </span>
+              </div>
             </div>
           </div>
         </div>

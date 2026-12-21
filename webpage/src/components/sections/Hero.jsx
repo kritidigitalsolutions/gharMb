@@ -1,7 +1,44 @@
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, BadgeCheck } from 'lucide-react';
+import { API_BASE_URL, DEFAULT_PUBLIC_CITY } from '../../api/config';
+import { formatPropertyLocation } from '../../utils/formatLocation';
 
 export default function Hero() {
+  const [featuredProperty, setFeaturedProperty] = useState(null);
+
+  useEffect(() => {
+    let isMounted = true;
+
+    async function fetchFeaturedProperty() {
+      try {
+        const params = new URLSearchParams({
+          city: DEFAULT_PUBLIC_CITY,
+          limit: '1',
+          includeSold: 'true',
+        });
+        const res = await fetch(`${API_BASE_URL}/properties?${params.toString()}`);
+        if (!res.ok) return;
+        const data = await res.json();
+        const property = data?.data?.properties?.[0];
+        if (isMounted && property) setFeaturedProperty(property);
+      } catch (_) {
+        // Keep the neutral fallback card if the live property request fails.
+      }
+    }
+
+    fetchFeaturedProperty();
+    return () => { isMounted = false; };
+  }, []);
+
+  const propertyTitle = featuredProperty?.title || 'Verified Mumbai Property';
+  const propertyLocation = featuredProperty ? formatPropertyLocation(featuredProperty) : 'Mumbai';
+  const propertyDetails = featuredProperty
+    ? `${featuredProperty.bedrooms ? `${featuredProperty.bedrooms} BHK` : 'Property'}${featuredProperty.carpetArea || featuredProperty.builtUpArea ? ` · ${(featuredProperty.carpetArea || featuredProperty.builtUpArea).toLocaleString('en-IN')} sq ft` : ''}${featuredProperty.formattedPrice ? ` · ${featuredProperty.formattedPrice}` : ''}`
+    : 'Verified residential listing';
+  const propertyImage = featuredProperty?.photos?.[0] || featuredProperty?.thumbnail ||
+    'https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?w=700&h=500&fit=crop';
+
   return (
     <section className="relative bg-white overflow-hidden">
       {/* Very subtle warm wash */}
@@ -69,8 +106,8 @@ export default function Hero() {
           <div className="relative">
             <div className="relative rounded-2xl lg:rounded-3xl overflow-hidden shadow-[0_20px_60px_-15px_rgba(0,0,0,0.12)]">
               <img
-                src="https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?w=700&h=500&fit=crop"
-                alt="Modern residential property with contemporary architecture"
+                src={propertyImage}
+                alt={propertyTitle}
                 className="w-full h-auto"
                 loading="eager"
               />
@@ -82,15 +119,9 @@ export default function Hero() {
                     <BadgeCheck size={14} className="text-brand" />
                     <span className="text-xs font-semibold text-brand">Verified Property</span>
                   </div>
-                  <h4 className="text-sm font-semibold text-text-primary mb-0.5">Skyline Heights</h4>
-                  <p className="text-xs text-text-muted mb-2">Sector 62, Noida</p>
-                  <div className="flex items-center gap-2 text-xs text-text-secondary">
-                    <span>3 BHK</span>
-                    <span className="text-text-muted">·</span>
-                    <span>1480 sq ft</span>
-                    <span className="text-text-muted">·</span>
-                    <span className="font-semibold text-text-primary">₹85 Lakh</span>
-                  </div>
+                  <h4 className="text-sm font-semibold text-text-primary mb-0.5">{propertyTitle}</h4>
+                  <p className="text-xs text-text-muted mb-2">{propertyLocation}</p>
+                  <p className="text-xs font-medium text-text-primary">{propertyDetails}</p>
                 </div>
               </div>
             </div>

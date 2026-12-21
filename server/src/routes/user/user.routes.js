@@ -21,6 +21,8 @@ router.get('/developers/:id', userController.getDeveloperProfile);
 
 router.get('/developers/:id/reviews', developerReviewController.getDeveloperReviews);
 
+router.get('/agents', userController.getVerifiedAgents);
+
 // Public owner rating summary & property reviews
 router.get('/:id/ratings', propertyReviewController.getOwnerReviewsById);
 

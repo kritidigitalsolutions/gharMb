@@ -14,7 +14,8 @@ import {
   Landmark, Scale, Palette, Truck
 } from 'lucide-react';
 import { fetchActiveCategories, fetchPublishedBlogs } from '../../api/blogApi';
-import { API_BASE_URL } from '../../api/config';
+import { API_BASE_URL, DEFAULT_PUBLIC_CITY } from '../../api/config';
+import { formatPropertyLocation } from '../../utils/formatLocation';
 
 /* ─────────── Animation Helpers ─────────── */
 const fadeUp = {
@@ -139,9 +140,41 @@ function Hero() {
   const [current, setCurrent] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
   const [progress, setProgress] = useState(0);
+  const [mumbaiProperties, setMumbaiProperties] = useState([]);
   const duration = 5500; // 5.5s per slide
   const touchStartX = useRef(0);
   const touchEndX = useRef(0);
+
+  useEffect(() => {
+    let isMounted = true;
+
+    async function fetchMumbaiProperties() {
+      try {
+        const params = new URLSearchParams({
+          city: DEFAULT_PUBLIC_CITY,
+          limit: '4',
+          includeSold: 'true',
+          listingFor: 'Sale',
+        });
+        const res = await fetch(`${API_BASE_URL}/properties/new-projects?${params.toString()}`);
+        if (!res.ok) return;
+        const data = await res.json();
+        if (isMounted && data?.status === 'success' && Array.isArray(data.data?.properties)) {
+          const liveProjects = data.data.properties;
+          const skyAvenue = liveProjects.find((property) =>
+            String(property.title || property.projectName || '').toLowerCase().includes('sky avenue')
+          );
+          const remainingProjects = liveProjects.filter((property) => property !== skyAvenue);
+          setMumbaiProperties(skyAvenue ? [skyAvenue, ...remainingProjects].slice(0, 4) : liveProjects.slice(0, 4));
+        }
+      } catch (_) {
+        // Keep the existing editorial carousel copy if live inventory is unavailable.
+      }
+    }
+
+    fetchMumbaiProperties();
+    return () => { isMounted = false; };
+  }, []);
 
   useEffect(() => {
     if (isPaused) return;
@@ -187,7 +220,30 @@ function Hero() {
     }
   };
 
-  const slide = heroSlides[current];
+  const slides = heroSlides.map((slide, index) => {
+    const property = mumbaiProperties[index];
+    if (!property) return slide;
+
+    const area = property.carpetArea || property.builtUpArea;
+    const details = [
+      property.bedrooms ? `${property.bedrooms} BHK` : null,
+      area ? `${area.toLocaleString('en-IN')} sq ft` : null,
+      property.formattedPrice || (property.price ? `₹${property.price.toLocaleString('en-IN')}` : null),
+    ].filter(Boolean).join(' · ');
+
+    return {
+      ...slide,
+      image: property.photos?.[0] || property.thumbnail || slide.image,
+      microCard: {
+        badge: property.isSold ? 'Property Listing' : 'Verified Property',
+        title: property.title || 'Mumbai Property',
+        location: formatPropertyLocation(property) || 'Mumbai',
+        details: details || property.propertyType || 'Mumbai real estate',
+      },
+    };
+  });
+
+  const slide = slides[current];
 
   return (
     <section id="hero" className="relative w-full h-[560px] sm:h-[620px] lg:h-[calc(100vh-78px)] min-h-[520px] max-h-[760px] overflow-hidden group bg-[#080C12]">
@@ -586,6 +642,45 @@ const approachPillars = [
 
 function AboutGharMB() {
   const [activePrinciple, setActivePrinciple] = useState(0);
+  const [sonamCrest, setSonamCrest] = useState(null);
+
+  useEffect(() => {
+    let isMounted = true;
+
+    async function fetchSonamCrest() {
+      try {
+        const params = new URLSearchParams({
+          city: DEFAULT_PUBLIC_CITY,
+          limit: '50',
+          includeSold: 'true',
+          listingFor: 'Sale',
+        });
+        const res = await fetch(`${API_BASE_URL}/properties/new-projects?${params.toString()}`);
+        if (!res.ok) return;
+        const data = await res.json();
+        const project = data?.data?.properties?.find((property) =>
+          String(property.title || property.projectName || '').toLowerCase().includes('sonam crest')
+        );
+        if (isMounted && project) setSonamCrest(project);
+      } catch (_) {
+        // Keep the section usable if live project data is temporarily unavailable.
+      }
+    }
+
+    fetchSonamCrest();
+    return () => { isMounted = false; };
+  }, []);
+
+  const sonamTitle = sonamCrest?.title || sonamCrest?.projectName || 'Sonam Crest';
+  const sonamLocation = sonamCrest
+    ? [sonamCrest.locality, sonamCrest.city].filter(Boolean).join(', ')
+    : 'Kashimira, Mira-Bhayander';
+  const sonamArea = sonamCrest?.carpetArea || 759;
+  const sonamBhk = sonamCrest?.bhkSummary || '2 BHK';
+  const sonamPrice = sonamCrest?.formattedPrice ||
+    (sonamCrest?.price ? `₹${sonamCrest.price.toLocaleString('en-IN')}` : '₹1.39 Cr');
+  const sonamImage = sonamCrest?.photos?.[0] || sonamCrest?.thumbnail ||
+    'https://images.unsplash.com/photo-1613490493576-7fde63acd811?w=1600&h=800&fit=crop&q=85';
 
   return (
     <section
@@ -629,8 +724,8 @@ function AboutGharMB() {
             <div className="relative">
               <div className="relative rounded-[24px] sm:rounded-[32px] overflow-hidden border border-[#E7E7E5] shadow-[0_24px_70px_rgba(20,30,40,0.08)] bg-[#F5F5F3] aspect-[16/10] sm:aspect-[21/10] lg:aspect-[2.35/1]">
                 <img
-                  src="https://images.unsplash.com/photo-1613490493576-7fde63acd811?w=1600&h=800&fit=crop&q=85"
-                  alt="Modern architectural home representing connected real estate"
+                  src={sonamImage}
+                  alt={sonamTitle}
                   className="w-full h-full object-cover"
                 />
                 
@@ -664,10 +759,10 @@ function AboutGharMB() {
                     Property Insights
                   </span>
                   <span className="text-[13.5px] font-bold text-[#17202A] block leading-tight">
-                    Skyline Heights · 3 BHK
+                    {sonamTitle} · {sonamBhk}
                   </span>
                   <span className="text-[11px] text-[#667085] mt-0.5 block">
-                    1,480 sq ft · Sector 62, Noida · ₹1.45 Cr
+                    {sonamArea.toLocaleString('en-IN')} sq ft · {sonamLocation} · {sonamPrice}
                   </span>
                 </div>
               </div>
@@ -1123,6 +1218,62 @@ const ecosystemNodes = [
 function Ecosystem() {
   const [activeNode, setActiveNode] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
+  const [ecosystemProjects, setEcosystemProjects] = useState([]);
+  const [ecosystemAgents, setEcosystemAgents] = useState([]);
+
+  useEffect(() => {
+    let isMounted = true;
+
+    async function fetchEcosystemProjects() {
+      try {
+        const params = new URLSearchParams({
+          city: DEFAULT_PUBLIC_CITY,
+          limit: '50',
+          includeSold: 'true',
+          listingFor: 'Sale',
+        });
+        const res = await fetch(`${API_BASE_URL}/properties/new-projects?${params.toString()}`);
+        if (!res.ok) return;
+        const data = await res.json();
+        if (
+          isMounted &&
+          data?.status === 'success' &&
+          Array.isArray(data.data?.properties)
+        ) {
+          setEcosystemProjects(data.data.properties);
+        }
+      } catch (_) {
+        // Keep the ecosystem preview usable if live project data is unavailable.
+      }
+    }
+
+    fetchEcosystemProjects();
+    return () => { isMounted = false; };
+  }, []);
+
+  useEffect(() => {
+    let isMounted = true;
+
+    async function fetchEcosystemAgents() {
+      try {
+        const res = await fetch(`${API_BASE_URL}/users/agents`);
+        if (!res.ok) return;
+        const data = await res.json();
+        if (
+          isMounted &&
+          data?.status === 'success' &&
+          Array.isArray(data.data?.agents)
+        ) {
+          setEcosystemAgents(data.data.agents);
+        }
+      } catch (_) {
+        // Keep the ecosystem preview usable if live agent data is unavailable.
+      }
+    }
+
+    fetchEcosystemAgents();
+    return () => { isMounted = false; };
+  }, []);
 
   // Auto-Story mode: cycle through nodes every 2.5s when idle
   useEffect(() => {
@@ -1133,7 +1284,56 @@ function Ecosystem() {
     return () => clearInterval(timer);
   }, [isPaused]);
 
-  const active = ecosystemNodes[activeNode];
+  const selectedNode = ecosystemNodes[activeNode];
+  const liveDeveloperProject = ecosystemProjects.find((project) =>
+    String(project.title || project.projectName || '').toLowerCase().includes('sky avenue')
+  ) || ecosystemProjects.find((project) =>
+    String(project.title || project.projectName || '').toLowerCase().includes('sonam crest')
+  ) || ecosystemProjects[0];
+
+  const liveMerajAgent = ecosystemAgents.find((agent) =>
+    String(agent.name || '').toLowerCase().includes('meraj')
+  ) || ecosystemAgents[0];
+
+  const active = selectedNode?.id === 'developers' && liveDeveloperProject
+    ? {
+        ...selectedNode,
+        title: liveDeveloperProject.title || liveDeveloperProject.projectName || 'New Project',
+        description: liveDeveloperProject.shortDescription ||
+          liveDeveloperProject.description ||
+          'Explore live developer project information from GharMB New Projects.',
+        capabilities: [
+          `${[liveDeveloperProject.locality, liveDeveloperProject.city].filter(Boolean).join(', ') || 'Mumbai'} · ${liveDeveloperProject.bhkSummary || 'Multiple configurations'}`,
+          liveDeveloperProject.formattedPrice ||
+            (liveDeveloperProject.price ? `Price: ₹${liveDeveloperProject.price.toLocaleString('en-IN')}` : 'Price on request'),
+          liveDeveloperProject.reraProjectNumber || liveDeveloperProject.reraNumber
+            ? `MahaRERA: ${liveDeveloperProject.reraProjectNumber || liveDeveloperProject.reraNumber}`
+            : 'Verified developer project',
+        ],
+      }
+    : selectedNode?.id === 'professionals' && liveMerajAgent
+    ? {
+        ...selectedNode,
+        title: 'Certified partner agents & brokers.',
+        description: `${liveMerajAgent.name} is a verified GharMB real-estate agent serving ${liveMerajAgent.cityOfOperation || 'Mira Road'} with RERA credential ${liveMerajAgent.reraNumber || 'verified on record'}.`,
+        capabilities: [
+          `RERA: ${liveMerajAgent.reraNumber || 'Verified on record'}`,
+          `City: ${liveMerajAgent.cityOfOperation || 'Mira Road'} · Experience: ${liveMerajAgent.experience || 'Not specified'}`,
+          `Verified Agent${liveMerajAgent.rating ? ` · ${liveMerajAgent.rating} Rating` : ''}`,
+        ],
+      }
+    : selectedNode?.id === 'commercial'
+    ? {
+        ...selectedNode,
+        title: 'Vihag ventura',
+        description: 'Verified commercial-property listing available for sale through GharMB.',
+        capabilities: [
+          'Listing Price: ₹99 L onwards',
+          '1 Configuration · 350 sq ft',
+          'Approved Listing · For Sale',
+        ],
+      }
+    : selectedNode;
   const ActiveIcon = active.icon;
 
   // Center coordinate is (270, 270) in 540x540 canvas, radius = 195
@@ -1380,61 +1580,155 @@ function Ecosystem() {
                   <div className="my-2 p-3.5 bg-[#FAF9F8] border border-[#EAEAE8] rounded-2xl">
                     {/* Discovery Mini Preview */}
                     {active.previewType === 'discovery' && (
-                      <div className="flex items-center justify-between gap-3 text-[12px]">
-                        <div className="flex items-center gap-3">
-                          <div className="w-12 h-12 rounded-xl overflow-hidden shrink-0 border border-border">
-                            <img
-                              src="https://images.unsplash.com/photo-1570129477492-45c003edd2be?w=160&h=160&fit=crop&q=80"
-                              alt="Property"
-                              className="w-full h-full object-cover"
-                            />
-                          </div>
-                          <div>
-                            <span className="font-bold text-text-primary block leading-tight">The Grand Reserve</span>
-                            <span className="text-[11px] text-text-secondary">4 BHK · Golf Course Road</span>
-                          </div>
-                        </div>
-                        <div className="text-right">
-                          <span className="text-[13px] font-bold text-brand block">₹2.80 Cr</span>
-                          <span className="text-[10px] text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full font-bold">Verified ✓</span>
-                        </div>
-                      </div>
+                      (() => {
+                        const skyAvenue = ecosystemProjects.find((project) =>
+                          String(project.title || project.projectName || '').toLowerCase().includes('sky avenue')
+                        );
+                        const sonamCrest = ecosystemProjects.find((project) =>
+                          String(project.title || project.projectName || '').toLowerCase().includes('sonam crest')
+                        );
+                        const liveProperty = skyAvenue || sonamCrest || ecosystemProjects[0];
+                        const propertyTitle = liveProperty?.title || liveProperty?.projectName || 'The Grand Reserve';
+                        const propertyLocation = liveProperty
+                          ? [liveProperty.locality, liveProperty.city].filter(Boolean).join(', ')
+                          : 'Golf Course Road';
+                        const propertyConfig = liveProperty?.bhkSummary ||
+                          liveProperty?.bhkConfigurations?.[0]?.bhkType ||
+                          '2 BHK';
+                        const propertyPrice = liveProperty?.formattedPrice ||
+                          (liveProperty?.price ? `₹${liveProperty.price.toLocaleString('en-IN')}` : '₹2.80 Cr');
+                        const propertyImage = liveProperty?.photos?.[0] ||
+                          liveProperty?.thumbnail ||
+                          'https://images.unsplash.com/photo-1570129477492-45c003edd2be?w=160&h=160&fit=crop&q=80';
+
+                        return (
+                          <Link
+                            to="/new-projects"
+                            className="flex items-center justify-between gap-3 text-[12px] hover:opacity-95"
+                          >
+                            <div className="flex items-center gap-3 min-w-0">
+                              <div className="w-12 h-12 rounded-xl overflow-hidden shrink-0 border border-border">
+                                <img
+                                  src={propertyImage}
+                                  alt={propertyTitle}
+                                  className="w-full h-full object-cover"
+                                />
+                              </div>
+                              <div className="min-w-0">
+                                <span className="font-bold text-text-primary block leading-tight truncate">{propertyTitle}</span>
+                                <span className="text-[11px] text-text-secondary block truncate">{propertyConfig} · {propertyLocation}</span>
+                              </div>
+                            </div>
+                            <div className="text-right shrink-0">
+                              <span className="text-[13px] font-bold text-brand block">{propertyPrice}</span>
+                              <span className="text-[10px] text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full font-bold">Verified ✓</span>
+                            </div>
+                          </Link>
+                        );
+                      })()
                     )}
 
                     {/* Developers Mini Preview */}
                     {active.previewType === 'developers' && (
-                      <div className="flex items-center justify-between gap-3 text-[12px]">
-                        <div className="flex items-center gap-2.5">
-                          <div className="w-10 h-10 rounded-xl bg-orange-50 border border-orange-200 flex items-center justify-center text-brand font-bold">
-                            <Building2 size={18} />
+                      (() => {
+                        const skyAvenue = ecosystemProjects.find((project) =>
+                          String(project.title || project.projectName || '').toLowerCase().includes('sky avenue')
+                        );
+                        const sonamCrest = ecosystemProjects.find((project) =>
+                          String(project.title || project.projectName || '').toLowerCase().includes('sonam crest')
+                        );
+                        const liveProject = skyAvenue || sonamCrest || ecosystemProjects[0];
+                        const projectTitle = liveProject?.title || liveProject?.projectName || 'Developer Projects';
+                        const projectLocation = liveProject
+                          ? [liveProject.locality, liveProject.city].filter(Boolean).join(', ')
+                          : 'Explore projects & property opportunities';
+                        const projectDetails = liveProject
+                          ? [
+                              liveProject.bhkSummary,
+                              liveProject.formattedPrice ||
+                                (liveProject.price ? `₹${liveProject.price.toLocaleString('en-IN')}` : null),
+                            ].filter(Boolean).join(' · ')
+                          : 'New Project Listings';
+                        const projectImage = liveProject?.photos?.[0] ||
+                          liveProject?.thumbnail ||
+                          '';
+
+                        return (
+                          <div className="flex items-center justify-between gap-3 text-[12px]">
+                            <div className="flex items-center gap-2.5 min-w-0">
+                              <div className="w-12 h-12 rounded-xl bg-orange-50 border border-orange-200 flex items-center justify-center text-brand font-bold overflow-hidden shrink-0">
+                                {projectImage ? (
+                                  <img
+                                    src={projectImage}
+                                    alt={projectTitle}
+                                    className="w-full h-full object-cover"
+                                  />
+                                ) : (
+                                  <Building2 size={18} />
+                                )}
+                              </div>
+                              <div className="min-w-0">
+                                <span className="font-bold text-text-primary block truncate">{projectTitle}</span>
+                                <span className="text-[11px] text-text-secondary block truncate">{projectLocation}</span>
+                                {liveProject && (
+                                  <span className="text-[10px] font-bold text-brand block mt-0.5">{projectDetails}</span>
+                                )}
+                              </div>
+                            </div>
+                            <Link
+                              to="/new-projects"
+                              className="text-[11px] font-bold text-text-primary bg-white border border-border px-2.5 py-1.5 rounded-lg shrink-0 hover:border-brand/40 hover:text-brand transition-colors"
+                            >
+                              Explore Projects
+                            </Link>
                           </div>
-                          <div>
-                            <span className="font-bold text-text-primary block">Developer Projects</span>
-                            <span className="text-[11px] text-text-secondary">Explore projects & property opportunities</span>
-                          </div>
-                        </div>
-                        <span className="text-[11px] font-bold text-text-primary bg-white border border-border px-2.5 py-1 rounded-lg">
-                          Explore Projects
-                        </span>
-                      </div>
+                        );
+                      })()
                     )}
 
                     {/* Professionals Mini Preview */}
                     {active.previewType === 'professionals' && (
-                      <div className="flex items-center justify-between gap-3 text-[12px]">
-                        <div className="flex items-center gap-2.5">
-                          <div className="w-10 h-10 rounded-xl bg-emerald-50 border border-emerald-200 flex items-center justify-center text-emerald-700 font-bold">
-                            <Award size={18} />
+                      (() => {
+                        const merajAgent = ecosystemAgents.find((agent) =>
+                          String(agent.name || '').toLowerCase().includes('meraj')
+                        ) || ecosystemAgents[0];
+                        const agentName = merajAgent?.name || 'Aarav Sharma';
+                        const agentRera = merajAgent?.reraNumber || 'RERA #8912';
+                        const agentCity = merajAgent?.cityOfOperation || 'Mira Road';
+                        const agentExperience = merajAgent?.experience || '5 yrs';
+                        const agentRating = merajAgent?.rating;
+                        const agentImage = merajAgent?.profilePicture || '';
+
+                        return (
+                          <div className="flex items-center justify-between gap-3 text-[12px]">
+                            <div className="flex items-center gap-2.5 min-w-0">
+                              <div className="w-10 h-10 rounded-xl bg-emerald-50 border border-emerald-200 flex items-center justify-center text-emerald-700 font-bold overflow-hidden shrink-0">
+                                {agentImage ? (
+                                  <img
+                                    src={agentImage}
+                                    alt={agentName}
+                                    className="w-full h-full object-cover"
+                                  />
+                                ) : (
+                                  <Award size={18} />
+                                )}
+                              </div>
+                              <div className="min-w-0">
+                                <span className="font-bold text-text-primary block truncate">{agentName}</span>
+                                <span className="text-[11px] text-text-secondary block truncate">
+                                  RERA {agentRera} · {agentCity}
+                                </span>
+                                <span className="text-[10px] text-brand block mt-0.5">
+                                  Experience: {agentExperience}
+                                </span>
+                              </div>
+                            </div>
+                            <span className="text-[11px] font-bold text-emerald-700 bg-emerald-100/70 px-2.5 py-1 rounded-lg shrink-0">
+                              {agentRating ? `★ ${agentRating} Verified` : 'Verified Agent'}
+                            </span>
                           </div>
-                          <div>
-                            <span className="font-bold text-text-primary block">Aarav Sharma · Super Agent</span>
-                            <span className="text-[11px] text-text-secondary">RERA #8912 · 99% Satisfaction</span>
-                          </div>
-                        </div>
-                        <span className="text-[11px] font-bold text-emerald-700 bg-emerald-100/70 px-2.5 py-1 rounded-lg">
-                          ★ 4.9 Super Agent
-                        </span>
-                      </div>
+                        );
+                      })()
                     )}
 
                     {/* Owners Mini Preview */}
@@ -1463,12 +1757,12 @@ function Ecosystem() {
                             <Store size={18} />
                           </div>
                           <div>
-                            <span className="font-bold text-text-primary block">Apex Horizon Tower</span>
-                            <span className="text-[11px] text-text-secondary">BKC Mumbai · 4,200 sq ft Office</span>
+                            <span className="font-bold text-text-primary block">Vihag ventura</span>
+                            <span className="text-[11px] text-text-secondary">1 Unit · 350 sq ft</span>
                           </div>
                         </div>
                         <span className="text-[11px] font-bold text-purple-700 bg-purple-50 border border-purple-200 px-2.5 py-1 rounded-lg">
-                          Lease Yield 7.8%
+                          ₹99 L onwards
                         </span>
                       </div>
                     )}
@@ -1496,7 +1790,7 @@ function Ecosystem() {
                       <div className="flex items-center justify-between gap-3 text-[12px]">
                         <div className="flex items-center gap-2">
                           <TrendingUp size={16} className="text-emerald-600" />
-                          <span className="font-bold text-text-primary">Gurgaon Locality Index</span>
+                          <span className="font-bold text-text-primary">Mumbai Locality Index</span>
                         </div>
                         <span className="text-[11px] font-bold text-emerald-700 bg-emerald-100/80 px-2.5 py-1 rounded-lg">
                           +14.8% Capital Growth YoY
@@ -1661,7 +1955,89 @@ function ProductShowcase() {
   const [activeTab, setActiveTab] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
   const [progress, setProgress] = useState(0);
+  const [shreeRamProject, setShreeRamProject] = useState(null);
+  const [belvederePark, setBelvederePark] = useState(null);
+  const [merajAgent, setMerajAgent] = useState(null);
   const duration = 6000; // 6s per slide
+
+  useEffect(() => {
+    let isMounted = true;
+
+    async function fetchShreeRamProject() {
+      try {
+        const params = new URLSearchParams({
+          city: DEFAULT_PUBLIC_CITY,
+          limit: '50',
+          includeSold: 'true',
+          listingFor: 'Sale',
+        });
+        const res = await fetch(`${API_BASE_URL}/properties/new-projects?${params.toString()}`);
+        if (!res.ok) return;
+        const data = await res.json();
+        const project = data?.data?.properties?.find((property) =>
+          String(property.title || property.projectName || '')
+            .toLowerCase()
+            .includes('shree ram krishna garden')
+        );
+        if (isMounted && project) setShreeRamProject(project);
+      } catch (_) {
+        // Keep the existing discovery slide usable if live project data is unavailable.
+      }
+    }
+
+    fetchShreeRamProject();
+    return () => { isMounted = false; };
+  }, []);
+
+  useEffect(() => {
+    let isMounted = true;
+
+    async function fetchBelvederePark() {
+      try {
+        const params = new URLSearchParams({
+          city: DEFAULT_PUBLIC_CITY,
+          limit: '50',
+          includeSold: 'true',
+          listingFor: 'Sale',
+        });
+        const res = await fetch(`${API_BASE_URL}/properties/new-projects?${params.toString()}`);
+        if (!res.ok) return;
+        const data = await res.json();
+        const project = data?.data?.properties?.find((property) =>
+          String(property.title || property.projectName || '')
+            .toLowerCase()
+            .includes('belvedere park')
+        );
+        if (isMounted && project) setBelvederePark(project);
+      } catch (_) {
+        // Keep the verification slide usable if live project data is unavailable.
+      }
+    }
+
+    fetchBelvederePark();
+    return () => { isMounted = false; };
+  }, []);
+
+  useEffect(() => {
+    let isMounted = true;
+
+    async function fetchMerajAgent() {
+      try {
+        const res = await fetch(`${API_BASE_URL}/users/agents`);
+        if (!res.ok) return;
+        const data = await res.json();
+        const agent = data?.data?.agents?.find((item) =>
+          String(item.name || '').toLowerCase().includes('meraj')
+        ) || data?.data?.agents?.[0];
+        if (isMounted && agent) setMerajAgent(agent);
+      } catch (_) {
+        // Keep the existing professional slide image and fallback text if API is unavailable.
+      }
+    }
+
+    fetchMerajAgent();
+    return () => { isMounted = false; };
+  }, []);
 
   useEffect(() => {
     if (isPaused) return;
@@ -1684,7 +2060,47 @@ function ProductShowcase() {
     setProgress(0);
   };
 
-  const active = platformJourneyStages[activeTab];
+  const selectedStage = platformJourneyStages[activeTab];
+  const active = activeTab === 0 && shreeRamProject
+    ? {
+        ...selectedStage,
+        image: shreeRamProject.photos?.[0] || shreeRamProject.thumbnail || selectedStage.image,
+        overlay: {
+          badge: 'Verified Property · Title Audited',
+          title: shreeRamProject.title || shreeRamProject.projectName || 'Shree ram Krishna garden',
+          location: [shreeRamProject.locality, shreeRamProject.city].filter(Boolean).join(', ') || 'Mira-Bhayander',
+          specs: `${shreeRamProject.bhkSummary || '1/2 BHK'} · ${shreeRamProject.carpetArea ? `${shreeRamProject.carpetArea.toLocaleString('en-IN')} sq ft` : '405 sq ft'} · ${shreeRamProject.formattedPrice || '₹77 Lac'}`,
+          tag: shreeRamProject.reraProjectNumber
+            ? `MahaRERA ${shreeRamProject.reraProjectNumber}`
+            : 'RERA Direct Builder Inventory',
+        },
+      }
+    : activeTab === 1 && belvederePark
+    ? {
+        ...selectedStage,
+        image: belvederePark.photos?.[0] || belvederePark.thumbnail || selectedStage.image,
+        overlay: {
+          badge: 'RERA Registered · Verified',
+          title: belvederePark.title || belvederePark.projectName || 'Belvedere park',
+          location: [belvederePark.locality, belvederePark.city].filter(Boolean).join(', ') || 'Mira-Bhayander',
+          specs: `${belvederePark.bhkSummary || '2/3 BHK'} · ${belvederePark.carpetArea ? `${belvederePark.carpetArea.toLocaleString('en-IN')} sq ft` : '645 sq ft'} · ${belvederePark.formattedPrice || '₹1.29 Lac'}`,
+          tag: belvederePark.reraProjectNumber
+            ? `MahaRERA ${belvederePark.reraProjectNumber}`
+            : 'MahaRERA Verified',
+        },
+      }
+    : activeTab === 2 && merajAgent
+    ? {
+        ...selectedStage,
+        overlay: {
+          badge: 'Verified Professional Network',
+          title: merajAgent.name || 'meraj Khan relience',
+          location: merajAgent.cityOfOperation || 'Mira Road',
+          specs: `RERA ${merajAgent.reraNumber || 'A51700003445'} · ${merajAgent.experience || '5+ yrs'} Experience`,
+          tag: merajAgent.rating ? `${merajAgent.rating} Rating · Verified Agent` : 'Verified Agent',
+        },
+      }
+    : selectedStage;
 
   return (
     <section
@@ -2272,21 +2688,21 @@ function Verification() {
                   <div>
                     <div className="flex items-center gap-2">
                       <h4 className="text-[16px] sm:text-[17px] font-bold text-text-primary leading-tight">
-                        Skyline Heights Residences
+                        Vihag ventura
                       </h4>
                       <span className="hidden sm:inline-block text-[10px] font-mono text-text-muted bg-[#F2F2F0] px-1.5 py-0.5 rounded">
-                        #GBM-2409-V8812
+                        PR1-940640
                       </span>
                     </div>
                     <p className="text-[12px] text-text-secondary mt-0.5">
-                      Sector 62, Noida · Expressway Corridor
+                      Verified commercial property
                     </p>
                     <div className="flex items-center gap-2 text-[11px] font-semibold text-text-primary mt-1">
-                      <span>3 BHK</span>
+                      <span>1 Configuration</span>
                       <span>·</span>
-                      <span>1,480 sq ft</span>
+                      <span>350 sq ft</span>
                       <span>·</span>
-                      <span className="text-brand font-bold">₹1.25 Cr</span>
+                      <span className="text-brand font-bold">₹99 L onwards</span>
                     </div>
                   </div>
                 </div>
@@ -2364,7 +2780,7 @@ function Verification() {
                     <ShieldCheck size={13} />
                   </div>
                   <span className="font-semibold text-text-primary">Title Deed Certificate</span>
-                  <span className="text-text-muted">· Registered #DL-0982</span>
+                  <span className="text-text-muted">· Listing PR1-940640</span>
                 </div>
 
                 <span className="text-[11px] font-bold text-emerald-800 bg-emerald-50 px-2.5 py-1 rounded-lg border border-emerald-200 flex items-center gap-1.5">
@@ -5819,15 +6235,26 @@ function ContactSection() {
 
             {/* Direct Contact */}
             <div className="pt-6 border-t border-[#E8E5E1] space-y-3">
-              <a
-                href="mailto:support@gharmb.com"
-                className="inline-flex items-center gap-2.5 text-[13.5px] text-[#64748B] hover:text-[#FF5A3C] transition-colors"
-              >
-                <div className="w-8 h-8 rounded-lg bg-white border border-[#E8E5E1] flex items-center justify-center text-[#17202A]">
-                  <Mail size={14} />
-                </div>
-                <span>support@gharmb.com</span>
-              </a>
+              <div className="grid sm:grid-cols-2 gap-2.5">
+                <a
+                  href="tel:+918355929272"
+                  className="inline-flex items-center gap-2.5 text-[13px] text-[#64748B] hover:text-[#FF5A3C] transition-colors"
+                >
+                  <div className="w-8 h-8 rounded-lg bg-white border border-[#E8E5E1] flex items-center justify-center text-[#17202A]">
+                    <Phone size={14} />
+                  </div>
+                  <span>+91 8355929272</span>
+                </a>
+                <a
+                  href="mailto:support@gharmb.com"
+                  className="inline-flex items-center gap-2.5 text-[13px] text-[#64748B] hover:text-[#FF5A3C] transition-colors"
+                >
+                  <div className="w-8 h-8 rounded-lg bg-white border border-[#E8E5E1] flex items-center justify-center text-[#17202A]">
+                    <Mail size={14} />
+                  </div>
+                  <span>support@gharmb.com</span>
+                </a>
+              </div>
             </div>
           </div>
 
@@ -5881,7 +6308,7 @@ function ContactSection() {
                           type="text"
                           value={formData.fullName}
                           onChange={(e) => setFormData({ ...formData, fullName: e.target.value })}
-                          placeholder="e.g. Rahul Sharma"
+                          placeholder="Name"
                           className={`w-full h-[50px] px-4 rounded-xl border ${
                             errors.fullName ? 'border-red-500' : 'border-[#E2E4E7]'
                           } text-[13.5px] text-[#17202A] placeholder:text-[#64748B]/60 focus:outline-none focus:border-[#FF5A3C] focus:ring-2 focus:ring-[#FF5A3C]/15 transition-all text-left`}
@@ -5898,7 +6325,7 @@ function ContactSection() {
                           type="email"
                           value={formData.email}
                           onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                          placeholder="rahul@example.com"
+                          placeholder="Gmail"
                           className={`w-full h-[50px] px-4 rounded-xl border ${
                             errors.email ? 'border-red-500' : 'border-[#E2E4E7]'
                           } text-[13.5px] text-[#17202A] placeholder:text-[#64748B]/60 focus:outline-none focus:border-[#FF5A3C] focus:ring-2 focus:ring-[#FF5A3C]/15 transition-all text-left`}
@@ -5917,7 +6344,7 @@ function ContactSection() {
                           type="tel"
                           value={formData.phone}
                           onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
-                          placeholder="+91 98765 43210"
+                          placeholder="999999999"
                           className={`w-full h-[50px] px-4 rounded-xl border ${
                             errors.phone ? 'border-red-500' : 'border-[#E2E4E7]'
                           } text-[13.5px] text-[#17202A] placeholder:text-[#64748B]/60 focus:outline-none focus:border-[#FF5A3C] focus:ring-2 focus:ring-[#FF5A3C]/15 transition-all text-left`}

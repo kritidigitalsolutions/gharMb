@@ -3,8 +3,7 @@ import { Link } from 'react-router-dom';
 import { Building2, ShieldCheck, Sparkles, CheckCircle2, ArrowRight, Filter, Search, Award, Flame } from 'lucide-react';
 import PropertyCard from '../../components/property/PropertyCard';
 import DeveloperCard from '../../components/property/DeveloperCard';
-import { properties as fallbackProperties, developers as fallbackDevelopers } from '../../data/properties';
-import { API_BASE_URL } from '../../api/config';
+import { API_BASE_URL, DEFAULT_PUBLIC_CITY } from '../../api/config';
 import { formatPropertyLocation } from '../../utils/formatLocation';
 
 export default function NewProjects() {
@@ -24,7 +23,13 @@ export default function NewProjects() {
       setIsLoading(true);
       try {
         // 1. Fetch developer properties from /api/properties/new-projects (strictly for Sale only)
-        const propRes = await fetch(`${API_BASE_URL}/properties/new-projects?limit=50&includeSold=true&listingFor=Sale`).catch(() => null);
+        const propParams = new URLSearchParams({
+          city: DEFAULT_PUBLIC_CITY,
+          limit: '50',
+          includeSold: 'true',
+          listingFor: 'Sale',
+        });
+        const propRes = await fetch(`${API_BASE_URL}/properties/new-projects?${propParams.toString()}`).catch(() => null);
         let liveProps = [];
         if (propRes && propRes.ok) {
           const propData = await propRes.json();
@@ -69,7 +74,12 @@ export default function NewProjects() {
         }
 
         // 2. Fetch developer projects from /api/projects (including sold for client filter)
-        const projRes = await fetch(`${API_BASE_URL}/projects?limit=50&includeSold=true`).catch(() => null);
+        const projectParams = new URLSearchParams({
+          city: DEFAULT_PUBLIC_CITY,
+          limit: '50',
+          includeSold: 'true',
+        });
+        const projRes = await fetch(`${API_BASE_URL}/projects?${projectParams.toString()}`).catch(() => null);
         let liveProjects = [];
         if (projRes && projRes.ok) {
           const projData = await projRes.json();
@@ -95,50 +105,19 @@ export default function NewProjects() {
         }
 
         if (isMounted) {
-          // If backend returned live items, use them; otherwise fallback to curated developer data
+          // Mumbai live inventory only; do not substitute unrelated NCR/static fallback data.
           if (liveProps.length > 0) {
             setDeveloperProperties(liveProps);
           } else {
-            // Strictly filter fallback properties to ONLY developer / builder properties for SALE
-            const curatedDeveloperProps = fallbackProperties
-              .filter(p => {
-                const isBuilder = p.role === 'builder' || p.postedByRole === 'Builder' || p.isDeveloper || [1, 6, 8].includes(p.id);
-                const isNotRent = p.listingType !== 'rent' && p.listingFor !== 'Rent' && p.listingFor !== 'Lease' && p.listingFor !== 'PG';
-                return isBuilder && isNotRent;
-              })
-              .map(p => ({
-                ...p,
-                postedByRole: 'Builder',
-                role: 'builder',
-                isDeveloper: true,
-                badge: p.badge || 'Developer Direct'
-              }));
-            setDeveloperProperties(curatedDeveloperProps);
+            setDeveloperProperties([]);
           }
 
-          if (liveProjects.length > 0) {
-            setDeveloperProjects(liveProjects);
-          } else {
-            setDeveloperProjects(fallbackDevelopers);
-          }
+          setDeveloperProjects(liveProjects);
         }
       } catch (err) {
         if (isMounted) {
-          const curatedDeveloperProps = fallbackProperties
-            .filter(p => {
-              const isBuilder = p.role === 'builder' || p.postedByRole === 'Builder' || p.isDeveloper || [1, 6, 8].includes(p.id);
-              const isNotRent = p.listingType !== 'rent' && p.listingFor !== 'Rent' && p.listingFor !== 'Lease' && p.listingFor !== 'PG';
-              return isBuilder && isNotRent;
-            })
-            .map(p => ({
-              ...p,
-              postedByRole: 'Builder',
-              role: 'builder',
-              isDeveloper: true,
-              badge: p.badge || 'Developer Direct'
-            }));
-          setDeveloperProperties(curatedDeveloperProps);
-          setDeveloperProjects(fallbackDevelopers);
+          setDeveloperProperties([]);
+          setDeveloperProjects([]);
         }
       } finally {
         if (isMounted) setIsLoading(false);
