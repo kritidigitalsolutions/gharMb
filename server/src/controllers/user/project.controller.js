@@ -5,6 +5,7 @@
 
 const Project = require('../../models/project.model');
 const projectDiscoveryFields = require('../../utils/projectDiscovery.helper');
+const { formatProjectForApp } = require('../../utils/projectApp.helper');
 const { keywordConditions, addLocationFilter } = require('../../utils/listingLocation.helper');
 const {
   calculateDistanceInKm,
@@ -94,7 +95,7 @@ exports.getAllProjects = async (req, res, next) => {
       obj.distance = distKm !== null ? `${distKm} km` : null;
       obj.distanceText = formatDistanceText(distKm);
 
-      return { ...obj, ...projectDiscoveryFields };
+      return formatProjectForApp({ ...obj, ...projectDiscoveryFields });
     });
 
     if (isGeospatial) {
@@ -179,7 +180,7 @@ exports.getProjectDetails = async (req, res, next) => {
     res.status(200).json({
       status: 'success',
       data: {
-        project: { ...projectObj, ...projectDiscoveryFields },
+        project: formatProjectForApp({ ...projectObj, ...projectDiscoveryFields }),
       },
     });
   } catch (error) {

@@ -1503,8 +1503,10 @@ export default function PropertyVerification() {
     (Array.isArray(configs) ? configs : [])
       .filter((b) => String(b?.bhkType || '').trim())
       .map((b) => ({
+        bhk: String(b.bhkType).trim(),
         bhkType: String(b.bhkType).trim(),
         carpetArea: b.carpetArea !== '' && b.carpetArea !== undefined ? Number(b.carpetArea) : undefined,
+        price: Number(b.minPrice) || 0,
         minPrice: Number(b.minPrice) || 0,
         maxPrice: Number(b.maxPrice) || Number(b.minPrice) || 0,
         priceRangeText: String(b.priceRangeText || '').trim(),

@@ -564,14 +564,24 @@ exports.createProperty = async (req, res, next) => {
       state,
       price,
       bedrooms,
+      bathrooms,
       carpetArea,
       builtUpArea,
+      floorNo,
       totalFloors,
+      totalUnits,
+      projectStatus,
+      ageOfProperty,
       furnishing,
       facingDirection,
       parking,
       possessionDate,
       reraNumber,
+      reraRegistered,
+      listingTier,
+      brokerageFee,
+      vastuCompliant,
+      loanApproved,
       description,
       adminNote,
       approvalStatus,
@@ -759,6 +769,14 @@ exports.createProperty = async (req, res, next) => {
       isLive: effectiveStatus === 'approved',
       isSold: false,
       saleStatus: 'available',
+      reraRegistered: reraRegistered !== undefined
+        ? (reraRegistered === true || reraRegistered === 'true')
+        : reraNumbers.length > 0,
+      vastuCompliant: vastuCompliant === true || vastuCompliant === 'true',
+      loanApproved: loanApproved === true || loanApproved === 'true',
+      brokerageFee: brokerageFee !== undefined && brokerageFee !== ''
+        ? (Number(brokerageFee) || 0)
+        : (isBuilderAccount ? 0 : undefined),
     };
 
     if (bedrooms !== undefined && bedrooms !== '') {
@@ -766,13 +784,23 @@ exports.createProperty = async (req, res, next) => {
     } else if (normalizedBhkConfigs[0]?.bhk) {
       propertyPayload.bedrooms = normalizedBhkConfigs[0].bhk;
     }
+    if (bathrooms !== undefined && bathrooms !== '') {
+      propertyPayload.bathrooms = String(bathrooms).trim();
+    }
     if (carpetArea !== undefined && carpetArea !== '' && !isNaN(Number(carpetArea))) {
       propertyPayload.carpetArea = Number(carpetArea);
     }
     if (builtUpArea !== undefined && builtUpArea !== '' && !isNaN(Number(builtUpArea))) {
       propertyPayload.builtUpArea = Number(builtUpArea);
     }
+    if (floorNo) propertyPayload.floorNo = String(floorNo).trim();
     if (totalFloors) propertyPayload.totalFloors = String(totalFloors).trim();
+    if (totalUnits !== undefined && totalUnits !== '' && !isNaN(Number(totalUnits))) {
+      propertyPayload.totalUnits = Number(totalUnits);
+    }
+    if (projectStatus) propertyPayload.projectStatus = String(projectStatus).trim();
+    if (ageOfProperty) propertyPayload.ageOfProperty = String(ageOfProperty).trim();
+    if (listingTier) propertyPayload.listingTier = String(listingTier).trim();
     if (furnishing) propertyPayload.furnishing = String(furnishing).trim();
     if (facingDirection) propertyPayload.facingDirection = String(facingDirection).trim();
     if (parking) propertyPayload.parking = String(parking).trim();
@@ -941,7 +969,7 @@ exports.updateProperty = async (req, res, next) => {
       updateFields.amenities = updateFields.amenities.map((a) => String(a).trim()).filter(Boolean);
     }
 
-    // Statutory & handover booleans
+    // Statutory, compliance & handover booleans
     if (updateFields.loanApproved !== undefined) {
       updateFields.loanApproved = updateFields.loanApproved === true || updateFields.loanApproved === 'true';
     }
@@ -953,6 +981,18 @@ exports.updateProperty = async (req, res, next) => {
     }
     if (updateFields.keyHandover !== undefined) {
       updateFields.keyHandover = updateFields.keyHandover === true || updateFields.keyHandover === 'true';
+    }
+    if (updateFields.vastuCompliant !== undefined) {
+      updateFields.vastuCompliant = updateFields.vastuCompliant === true || updateFields.vastuCompliant === 'true';
+    }
+    if (updateFields.reraRegistered !== undefined) {
+      updateFields.reraRegistered = updateFields.reraRegistered === true || updateFields.reraRegistered === 'true';
+    }
+    if (updateFields.totalUnits !== undefined && updateFields.totalUnits !== '' && !isNaN(Number(updateFields.totalUnits))) {
+      updateFields.totalUnits = Number(updateFields.totalUnits);
+    }
+    if (updateFields.brokerageFee !== undefined && updateFields.brokerageFee !== '' && !isNaN(Number(updateFields.brokerageFee))) {
+      updateFields.brokerageFee = Number(updateFields.brokerageFee);
     }
 
     // Multipart uploads (images, videos, per-BHK floor plans, verification docs) + existing retained URLs

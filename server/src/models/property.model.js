@@ -156,6 +156,18 @@ const propertySchema = new mongoose.Schema(
       type: String,
       trim: true,
     },
+    totalUnits: {
+      type: Number,
+      default: 0,
+    },
+    projectStatus: {
+      type: String,
+      trim: true,
+    },
+    reraRegistered: {
+      type: Boolean,
+      default: false,
+    },
     // Commercial Specs
     frontage: {
       type: Number, // Width of shop/office in feet

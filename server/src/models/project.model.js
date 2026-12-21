@@ -151,8 +151,10 @@ const projectSchema = new mongoose.Schema(
     // BHK Configurations list (Multiple configurations: 1 BHK, 2 BHK, 3 BHK, etc.)
     bhkConfigurations: [
       {
+        bhk: { type: String, trim: true }, // App-parity alias for bhkType
         bhkType: { type: String, trim: true }, // e.g. '2 BHK', '3 BHK'
         carpetArea: { type: Number }, // sqft
+        price: { type: Number }, // App-parity alias for minPrice
         minPrice: { type: Number },
         maxPrice: { type: Number },
         priceRangeText: { type: String }, // e.g. "₹45 L - ₹65 L"

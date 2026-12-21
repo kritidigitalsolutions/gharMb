@@ -5,6 +5,7 @@
 
 const Property = require('../../models/property.model');
 const projectDiscoveryFields = require('../../utils/projectDiscovery.helper');
+const { formatProjectForApp } = require('../../utils/projectApp.helper');
 const { getCityTerm, locationConditions, keywordConditions, addLocationFilter, locationPattern } = require('../../utils/listingLocation.helper');
 const Project = require('../../models/project.model');
 const User = require('../../models/user.model');
@@ -3384,14 +3385,6 @@ exports.getNewProjectsProperties = async (req, res, next) => {
 
     const mappedProjects = rawProjects
       .map((proj) => {
-        const bhkPrices = Array.isArray(proj.bhkConfigurations)
-          ? proj.bhkConfigurations.map((c) => Number(c.minPrice)).filter((n) => !isNaN(n) && n > 0)
-          : [];
-        const minProjPrice = bhkPrices.length > 0 ? Math.min(...bhkPrices) : 0;
-        const firstBhk = Array.isArray(proj.bhkConfigurations) && proj.bhkConfigurations.length > 0
-          ? proj.bhkConfigurations[0]
-          : null;
-
         let distanceKm = null;
         if (
           isGeospatial &&
@@ -3407,57 +3400,14 @@ exports.getNewProjectsProperties = async (req, res, next) => {
           );
         }
 
+        const formatted = formatProjectForApp(proj);
         return {
-          _id: proj._id,
-          id: proj._id,
+          ...formatted,
           ...projectDiscoveryFields,
-          submissionId: proj.submissionId,
-          title: proj.projectName,
-          projectName: proj.projectName,
-          developerName: proj.developerName || proj.developer?.companyName || proj.developer?.name || 'Verified Developer',
-          companyName: proj.developer?.companyName || proj.developerName || '',
-          owner: proj.developer || null,
-          postedBy: proj.developer || null,
-          category: proj.projectType || 'Residential',
-          propertyType: proj.projectType || 'Residential',
-          projectType: proj.projectType || 'Residential',
-          projectStatus: proj.projectStatus || 'Under Construction',
-          loanApproved: Boolean(proj.loanApproved),
-          ocReceived: Boolean(proj.ocReceived),
-          ccReceived: Boolean(proj.ccReceived),
-          city: proj.city,
-          locality: proj.locality,
-          fullAddress: proj.fullAddress,
-          address: proj.fullAddress,
-          pincode: proj.pincode,
-          location: proj.location,
-          photos: proj.projectPhotos || [],
-          videos: proj.projectVideos || [],
-          thumbnail: proj.projectPhotos?.[0] || '',
-          price: minProjPrice,
-          formattedPrice: firstBhk?.priceRangeText || (minProjPrice > 0 ? formatIndianPrice(minProjPrice, 'Sale') : 'Price on Request'),
-          carpetArea: firstBhk?.carpetArea || 0,
-          bhkConfigurations: proj.bhkConfigurations || [],
-          totalUnits: proj.totalUnits || 0,
-          floors: proj.floors || '',
-          towers: proj.towers || 1,
-          openSpacePercentage: proj.openSpacePercentage || 0,
-          possessionDate: proj.possessionDate || '',
-          reraNumber: proj.reraProjectNumber || '',
-          reraNumbers: proj.reraNumbers || [],
-          amenities: proj.amenities || [],
-          nearbyLandmarks: proj.nearbyLandmarks || [],
-          description: proj.description || proj.shortDescription || '',
-          allowTokenBooking: true,
-          tokenAmount: 100000,
-          isSold: Boolean(proj.isSold),
-          saleStatus: proj.saleStatus || 'available',
           distanceInKm: distanceKm,
           distanceMeters: distanceKm !== null ? Math.round(distanceKm * 1000) : null,
           distance: distanceKm !== null ? `${distanceKm} km` : null,
           distanceText: formatDistanceText(distanceKm),
-          createdAt: proj.createdAt,
-          updatedAt: proj.updatedAt,
         };
       })
       .filter((proj) => {

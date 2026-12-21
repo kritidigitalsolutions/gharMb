@@ -399,15 +399,17 @@ exports.createProject = async (req, res, next) => {
           .map((item, idx) => {
             const bhkType = String(item?.bhkType || item?.bhk || '').trim();
             if (!bhkType) return null;
-            const minP = Number(item.minPrice) || 0;
+            const minP = Number(item.minPrice ?? item.price) || 0;
             const maxP = Number(item.maxPrice) || minP;
             const plan =
               bhkPlanUrls[String(idx)] ||
               (item.planImage ? String(item.planImage).trim() : (item.floorPlanUrl ? String(item.floorPlanUrl).trim() : (item.floorPlan ? String(item.floorPlan).trim() : ''))) ||
               undefined;
             return {
+              bhk: bhkType,
               bhkType,
               carpetArea: item.carpetArea !== '' && item.carpetArea !== undefined ? Number(item.carpetArea) : undefined,
+              price: minP,
               minPrice: minP,
               maxPrice: maxP,
               priceRangeText: String(item.priceRangeText || '').trim(),
@@ -649,14 +651,16 @@ exports.updateProject = async (req, res, next) => {
           .map((item) => {
             const bhkType = String(item?.bhkType || item?.bhk || '').trim();
             if (!bhkType) return null;
-            const minP = Number(item.minPrice) || 0;
+            const minP = Number(item.minPrice ?? item.price) || 0;
             const maxP = Number(item.maxPrice) || minP;
             const plan =
               (item.planImage ? String(item.planImage).trim() : (item.floorPlanUrl ? String(item.floorPlanUrl).trim() : (item.floorPlan ? String(item.floorPlan).trim() : ''))) ||
               undefined;
             return {
+              bhk: bhkType,
               bhkType,
               carpetArea: item.carpetArea !== '' && item.carpetArea !== undefined ? Number(item.carpetArea) : undefined,
+              price: minP,
               minPrice: minP,
               maxPrice: maxP,
               priceRangeText: String(item.priceRangeText || '').trim(),
@@ -675,9 +679,10 @@ exports.updateProject = async (req, res, next) => {
       const numericPrice = Number(price);
       if (!isNaN(numericPrice) && numericPrice >= 0) {
         if (Array.isArray(project.bhkConfigurations) && project.bhkConfigurations.length > 0) {
-          const prevMin = Number(project.bhkConfigurations[0].minPrice) || 0;
+          const prevMin = Number(project.bhkConfigurations[0].minPrice ?? project.bhkConfigurations[0].price) || 0;
           const prevMax = Number(project.bhkConfigurations[0].maxPrice) || 0;
           project.bhkConfigurations[0].minPrice = numericPrice;
+          project.bhkConfigurations[0].price = numericPrice;
           if (!prevMax || prevMax === prevMin || prevMax < numericPrice) {
             project.bhkConfigurations[0].maxPrice = numericPrice;
           }
@@ -685,7 +690,9 @@ exports.updateProject = async (req, res, next) => {
         } else if (numericPrice > 0) {
           project.bhkConfigurations = [
             {
+              bhk: 'Standard',
               bhkType: 'Standard',
+              price: numericPrice,
               minPrice: numericPrice,
               maxPrice: numericPrice,
               priceRangeText: '',

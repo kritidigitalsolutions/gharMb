@@ -136,9 +136,12 @@ const INITIAL_ADD_LISTING_FORM = {
   floors: '',
   price: '',
   bedrooms: '',
+  bathrooms: '',
   carpetArea: '',
   builtUpArea: '',
+  floorNo: '',
   totalFloors: '',
+  ageOfProperty: '',
   furnishing: 'Unfurnished',
   facingDirection: '',
   parking: '1 covered',
@@ -169,7 +172,8 @@ const INITIAL_ADD_LISTING_FORM = {
   existingMasterPlanUrl: '',
   existingFloorPlanUrl: '',
   existingBrochureUrl: '',
-  // Step 5: Publish Status & Admin Note
+  // Step 5: Publish Status, Listing Tier & Admin Note
+  listingTier: 'Standard',
   approvalStatus: 'approved',
   adminNote: '',
 };
@@ -309,6 +313,7 @@ export default function BuilderManagement() {
   // Add / Edit Property or Project 5-Step Mobile-Parity Wizard Modal
   const [isAddListingOpen, setIsAddListingOpen] = useState(false);
   const [editingListingId, setEditingListingId] = useState(null);
+  const [editingSourceModel, setEditingSourceModel] = useState(null); // 'Project' | 'Property' | null
   const [addListingStep, setAddListingStep] = useState(1);
   const [addListingForm, setAddListingForm] = useState(INITIAL_ADD_LISTING_FORM);
   const [isCreatingListing, setIsCreatingListing] = useState(false);
@@ -1678,6 +1683,7 @@ export default function BuilderManagement() {
     const coords = Array.isArray(item.locationCoords) && item.locationCoords.length >= 2 ? item.locationCoords : null;
 
     setEditingListingId(item._id);
+    setEditingSourceModel(item.itemType === 'project' ? 'Project' : 'Property');
     setAddListingForm({
       ...INITIAL_ADD_LISTING_FORM,
       developerId: matchedBuilder ? String(matchedBuilder._id) : '',
@@ -1710,9 +1716,12 @@ export default function BuilderManagement() {
       floors: item.floors !== undefined && item.floors !== '' ? String(item.floors) : '',
       price: item.price ? String(item.price) : '',
       bedrooms: item.bedrooms !== undefined && item.bedrooms !== '' ? String(item.bedrooms) : '',
+      bathrooms: item.bathrooms !== undefined && item.bathrooms !== '' ? String(item.bathrooms) : '',
       carpetArea: item.carpetArea !== undefined && item.carpetArea !== '' ? String(item.carpetArea) : '',
       builtUpArea: item.builtUpArea !== undefined && item.builtUpArea !== '' ? String(item.builtUpArea) : '',
-      totalFloors: item.totalFloors || '',
+      floorNo: item.floorNo || '',
+      totalFloors: item.totalFloors || (item.floors !== undefined && item.floors !== '' ? String(item.floors) : ''),
+      ageOfProperty: item.ageOfProperty || '',
       furnishing: item.furnishing || 'Unfurnished',
       facingDirection: item.facingDirection || '',
       parking: item.parking || '1 covered',
@@ -1741,6 +1750,7 @@ export default function BuilderManagement() {
       existingMasterPlanUrl: item.masterPlanUrl || '',
       existingFloorPlanUrl: item.floorPlanUrl || '',
       existingBrochureUrl: item.brochureUrl || '',
+      listingTier: item.listingTier || 'Standard',
       approvalStatus: item.approvalStatus || 'approved',
       adminNote: item.adminNote || '',
     });
@@ -1785,6 +1795,7 @@ export default function BuilderManagement() {
       (resolvedBuilder.rera && resolvedBuilder.rera !== 'Pending Check' ? resolvedBuilder.rera : '');
 
     setEditingListingId(null);
+    setEditingSourceModel(null);
     setAddListingForm({
       ...INITIAL_ADD_LISTING_FORM,
       developerId: String(resolvedBuilder._id),
@@ -1806,6 +1817,7 @@ export default function BuilderManagement() {
     if (isCreatingListing) return;
     revokeListingPreviews(addListingForm.mediaFiles);
     setEditingListingId(null);
+    setEditingSourceModel(null);
     setIsAddListingOpen(false);
     setAddListingStep(1);
     setAddListingForm({ ...INITIAL_ADD_LISTING_FORM });
@@ -1886,32 +1898,20 @@ export default function BuilderManagement() {
         return false;
       }
     } else if (step === 2) {
+      const hasBasePrice = Number(addListingForm.price) > 0;
+      const hasValidBhk = (addListingForm.bhkConfigurations || []).some(
+        (b) => String(b.bhkType || '').trim() && Number(b.minPrice) > 0
+      );
       if (isProject && !editingListingId) {
         const totalUnits = Number(addListingForm.totalUnits);
         if (!Number.isFinite(totalUnits) || totalUnits <= 0) {
           showToast('Enter the total number of project units before continuing.', 'error');
           return false;
         }
-        const configuredBhks = (addListingForm.bhkConfigurations || []).filter(
-          (b) => String(b.bhkType || '').trim()
-        );
-        if (configuredBhks.length === 0) {
-          showToast('Add at least one BHK configuration before continuing.', 'error');
-          return false;
-        }
-        if (configuredBhks.some((b) => !Number.isFinite(Number(b.availableUnits)) || Number(b.availableUnits) <= 0)) {
-          showToast('Enter the unit count for every BHK configuration before continuing.', 'error');
-          return false;
-        }
-      } else if (!isProject) {
-        const hasBasePrice = Number(addListingForm.price) > 0;
-        const hasValidBhk = (addListingForm.bhkConfigurations || []).some(
-          (b) => String(b.bhkType || '').trim() && Number(b.minPrice) > 0
-        );
-        if (!hasBasePrice && !hasValidBhk) {
-          showToast('Enter a valid Property Price (₹) or at least one BHK configuration with price.', 'error');
-          return false;
-        }
+      }
+      if (!hasBasePrice && !hasValidBhk) {
+        showToast('Enter a valid Starting Price (₹) or at least one BHK configuration with price.', 'error');
+        return false;
       }
     }
     return true;
@@ -1971,16 +1971,15 @@ export default function BuilderManagement() {
     setIsCreatingListing(true);
     try {
       const formData = new FormData();
-      if (isProject) {
+      const isEditMode = Boolean(editingListingId);
+      const isLegacyProjectEdit = isEditMode && editingSourceModel === 'Project';
+
+      if (isLegacyProjectEdit) {
         formData.append('projectName', addListingForm.title.trim());
         formData.append('developer', addListingForm.developerId);
         formData.append('developerName', targetBuilder?.companyName || targetBuilder?.name || '');
         formData.append('projectType', addListingForm.category);
-        formData.append('projectStatus', addListingForm.projectStatus);
-        formData.append('projectTagline', addListingForm.projectTagline.trim());
-        formData.append('projectWebsite', addListingForm.projectWebsite.trim());
-        formData.append('launchDate', addListingForm.launchDate.trim());
-        formData.append('reraExpiryDate', addListingForm.reraExpiryDate.trim());
+        formData.append('projectStatus', addListingForm.projectStatus || 'Under Construction');
         formData.append('reraNumbers', JSON.stringify(cleanReras));
         formData.append('reraProjectNumber', cleanReras[0]?.reraNumber || '');
         formData.append('city', addListingForm.city.trim());
@@ -1995,17 +1994,18 @@ export default function BuilderManagement() {
         formData.append('ocReceived', String(Boolean(addListingForm.ocReceived)));
         formData.append('ccReceived', String(Boolean(addListingForm.ccReceived)));
         formData.append('totalUnits', String(Number(addListingForm.totalUnits) || 0));
-        formData.append('openSpacePercentage', String(Number(addListingForm.openSpacePercentage) || 0));
-        formData.append('towers', String(Number(addListingForm.towers) || 1));
-        if (addListingForm.floors.trim()) formData.append('floors', addListingForm.floors.trim());
+        const effectiveFloors = addListingForm.totalFloors.trim() || addListingForm.floors.trim();
+        if (effectiveFloors) formData.append('floors', effectiveFloors);
 
         const cleanBhk = [];
         (addListingForm.bhkConfigurations || []).forEach((b) => {
           if (String(b.bhkType || '').trim()) {
             const idx = cleanBhk.length;
             cleanBhk.push({
+              bhk: String(b.bhkType).trim(),
               bhkType: String(b.bhkType).trim(),
               carpetArea: b.carpetArea !== '' ? Number(b.carpetArea) : undefined,
+              price: Number(b.minPrice) || 0,
               minPrice: Number(b.minPrice) || 0,
               maxPrice: Number(b.maxPrice) || Number(b.minPrice) || 0,
               priceRangeText: String(b.priceRangeText || '').trim(),
@@ -2019,7 +2019,6 @@ export default function BuilderManagement() {
         });
         formData.append('bhkConfigurations', JSON.stringify(cleanBhk));
         formData.append('amenities', JSON.stringify(addListingForm.amenities || []));
-        formData.append('nearbyLandmarks', JSON.stringify(cleanLandmarks));
         formData.append('vastuCompliant', String(Boolean(addListingForm.vastuCompliant)));
         formData.append('description', addListingForm.description.trim());
         formData.append('shortDescription', addListingForm.description.trim());
@@ -2032,22 +2031,20 @@ export default function BuilderManagement() {
         addListingForm.videoFiles.forEach((v) => {
           if (v?.file) formData.append('projectVideos', v.file);
         });
-        if (addListingForm.masterPlanFile) formData.append('masterPlan', addListingForm.masterPlanFile);
-        if (addListingForm.floorPlanFile) formData.append('floorPlan', addListingForm.floorPlanFile);
-        if (addListingForm.brochureFile) formData.append('brochure', addListingForm.brochureFile);
-        if (editingListingId) {
-          formData.append('existingPhotos', JSON.stringify(addListingForm.existingMediaUrls || []));
-          formData.append('existingVideos', JSON.stringify(addListingForm.existingVideoUrls || []));
-          if (!addListingForm.masterPlanFile) formData.append('masterPlanUrl', addListingForm.existingMasterPlanUrl || '');
-          if (!addListingForm.floorPlanFile) formData.append('floorPlanUrl', addListingForm.existingFloorPlanUrl || '');
-          if (!addListingForm.brochureFile) formData.append('brochureUrl', addListingForm.existingBrochureUrl || '');
-        }
+        formData.append('existingPhotos', JSON.stringify(addListingForm.existingMediaUrls || []));
+        formData.append('existingVideos', JSON.stringify(addListingForm.existingVideoUrls || []));
       } else {
         formData.append('owner', addListingForm.developerId);
+        formData.append('listingAs', 'Developer / Builder');
+        formData.append('brokerageFee', '0');
+        formData.append('reraRegistered', String(cleanReras.length > 0));
         formData.append('title', addListingForm.title.trim());
         formData.append('category', addListingForm.category === 'Commercial' ? 'Commercial' : 'Residential');
         formData.append('propertyType', addListingForm.propertyType || 'Apartment');
-        formData.append('listingFor', addListingForm.listingFor || 'Sale');
+        formData.append('listingFor', isProject ? 'Sale' : (addListingForm.listingFor || 'Sale'));
+        if (isProject && addListingForm.projectStatus) {
+          formData.append('projectStatus', addListingForm.projectStatus);
+        }
         formData.append('reraNumbers', JSON.stringify(cleanReras));
         formData.append('reraNumber', cleanReras[0]?.reraNumber || '');
         formData.append('city', addListingForm.city.trim());
@@ -2061,12 +2058,22 @@ export default function BuilderManagement() {
         formData.append('loanApproved', String(Boolean(addListingForm.loanApproved)));
         formData.append('ocReceived', String(Boolean(addListingForm.ocReceived)));
         formData.append('ccReceived', String(Boolean(addListingForm.ccReceived)));
-        formData.append('keyHandover', String(Boolean(addListingForm.keyHandover)));
+        formData.append('vastuCompliant', String(Boolean(addListingForm.vastuCompliant)));
+        if (!isProject) {
+          formData.append('keyHandover', String(Boolean(addListingForm.keyHandover)));
+        }
+        if (addListingForm.totalUnits !== '') {
+          formData.append('totalUnits', String(Number(addListingForm.totalUnits) || 0));
+        }
         if (addListingForm.price !== '') formData.append('price', String(Number(addListingForm.price) || 0));
         if (addListingForm.bedrooms !== '') formData.append('bedrooms', addListingForm.bedrooms.trim());
+        if (addListingForm.bathrooms !== '') formData.append('bathrooms', addListingForm.bathrooms.trim());
         if (addListingForm.carpetArea !== '') formData.append('carpetArea', addListingForm.carpetArea.trim());
         if (addListingForm.builtUpArea !== '') formData.append('builtUpArea', addListingForm.builtUpArea.trim());
-        if (addListingForm.totalFloors !== '') formData.append('totalFloors', addListingForm.totalFloors.trim());
+        if (addListingForm.floorNo !== '') formData.append('floorNo', addListingForm.floorNo.trim());
+        const effectiveTotalFloors = addListingForm.totalFloors.trim() || addListingForm.floors.trim();
+        if (effectiveTotalFloors) formData.append('totalFloors', effectiveTotalFloors);
+        if (addListingForm.ageOfProperty) formData.append('ageOfProperty', addListingForm.ageOfProperty);
         if (addListingForm.furnishing) formData.append('furnishing', addListingForm.furnishing);
         if (addListingForm.facingDirection) formData.append('facingDirection', addListingForm.facingDirection);
         if (addListingForm.parking) formData.append('parking', addListingForm.parking);
@@ -2079,6 +2086,8 @@ export default function BuilderManagement() {
               bhk: String(b.bhkType).trim(),
               bhkType: String(b.bhkType).trim(),
               price: Number(b.minPrice),
+              minPrice: Number(b.minPrice),
+              maxPrice: Number(b.maxPrice) || Number(b.minPrice),
               carpetArea: b.carpetArea !== '' ? Number(b.carpetArea) : null,
               planImage: b.existingPlanImage || null,
             });
@@ -2095,6 +2104,7 @@ export default function BuilderManagement() {
 
         formData.append('amenities', JSON.stringify(addListingForm.amenities || []));
         formData.append('description', addListingForm.description.trim());
+        formData.append('listingTier', addListingForm.listingTier || 'Standard');
         formData.append('approvalStatus', addListingForm.approvalStatus || 'approved');
         formData.append('adminNote', addListingForm.adminNote.trim());
 
@@ -2104,16 +2114,15 @@ export default function BuilderManagement() {
         addListingForm.videoFiles.forEach((v) => {
           if (v?.file) formData.append('videos', v.file);
         });
-        if (editingListingId) {
+        if (isEditMode) {
           formData.append('existingImages', JSON.stringify(addListingForm.existingMediaUrls || []));
           formData.append('existingVideos', JSON.stringify(addListingForm.existingVideoUrls || []));
         }
       }
 
-      const isEditMode = Boolean(editingListingId);
       const endpoint = isEditMode
-        ? (isProject ? `/admin/projects/${editingListingId}` : `/admin/properties/${editingListingId}`)
-        : (isProject ? '/admin/projects' : '/admin/properties');
+        ? (isLegacyProjectEdit ? `/admin/projects/${editingListingId}` : `/admin/properties/${editingListingId}`)
+        : '/admin/properties';
 
       const res = isEditMode
         ? await API.patch(endpoint, formData, { headers: { 'Content-Type': 'multipart/form-data' } })
@@ -2128,6 +2137,7 @@ export default function BuilderManagement() {
         );
         revokeListingPreviews(addListingForm.mediaFiles);
         setEditingListingId(null);
+        setEditingSourceModel(null);
         setIsAddListingOpen(false);
         setAddListingStep(1);
         setAddListingForm({ ...INITIAL_ADD_LISTING_FORM });
@@ -6181,85 +6191,38 @@ export default function BuilderManagement() {
                       </div>
                     </div>
 
-                    {addListingForm.itemType === 'project' ? (
-                      <>
-                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                          <div className="space-y-1">
-                            <label className="text-[11px] font-semibold text-[var(--text-primary)] block">Project Stage</label>
-                            <select
-                              value={addListingForm.projectStatus}
-                              onChange={(e) => setAddListingForm({ ...addListingForm, projectStatus: e.target.value })}
-                              className="w-full px-3 py-2 rounded-xl bg-[var(--bg-muted)]/60 border border-[var(--border)] text-xs text-[var(--text-primary)] outline-none cursor-pointer"
-                            >
-                              <option value="Under Construction">Under Construction</option>
-                              <option value="Ready to Move">Ready to Move</option>
-                              <option value="New Launch">New Launch</option>
-                            </select>
-                          </div>
-                          <div className="space-y-1">
-                            <label className="text-[11px] font-semibold text-[var(--text-primary)] block">Launch Date</label>
-                            <input
-                              type="text"
-                              value={addListingForm.launchDate}
-                              onChange={(e) => setAddListingForm({ ...addListingForm, launchDate: e.target.value })}
-                              placeholder="e.g. Jan 2025"
-                              className="w-full px-3 py-2 rounded-xl bg-[var(--bg-muted)]/60 border border-[var(--border)] text-xs text-[var(--text-primary)] outline-none"
-                            />
-                          </div>
-                        </div>
-
-                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                          <div className="space-y-1">
-                            <label className="text-[11px] font-semibold text-[var(--text-primary)] block">Project Tagline</label>
-                            <input
-                              type="text"
-                              value={addListingForm.projectTagline}
-                              onChange={(e) => setAddListingForm({ ...addListingForm, projectTagline: e.target.value })}
-                              placeholder="e.g. Ultra-luxury sky living"
-                              className="w-full px-3 py-2 rounded-xl bg-[var(--bg-muted)]/60 border border-[var(--border)] text-xs text-[var(--text-primary)] outline-none"
-                            />
-                          </div>
-                          <div className="space-y-1">
-                            <label className="text-[11px] font-semibold text-[var(--text-primary)] block">RERA Expiry Date</label>
-                            <input
-                              type="text"
-                              value={addListingForm.reraExpiryDate}
-                              onChange={(e) => setAddListingForm({ ...addListingForm, reraExpiryDate: e.target.value })}
-                              placeholder="e.g. 31/12/2028"
-                              className="w-full px-3 py-2 rounded-xl bg-[var(--bg-muted)]/60 border border-[var(--border)] text-xs text-[var(--text-primary)] outline-none"
-                            />
-                          </div>
-                          <div className="space-y-1">
-                            <label className="text-[11px] font-semibold text-[var(--text-primary)] block">Project Website</label>
-                            <input
-                              type="text"
-                              value={addListingForm.projectWebsite}
-                              onChange={(e) => setAddListingForm({ ...addListingForm, projectWebsite: e.target.value })}
-                              placeholder="https://..."
-                              className="w-full px-3 py-2 rounded-xl bg-[var(--bg-muted)]/60 border border-[var(--border)] text-xs text-[var(--text-primary)] outline-none"
-                            />
-                          </div>
-                        </div>
-                      </>
-                    ) : (
-                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                      <div className="space-y-1">
+                        <label className="text-[11px] font-semibold text-[var(--text-primary)] block">Property Type</label>
+                        <select
+                          value={addListingForm.propertyType}
+                          onChange={(e) => setAddListingForm({ ...addListingForm, propertyType: e.target.value })}
+                          className="w-full px-3 py-2 rounded-xl bg-[var(--bg-muted)]/60 border border-[var(--border)] text-xs text-[var(--text-primary)] outline-none cursor-pointer"
+                        >
+                          <option value="Apartment">Apartment</option>
+                          <option value="Villa">Villa</option>
+                          <option value="House">House</option>
+                          <option value="Studio">Studio</option>
+                          <option value="Plot">Plot</option>
+                          <option value="Shop / Retail">Shop / Retail</option>
+                          <option value="Office space">Office space</option>
+                          <option value="Showroom">Showroom</option>
+                        </select>
+                      </div>
+                      {addListingForm.itemType === 'project' ? (
                         <div className="space-y-1">
-                          <label className="text-[11px] font-semibold text-[var(--text-primary)] block">Property Type</label>
+                          <label className="text-[11px] font-semibold text-[var(--text-primary)] block">Project Stage</label>
                           <select
-                            value={addListingForm.propertyType}
-                            onChange={(e) => setAddListingForm({ ...addListingForm, propertyType: e.target.value })}
+                            value={addListingForm.projectStatus}
+                            onChange={(e) => setAddListingForm({ ...addListingForm, projectStatus: e.target.value })}
                             className="w-full px-3 py-2 rounded-xl bg-[var(--bg-muted)]/60 border border-[var(--border)] text-xs text-[var(--text-primary)] outline-none cursor-pointer"
                           >
-                            <option value="Apartment">Apartment</option>
-                            <option value="Villa">Villa</option>
-                            <option value="House">House</option>
-                            <option value="Studio">Studio</option>
-                            <option value="Plot">Plot</option>
-                            <option value="Shop / Retail">Shop / Retail</option>
-                            <option value="Office space">Office space</option>
-                            <option value="Showroom">Showroom</option>
+                            <option value="Under Construction">Under Construction</option>
+                            <option value="Ready to Move">Ready to Move</option>
+                            <option value="New Launch">New Launch</option>
                           </select>
                         </div>
+                      ) : (
                         <div className="space-y-1">
                           <label className="text-[11px] font-semibold text-[var(--text-primary)] block">Listing For</label>
                           <select
@@ -6273,18 +6236,18 @@ export default function BuilderManagement() {
                             <option value="Lease">Lease</option>
                           </select>
                         </div>
-                        <div className="space-y-1">
-                          <label className="text-[11px] font-semibold text-[var(--text-primary)] block">Possession</label>
-                          <input
-                            type="text"
-                            value={addListingForm.possessionDate}
-                            onChange={(e) => setAddListingForm({ ...addListingForm, possessionDate: e.target.value })}
-                            placeholder="e.g. Ready to Move / Dec 2026"
-                            className="w-full px-3 py-2 rounded-xl bg-[var(--bg-muted)]/60 border border-[var(--border)] text-xs text-[var(--text-primary)] outline-none"
-                          />
-                        </div>
+                      )}
+                      <div className="space-y-1">
+                        <label className="text-[11px] font-semibold text-[var(--text-primary)] block">Possession</label>
+                        <input
+                          type="text"
+                          value={addListingForm.possessionDate}
+                          onChange={(e) => setAddListingForm({ ...addListingForm, possessionDate: e.target.value })}
+                          placeholder="e.g. Ready to Move / Dec 2026"
+                          className="w-full px-3 py-2 rounded-xl bg-[var(--bg-muted)]/60 border border-[var(--border)] text-xs text-[var(--text-primary)] outline-none"
+                        />
                       </div>
-                    )}
+                    </div>
 
                     {/* Multiple RERA Phases */}
                     <div className="p-3 rounded-xl bg-[var(--bg-muted)]/30 border border-[var(--border)] space-y-2.5">
@@ -6395,10 +6358,25 @@ export default function BuilderManagement() {
                 {/* ──────── STEP 2: BHK CONFIGURATIONS & PROJECT HIGHLIGHTS / SPECS ──────── */}
                 {addListingStep === 2 && (
                   <>
-                    {addListingForm.itemType === 'project' ? (
-                      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                    <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
+                      <div className="space-y-1">
+                        <label className="text-[11px] font-semibold text-[var(--text-primary)] block">
+                          {addListingForm.itemType === 'project' ? 'Starting Price (₹)' : 'Base Price (₹)'} <span className="text-rose-500">*</span>
+                        </label>
+                        <input
+                          type="number"
+                          min="0"
+                          value={addListingForm.price}
+                          onChange={(e) => setAddListingForm({ ...addListingForm, price: e.target.value })}
+                          placeholder="e.g. 8500000"
+                          className="w-full px-3 py-2 rounded-xl bg-[var(--bg-muted)]/60 border border-[var(--border)] focus:border-brand text-xs font-mono text-[var(--text-primary)] outline-none"
+                        />
+                      </div>
+                      {addListingForm.itemType === 'project' && (
                         <div className="space-y-1">
-                          <label className="text-[11px] font-semibold text-[var(--text-primary)] block">Total Units { !editingListingId && <span className="text-rose-500">*</span>}</label>
+                          <label className="text-[11px] font-semibold text-[var(--text-primary)] block">
+                            Total Units {!editingListingId && <span className="text-rose-500">*</span>}
+                          </label>
                           <input
                             type="number"
                             min="0"
@@ -6408,143 +6386,110 @@ export default function BuilderManagement() {
                             className="w-full px-3 py-2 rounded-xl bg-[var(--bg-muted)]/60 border border-[var(--border)] text-xs text-[var(--text-primary)] outline-none"
                           />
                         </div>
-                        <div className="space-y-1">
-                          <label className="text-[11px] font-semibold text-[var(--text-primary)] block">Open Space (%)</label>
-                          <input
-                            type="number"
-                            min="0"
-                            max="100"
-                            value={addListingForm.openSpacePercentage}
-                            onChange={(e) => setAddListingForm({ ...addListingForm, openSpacePercentage: e.target.value })}
-                            placeholder="e.g. 70"
-                            className="w-full px-3 py-2 rounded-xl bg-[var(--bg-muted)]/60 border border-[var(--border)] text-xs text-[var(--text-primary)] outline-none"
-                          />
-                        </div>
-                        <div className="space-y-1">
-                          <label className="text-[11px] font-semibold text-[var(--text-primary)] block">Towers</label>
-                          <input
-                            type="number"
-                            min="1"
-                            value={addListingForm.towers}
-                            onChange={(e) => setAddListingForm({ ...addListingForm, towers: e.target.value })}
-                            className="w-full px-3 py-2 rounded-xl bg-[var(--bg-muted)]/60 border border-[var(--border)] text-xs text-[var(--text-primary)] outline-none"
-                          />
-                        </div>
-                        <div className="space-y-1">
-                          <label className="text-[11px] font-semibold text-[var(--text-primary)] block">Floors</label>
-                          <input
-                            type="text"
-                            value={addListingForm.floors}
-                            onChange={(e) => setAddListingForm({ ...addListingForm, floors: e.target.value })}
-                            placeholder="e.g. G + 18"
-                            className="w-full px-3 py-2 rounded-xl bg-[var(--bg-muted)]/60 border border-[var(--border)] text-xs text-[var(--text-primary)] outline-none"
-                          />
-                        </div>
+                      )}
+                      <div className="space-y-1">
+                        <label className="text-[11px] font-semibold text-[var(--text-primary)] block">Bedrooms (BHK)</label>
+                        <input
+                          type="text"
+                          value={addListingForm.bedrooms}
+                          onChange={(e) => setAddListingForm({ ...addListingForm, bedrooms: e.target.value })}
+                          placeholder="e.g. 2, 3"
+                          className="w-full px-3 py-2 rounded-xl bg-[var(--bg-muted)]/60 border border-[var(--border)] text-xs text-[var(--text-primary)] outline-none"
+                        />
                       </div>
-                    ) : (
-                      <>
-                        <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
-                          <div className="space-y-1">
-                            <label className="text-[11px] font-semibold text-[var(--text-primary)] block">
-                              Base Price (₹) <span className="text-rose-500">*</span>
-                            </label>
-                            <input
-                              type="number"
-                              min="0"
-                              value={addListingForm.price}
-                              onChange={(e) => setAddListingForm({ ...addListingForm, price: e.target.value })}
-                              placeholder="e.g. 8500000"
-                              className="w-full px-3 py-2 rounded-xl bg-[var(--bg-muted)]/60 border border-[var(--border)] focus:border-brand text-xs font-mono text-[var(--text-primary)] outline-none"
-                            />
-                          </div>
-                          <div className="space-y-1">
-                            <label className="text-[11px] font-semibold text-[var(--text-primary)] block">Bedrooms (BHK)</label>
-                            <input
-                              type="text"
-                              value={addListingForm.bedrooms}
-                              onChange={(e) => setAddListingForm({ ...addListingForm, bedrooms: e.target.value })}
-                              placeholder="e.g. 3"
-                              className="w-full px-3 py-2 rounded-xl bg-[var(--bg-muted)]/60 border border-[var(--border)] text-xs text-[var(--text-primary)] outline-none"
-                            />
-                          </div>
-                          <div className="space-y-1">
-                            <label className="text-[11px] font-semibold text-[var(--text-primary)] block">Carpet Area (sq.ft)</label>
-                            <input
-                              type="number"
-                              min="0"
-                              value={addListingForm.carpetArea}
-                              onChange={(e) => setAddListingForm({ ...addListingForm, carpetArea: e.target.value })}
-                              placeholder="e.g. 1250"
-                              className="w-full px-3 py-2 rounded-xl bg-[var(--bg-muted)]/60 border border-[var(--border)] text-xs text-[var(--text-primary)] outline-none"
-                            />
-                          </div>
-                          <div className="space-y-1">
-                            <label className="text-[11px] font-semibold text-[var(--text-primary)] block">Built-up (sq.ft)</label>
-                            <input
-                              type="number"
-                              min="0"
-                              value={addListingForm.builtUpArea}
-                              onChange={(e) => setAddListingForm({ ...addListingForm, builtUpArea: e.target.value })}
-                              placeholder="e.g. 1550"
-                              className="w-full px-3 py-2 rounded-xl bg-[var(--bg-muted)]/60 border border-[var(--border)] text-xs text-[var(--text-primary)] outline-none"
-                            />
-                          </div>
-                        </div>
-
-                        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                          <div className="space-y-1">
-                            <label className="text-[11px] font-semibold text-[var(--text-primary)] block">Total Floors</label>
-                            <input
-                              type="text"
-                              value={addListingForm.totalFloors}
-                              onChange={(e) => setAddListingForm({ ...addListingForm, totalFloors: e.target.value })}
-                              placeholder="e.g. 14"
-                              className="w-full px-3 py-2 rounded-xl bg-[var(--bg-muted)]/60 border border-[var(--border)] text-xs text-[var(--text-primary)] outline-none"
-                            />
-                          </div>
-                          <div className="space-y-1">
-                            <label className="text-[11px] font-semibold text-[var(--text-primary)] block">Furnishing</label>
-                            <select
-                              value={addListingForm.furnishing}
-                              onChange={(e) => setAddListingForm({ ...addListingForm, furnishing: e.target.value })}
-                              className="w-full px-3 py-2 rounded-xl bg-[var(--bg-muted)]/60 border border-[var(--border)] text-xs text-[var(--text-primary)] outline-none cursor-pointer"
-                            >
-                              <option value="Unfurnished">Unfurnished</option>
-                              <option value="Semi-furnished">Semi-furnished</option>
-                              <option value="Fully-furnished">Fully-furnished</option>
-                            </select>
-                          </div>
-                          <div className="space-y-1">
-                            <label className="text-[11px] font-semibold text-[var(--text-primary)] block">Facing</label>
-                            <select
-                              value={addListingForm.facingDirection}
-                              onChange={(e) => setAddListingForm({ ...addListingForm, facingDirection: e.target.value })}
-                              className="w-full px-3 py-2 rounded-xl bg-[var(--bg-muted)]/60 border border-[var(--border)] text-xs text-[var(--text-primary)] outline-none cursor-pointer"
-                            >
-                              <option value="">Any Facing</option>
-                              <option value="East">East</option>
-                              <option value="North">North</option>
-                              <option value="West">West</option>
-                              <option value="South">South</option>
-                              <option value="NE">North-East</option>
-                            </select>
-                          </div>
-                          <div className="space-y-1">
-                            <label className="text-[11px] font-semibold text-[var(--text-primary)] block">Parking</label>
-                            <select
-                              value={addListingForm.parking}
-                              onChange={(e) => setAddListingForm({ ...addListingForm, parking: e.target.value })}
-                              className="w-full px-3 py-2 rounded-xl bg-[var(--bg-muted)]/60 border border-[var(--border)] text-xs text-[var(--text-primary)] outline-none cursor-pointer"
-                            >
-                              <option value="1 covered">1 covered</option>
-                              <option value="2 covered">2 covered</option>
-                              <option value="Open">Open</option>
-                              <option value="None">None</option>
-                            </select>
-                          </div>
-                        </div>
-                      </>
-                    )}
+                      <div className="space-y-1">
+                        <label className="text-[11px] font-semibold text-[var(--text-primary)] block">Bathrooms</label>
+                        <input
+                          type="text"
+                          value={addListingForm.bathrooms}
+                          onChange={(e) => setAddListingForm({ ...addListingForm, bathrooms: e.target.value })}
+                          placeholder="e.g. 2"
+                          className="w-full px-3 py-2 rounded-xl bg-[var(--bg-muted)]/60 border border-[var(--border)] text-xs text-[var(--text-primary)] outline-none"
+                        />
+                      </div>
+                      <div className="space-y-1">
+                        <label className="text-[11px] font-semibold text-[var(--text-primary)] block">Carpet Area (sq.ft)</label>
+                        <input
+                          type="number"
+                          min="0"
+                          value={addListingForm.carpetArea}
+                          onChange={(e) => setAddListingForm({ ...addListingForm, carpetArea: e.target.value })}
+                          placeholder="e.g. 1250"
+                          className="w-full px-3 py-2 rounded-xl bg-[var(--bg-muted)]/60 border border-[var(--border)] text-xs text-[var(--text-primary)] outline-none"
+                        />
+                      </div>
+                      <div className="space-y-1">
+                        <label className="text-[11px] font-semibold text-[var(--text-primary)] block">Built-up (sq.ft)</label>
+                        <input
+                          type="number"
+                          min="0"
+                          value={addListingForm.builtUpArea}
+                          onChange={(e) => setAddListingForm({ ...addListingForm, builtUpArea: e.target.value })}
+                          placeholder="e.g. 1550"
+                          className="w-full px-3 py-2 rounded-xl bg-[var(--bg-muted)]/60 border border-[var(--border)] text-xs text-[var(--text-primary)] outline-none"
+                        />
+                      </div>
+                      <div className="space-y-1">
+                        <label className="text-[11px] font-semibold text-[var(--text-primary)] block">Total Floors</label>
+                        <input
+                          type="text"
+                          value={addListingForm.totalFloors}
+                          onChange={(e) => setAddListingForm({ ...addListingForm, totalFloors: e.target.value })}
+                          placeholder="e.g. G + 18"
+                          className="w-full px-3 py-2 rounded-xl bg-[var(--bg-muted)]/60 border border-[var(--border)] text-xs text-[var(--text-primary)] outline-none"
+                        />
+                      </div>
+                      <div className="space-y-1">
+                        <label className="text-[11px] font-semibold text-[var(--text-primary)] block">Property Age / Stage</label>
+                        <input
+                          type="text"
+                          value={addListingForm.ageOfProperty}
+                          onChange={(e) => setAddListingForm({ ...addListingForm, ageOfProperty: e.target.value })}
+                          placeholder="e.g. New Launch / 0-1 yrs"
+                          className="w-full px-3 py-2 rounded-xl bg-[var(--bg-muted)]/60 border border-[var(--border)] text-xs text-[var(--text-primary)] outline-none"
+                        />
+                      </div>
+                      <div className="space-y-1">
+                        <label className="text-[11px] font-semibold text-[var(--text-primary)] block">Furnishing</label>
+                        <select
+                          value={addListingForm.furnishing}
+                          onChange={(e) => setAddListingForm({ ...addListingForm, furnishing: e.target.value })}
+                          className="w-full px-3 py-2 rounded-xl bg-[var(--bg-muted)]/60 border border-[var(--border)] text-xs text-[var(--text-primary)] outline-none cursor-pointer"
+                        >
+                          <option value="Unfurnished">Unfurnished</option>
+                          <option value="Semi-furnished">Semi-furnished</option>
+                          <option value="Fully-furnished">Fully-furnished</option>
+                        </select>
+                      </div>
+                      <div className="space-y-1">
+                        <label className="text-[11px] font-semibold text-[var(--text-primary)] block">Facing</label>
+                        <select
+                          value={addListingForm.facingDirection}
+                          onChange={(e) => setAddListingForm({ ...addListingForm, facingDirection: e.target.value })}
+                          className="w-full px-3 py-2 rounded-xl bg-[var(--bg-muted)]/60 border border-[var(--border)] text-xs text-[var(--text-primary)] outline-none cursor-pointer"
+                        >
+                          <option value="">Any Facing</option>
+                          <option value="East">East</option>
+                          <option value="North">North</option>
+                          <option value="West">West</option>
+                          <option value="South">South</option>
+                          <option value="NE">North-East</option>
+                        </select>
+                      </div>
+                      <div className="space-y-1">
+                        <label className="text-[11px] font-semibold text-[var(--text-primary)] block">Parking</label>
+                        <select
+                          value={addListingForm.parking}
+                          onChange={(e) => setAddListingForm({ ...addListingForm, parking: e.target.value })}
+                          className="w-full px-3 py-2 rounded-xl bg-[var(--bg-muted)]/60 border border-[var(--border)] text-xs text-[var(--text-primary)] outline-none cursor-pointer"
+                        >
+                          <option value="1 covered">1 covered</option>
+                          <option value="2 covered">2 covered</option>
+                          <option value="Open">Open</option>
+                          <option value="None">None</option>
+                        </select>
+                      </div>
+                    </div>
 
                     <fieldset className="space-y-2 rounded-xl border border-[var(--border)] p-3">
                       <legend className="px-1 text-xs font-semibold text-[var(--text-primary)]">Possession date</legend>
@@ -6671,60 +6616,27 @@ export default function BuilderManagement() {
                                     bhkConfigurations: prev.bhkConfigurations.map((row, i) => (i === idx ? { ...row, minPrice: val } : row)),
                                   }));
                                 }}
-                                placeholder={addListingForm.itemType === 'project' ? 'Min Price ₹' : 'Price ₹'}
+                                placeholder="Price ₹"
                                 className="sm:col-span-3 px-2 py-1.5 rounded-lg bg-[var(--bg-muted)]/60 border border-[var(--border)] text-xs font-mono text-[var(--text-primary)] outline-none"
                               />
-                              {addListingForm.itemType === 'project' ? (
-                                <>
-                                  <input
-                                    type="number"
-                                    min="0"
-                                    value={bhk.maxPrice}
-                                    onChange={(e) => {
-                                      const val = e.target.value;
-                                      setAddListingForm((prev) => ({
-                                        ...prev,
-                                        bhkConfigurations: prev.bhkConfigurations.map((row, i) => (i === idx ? { ...row, maxPrice: val } : row)),
-                                      }));
-                                    }}
-                                    placeholder="Max Price ₹"
-                                    className="sm:col-span-3 px-2 py-1.5 rounded-lg bg-[var(--bg-muted)]/60 border border-[var(--border)] text-xs font-mono text-[var(--text-primary)] outline-none"
-                                  />
-                                  <input
-                                    type="number"
-                                    min="0"
-                                    value={bhk.availableUnits}
-                                    onChange={(e) => {
-                                      const val = e.target.value;
-                                      setAddListingForm((prev) => ({
-                                        ...prev,
-                                        bhkConfigurations: prev.bhkConfigurations.map((row, i) => (i === idx ? { ...row, availableUnits: val } : row)),
-                                      }));
-                                    }}
-                                placeholder={addListingForm.itemType === 'project' && !editingListingId ? 'Units *' : 'Units'}
-                                    className="sm:col-span-1 px-2 py-1.5 rounded-lg bg-[var(--bg-muted)]/60 border border-[var(--border)] text-xs text-[var(--text-primary)] outline-none"
-                                  />
-                                </>
-                              ) : (
-                                <label className="sm:col-span-4 px-2 py-1.5 rounded-lg bg-[var(--bg-muted)]/60 border border-dashed border-[var(--border)] text-[10.5px] font-semibold text-brand cursor-pointer truncate flex items-center gap-1">
-                                  <Upload size={11} className="shrink-0" />
-                                  <span className="truncate">
-                                    {bhk.planFile ? bhk.planFile.name : bhk.existingPlanImage ? 'Saved Plan ✓ (Replace)' : 'Floor Plan'}
-                                  </span>
-                                  <input
-                                    type="file"
-                                    accept="image/*,.pdf"
-                                    className="hidden"
-                                    onChange={(e) => {
-                                      const f = e.target.files?.[0] || null;
-                                      setAddListingForm((prev) => ({
-                                        ...prev,
-                                        bhkConfigurations: prev.bhkConfigurations.map((row, i) => (i === idx ? { ...row, planFile: f } : row)),
-                                      }));
-                                    }}
-                                  />
-                                </label>
-                              )}
+                              <label className="sm:col-span-4 px-2 py-1.5 rounded-lg bg-[var(--bg-muted)]/60 border border-dashed border-[var(--border)] text-[10.5px] font-semibold text-brand cursor-pointer truncate flex items-center gap-1">
+                                <Upload size={11} className="shrink-0" />
+                                <span className="truncate">
+                                  {bhk.planFile ? bhk.planFile.name : bhk.existingPlanImage ? 'Saved Plan ✓ (Replace)' : 'Floor Plan'}
+                                </span>
+                                <input
+                                  type="file"
+                                  accept="image/*,.pdf"
+                                  className="hidden"
+                                  onChange={(e) => {
+                                    const f = e.target.files?.[0] || null;
+                                    setAddListingForm((prev) => ({
+                                      ...prev,
+                                      bhkConfigurations: prev.bhkConfigurations.map((row, i) => (i === idx ? { ...row, planFile: f } : row)),
+                                    }));
+                                  }}
+                                />
+                              </label>
                               <div className="sm:col-span-1 flex justify-end">
                                 {(addListingForm.bhkConfigurations.length > 1 || !editingListingId || addListingForm.itemType === 'property') && (
                                   <button
@@ -6743,73 +6655,13 @@ export default function BuilderManagement() {
                                 )}
                               </div>
                             </div>
-                            {addListingForm.itemType === 'project' && (
-                              <div className="flex items-center justify-between gap-2 pt-1.5 border-t border-[var(--border)]/60">
-                                <label className="flex-1 px-2.5 py-1.5 rounded-lg bg-[var(--bg-muted)]/60 border border-dashed border-[var(--border)] hover:border-brand text-[10.5px] font-semibold text-brand cursor-pointer truncate flex items-center gap-1.5">
-                                  <Upload size={11} className="shrink-0" />
-                                  <span className="truncate">
-                                    {bhk.planFile
-                                      ? bhk.planFile.name
-                                      : bhk.existingPlanImage
-                                      ? 'Saved BHK Floor Plan ✓ (Replace)'
-                                      : 'Upload BHK Floor Plan (Image / PDF)'}
-                                  </span>
-                                  <input
-                                    type="file"
-                                    accept="image/*,.pdf"
-                                    className="hidden"
-                                    onChange={(e) => {
-                                      const f = e.target.files?.[0] || null;
-                                      setAddListingForm((prev) => ({
-                                        ...prev,
-                                        bhkConfigurations: prev.bhkConfigurations.map((row, i) => (i === idx ? { ...row, planFile: f } : row)),
-                                      }));
-                                      e.target.value = '';
-                                    }}
-                                  />
-                                </label>
-                                {(bhk.existingPlanImage || bhk.planFile) && (
-                                  <div className="flex items-center gap-1 shrink-0">
-                                    {bhk.existingPlanImage && !bhk.planFile && (
-                                      <button
-                                        type="button"
-                                        onClick={() =>
-                                          openDocumentPreview(
-                                            getDocumentUrl(bhk.existingPlanImage),
-                                            `${bhk.bhkType || 'BHK'} Floor Plan`
-                                          )
-                                        }
-                                        className="px-2 py-1 rounded-lg bg-brand/10 text-brand text-[10.5px] font-semibold hover:bg-brand/20 cursor-pointer"
-                                      >
-                                        View
-                                      </button>
-                                    )}
-                                    <button
-                                      type="button"
-                                      onClick={() =>
-                                        setAddListingForm((prev) => ({
-                                          ...prev,
-                                          bhkConfigurations: prev.bhkConfigurations.map((row, i) =>
-                                            i === idx ? { ...row, planFile: null, existingPlanImage: '' } : row
-                                          ),
-                                        }))
-                                      }
-                                      className="px-2 py-1 rounded-lg text-[10.5px] font-semibold text-rose-600 hover:bg-rose-500/10 cursor-pointer"
-                                    >
-                                      Remove
-                                    </button>
-                                  </div>
-                                )}
-                              </div>
-                            )}
                           </div>
                         ))}
                       </div>
                     </div>
 
-                    {/* Installments Option for Builder Property */}
-                    {addListingForm.itemType === 'property' && (
-                      <div className="p-3 rounded-xl bg-[var(--bg-muted)]/30 border border-[var(--border)] space-y-2.5">
+                    {/* Installments Option (Mobile App Parity) */}
+                    <div className="p-3 rounded-xl bg-[var(--bg-muted)]/30 border border-[var(--border)] space-y-2.5">
                         <label className="inline-flex items-center gap-2 cursor-pointer text-xs font-bold text-[var(--text-primary)]">
                           <input
                             type="checkbox"
@@ -6880,7 +6732,6 @@ export default function BuilderManagement() {
                           </div>
                         )}
                       </div>
-                    )}
                   </>
                 )}
 
@@ -6937,92 +6788,15 @@ export default function BuilderManagement() {
                       </div>
                     </div>
 
-                    {addListingForm.itemType === 'project' && (
-                      <>
-                        <div className="p-3 rounded-xl bg-[var(--bg-muted)]/30 border border-[var(--border)] space-y-2.5">
-                          <div className="flex items-center justify-between">
-                            <label className="text-[11px] font-bold text-[var(--text-primary)]">
-                              Nearby Landmarks & Connectivity
-                            </label>
-                            <button
-                              type="button"
-                              onClick={() =>
-                                setAddListingForm((prev) => ({
-                                  ...prev,
-                                  nearbyLandmarks: [...prev.nearbyLandmarks, { locationName: '', distance: '' }],
-                                }))
-                              }
-                              className="text-[10.5px] font-bold text-brand hover:underline flex items-center gap-1 cursor-pointer"
-                            >
-                              <Plus size={12} /> Add Landmark
-                            </button>
-                          </div>
-                          <div className="space-y-2">
-                            {addListingForm.nearbyLandmarks.map((lm, idx) => (
-                              <div key={`lm-row-${idx}`} className="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center">
-                                <input
-                                  type="text"
-                                  value={lm.locationName}
-                                  onChange={(e) => {
-                                    const val = e.target.value;
-                                    setAddListingForm((prev) => ({
-                                      ...prev,
-                                      nearbyLandmarks: prev.nearbyLandmarks.map((row, i) =>
-                                        i === idx ? { ...row, locationName: val } : row
-                                      ),
-                                    }));
-                                  }}
-                                  placeholder="Landmark Name (e.g. Metro Station / NH-58 / School)"
-                                  className="sm:col-span-7 px-2.5 py-1.5 rounded-lg bg-[var(--bg-surface)] border border-[var(--border)] text-xs text-[var(--text-primary)] outline-none"
-                                />
-                                <input
-                                  type="text"
-                                  value={lm.distance}
-                                  onChange={(e) => {
-                                    const val = e.target.value;
-                                    setAddListingForm((prev) => ({
-                                      ...prev,
-                                      nearbyLandmarks: prev.nearbyLandmarks.map((row, i) =>
-                                        i === idx ? { ...row, distance: val } : row
-                                      ),
-                                    }));
-                                  }}
-                                  placeholder="Distance (e.g. 1.2 km)"
-                                  className="sm:col-span-4 px-2.5 py-1.5 rounded-lg bg-[var(--bg-surface)] border border-[var(--border)] text-xs text-[var(--text-primary)] outline-none"
-                                />
-                                <div className="sm:col-span-1 flex justify-end">
-                                  {addListingForm.nearbyLandmarks.length > 1 && (
-                                    <button
-                                      type="button"
-                                      onClick={() =>
-                                        setAddListingForm((prev) => ({
-                                          ...prev,
-                                          nearbyLandmarks: prev.nearbyLandmarks.filter((_, i) => i !== idx),
-                                        }))
-                                      }
-                                      className="p-1.5 rounded-lg text-rose-500 hover:bg-rose-500/10 cursor-pointer"
-                                      title="Remove landmark"
-                                    >
-                                      <Trash2 size={13} />
-                                    </button>
-                                  )}
-                                </div>
-                              </div>
-                            ))}
-                          </div>
-                        </div>
-
-                        <label className="inline-flex items-center gap-2 cursor-pointer text-xs font-semibold text-[var(--text-primary)]">
-                          <input
-                            type="checkbox"
-                            checked={Boolean(addListingForm.vastuCompliant)}
-                            onChange={(e) => setAddListingForm({ ...addListingForm, vastuCompliant: e.target.checked })}
-                            className="rounded border-[var(--border)] text-brand"
-                          />
-                          <span>100% Vastu Compliant Project Layout</span>
-                        </label>
-                      </>
-                    )}
+                    <label className="inline-flex items-center gap-2 cursor-pointer text-xs font-semibold text-[var(--text-primary)]">
+                      <input
+                        type="checkbox"
+                        checked={Boolean(addListingForm.vastuCompliant)}
+                        onChange={(e) => setAddListingForm({ ...addListingForm, vastuCompliant: e.target.checked })}
+                        className="rounded border-[var(--border)] text-brand"
+                      />
+                      <span>100% Vastu Compliant Layout</span>
+                    </label>
 
                     <div className="space-y-1">
                       <label className="text-[11px] font-semibold text-[var(--text-primary)] block">
@@ -7175,53 +6949,6 @@ export default function BuilderManagement() {
                       )}
                     </div>
 
-                    {/* Project Plans & Brochure */}
-                    {addListingForm.itemType === 'project' && (
-                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1">
-                        {[
-                          { key: 'masterPlanFile', existingKey: 'existingMasterPlanUrl', label: 'Master Plan (Img/PDF)', accept: 'image/*,.pdf' },
-                          { key: 'floorPlanFile', existingKey: 'existingFloorPlanUrl', label: 'Typical Floor Plan (Img/PDF)', accept: 'image/*,.pdf' },
-                          { key: 'brochureFile', existingKey: 'existingBrochureUrl', label: 'E-Brochure (PDF)', accept: '.pdf,image/*' },
-                        ].map((doc) => {
-                          const fileObj = addListingForm[doc.key];
-                          const savedUrl = addListingForm[doc.existingKey];
-                          return (
-                            <div key={doc.key} className="space-y-1">
-                              <div className="flex items-center justify-between gap-1">
-                                <label className="text-[11px] font-semibold text-[var(--text-primary)] block">{doc.label}</label>
-                                {savedUrl && !fileObj && (
-                                  <a
-                                    href={getDocumentUrl(savedUrl)}
-                                    target="_blank"
-                                    rel="noreferrer"
-                                    className="text-[10px] font-bold text-emerald-600 hover:underline"
-                                  >
-                                    Saved ✓
-                                  </a>
-                                )}
-                              </div>
-                              <label className="flex items-center justify-between gap-2 px-3 py-2 rounded-xl border border-dashed border-[var(--border)] hover:border-brand bg-[var(--bg-muted)]/30 cursor-pointer text-[11px]">
-                                <span className="truncate text-[var(--text-secondary)]">
-                                  {fileObj ? fileObj.name : savedUrl ? 'Replace saved file...' : 'Choose file...'}
-                                </span>
-                                <Upload size={12} className="text-brand shrink-0" />
-                                <input
-                                  type="file"
-                                  accept={doc.accept}
-                                  className="hidden"
-                                  onChange={(e) =>
-                                    setAddListingForm((prev) => ({
-                                      ...prev,
-                                      [doc.key]: e.target.files?.[0] || null,
-                                    }))
-                                  }
-                                />
-                              </label>
-                            </div>
-                          );
-                        })}
-                      </div>
-                    )}
                   </>
                 )}
 
@@ -7270,7 +6997,7 @@ export default function BuilderManagement() {
                       </div>
                     </div>
 
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                       <div className="space-y-1">
                         <label className="text-[11px] font-semibold text-[var(--text-primary)] block">Publish Status</label>
                         <select
@@ -7281,6 +7008,18 @@ export default function BuilderManagement() {
                           <option value="approved">Approved & Live Immediately</option>
                           <option value="pending">Save to Pending Audit Queue</option>
                           {editingListingId && <option value="rejected">Rejected / Archived</option>}
+                        </select>
+                      </div>
+                      <div className="space-y-1">
+                        <label className="text-[11px] font-semibold text-[var(--text-primary)] block">Listing Tier</label>
+                        <select
+                          value={addListingForm.listingTier}
+                          onChange={(e) => setAddListingForm({ ...addListingForm, listingTier: e.target.value })}
+                          className="w-full px-3 py-2 rounded-xl bg-[var(--bg-muted)]/60 border border-[var(--border)] text-xs text-[var(--text-primary)] outline-none cursor-pointer font-semibold"
+                        >
+                          <option value="Standard">Standard</option>
+                          <option value="Featured">Featured</option>
+                          <option value="Premium">Premium</option>
                         </select>
                       </div>
                       <div className="space-y-1">
