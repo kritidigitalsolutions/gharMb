@@ -8,15 +8,15 @@ body:has(.listing-viewport-overlay) { overflow: hidden; }
 }
 
 /* Dense data views retain every field and keep heading/cell gutters on one grid. */
-.listing-data-table :is(th, td) { padding: 11px 12px; vertical-align: middle; }
-.listing-data-table :is(th, td):first-child { padding-inline-start: 16px; }
-.listing-data-table :is(th, td):last-child { padding-inline-end: 16px; text-align: end; }
+.listing-data-table :is(th, td) { padding: 10px 8px; vertical-align: middle; }
+.listing-data-table :is(th, td):first-child { padding-inline-start: 14px; }
+.listing-data-table :is(th, td):last-child { padding-inline-end: 14px; text-align: end; }
 .listing-data-table th { font-size: 11px; letter-spacing: .045em; text-align: start; white-space: normal; }
 .listing-data-table .listing-data-cell { overflow-wrap: anywhere; }
 .listing-data-table :is(th, td).listing-priority-cell { text-align: center; padding-inline: 6px; }
 .listing-data-table :is(th, td).listing-number-cell { text-align: end; font-variant-numeric: tabular-nums; }
-.listing-row-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 5px; }
-.listing-row-actions > button { flex: 0 0 28px; inline-size: 28px; block-size: 28px; }
+.listing-row-actions { display: flex; flex-wrap: nowrap; align-items: center; justify-content: flex-end; gap: 4px; }
+.listing-row-actions > button { flex: 0 0 24px; inline-size: 24px; block-size: 24px; }
 .listing-priority { display: inline-grid; justify-items: center; gap: 4px; text-align: center; white-space: nowrap; }
 .listing-priority > input {
   inline-size: 54px; min-block-size: 32px; border: 1px solid var(--border); border-radius: 8px;

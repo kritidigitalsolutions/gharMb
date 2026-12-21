@@ -2891,17 +2891,17 @@ export default function PropertyVerification() {
 
           {/* ── DESKTOP & TABLET DATA TABLE: (Hidden on Mobile, Visible on md+) ── */}
           <div role="region" aria-label="All listing table columns" tabIndex={0} className={`${showAllColumns ? 'block' : 'hidden'} xl:block w-full max-w-full overflow-x-auto overscroll-x-contain custom-scrollbar focus-visible:outline-2 focus-visible:outline-brand`}>
-            <table className="listing-data-table w-full text-left border-collapse table-fixed min-w-[1150px]">
+            <table className="listing-data-table w-full text-left border-collapse table-fixed min-w-[960px]">
               <colgroup>
                 <col className="w-[17%]" />
-                <col className="w-[9%]" />
+                <col className="w-[8%]" />
                 <col className="w-[13%]" />
-                <col className="w-[11%]" />
-                <col className="w-[5%]" />
+                <col className="w-[10%]" />
+                <col className="w-[6%]" />
                 <col className="w-[12%]" />
-                <col className="w-[8%]" />
-                <col className="w-[8%]" />
-                <col className="w-[17%]" />
+                <col className="w-[9%]" />
+                <col className="w-[9%]" />
+                <col className="w-[16%]" />
               </colgroup>
               <thead className="bg-[var(--bg-muted)]/40 text-[var(--text-muted)] uppercase text-[9.5px] font-semibold tracking-wider border-b border-[var(--border)] select-none">
                 <tr>
@@ -3012,11 +3012,11 @@ export default function PropertyVerification() {
                       </td>
 
                       {/* Listing Type (Sale / Rent Badge) */}
-                      <td className="listing-data-cell">
+                      <td className="listing-data-cell whitespace-nowrap">
                         {item.listingFor?.toLowerCase() === 'rent' ? (
-                          <Badge.ForRent size="xs" variant="pastel" className="min-w-[44px] justify-center text-[9.5px] h-[19px] font-medium tracking-tight shadow-none">Rent</Badge.ForRent>
+                          <Badge.ForRent size="xs" variant="pastel" className="min-w-[40px] justify-center text-[9.5px] h-[19px] font-medium tracking-tight shadow-none whitespace-nowrap">Rent</Badge.ForRent>
                         ) : (
-                          <Badge.ForSale size="xs" variant="pastel" className="min-w-[44px] justify-center text-[9.5px] h-[19px] font-medium tracking-tight shadow-none">Sale</Badge.ForSale>
+                          <Badge.ForSale size="xs" variant="pastel" className="min-w-[40px] justify-center text-[9.5px] h-[19px] font-medium tracking-tight shadow-none whitespace-nowrap">Sale</Badge.ForSale>
                         )}
                       </td>
 
@@ -3033,12 +3033,12 @@ export default function PropertyVerification() {
                       </td>
 
                       {/* Submitted Date */}
-                      <td className="listing-data-cell">
+                      <td className="listing-data-cell whitespace-nowrap text-[11px] text-[var(--text-secondary)]">
                         {item.submittedDate}
                       </td>
 
                       {/* Status */}
-                      <td className="listing-data-cell">
+                      <td className="listing-data-cell whitespace-nowrap">
                         {getStatusBadge(item.status, 'xs')}
                       </td>
 

@@ -3296,24 +3296,6 @@ exports.getNewProjectsProperties = async (req, res, next) => {
       Property.countDocuments(query),
     ]);
 
-    // If geospatial radius returned 0 developer projects, but coordinates were provided,
-    // fallback gracefully to fetch all developer projects and sort nearest first
-    if (isGeospatial && rawProperties.length === 0 && !cleanCity) {
-      const fallbackQuery = { ...query };
-      delete fallbackQuery.location;
-      if (fallbackQuery.$and) {
-        fallbackQuery.$and = fallbackQuery.$and.filter((c) => !c.location);
-      }
-      const [fallbackProps, fallbackTotal] = await Promise.all([
-        Property.find(fallbackQuery)
-          .populate('owner', 'name email phone profilePicture builderDocs role isVerified builderVerificationStatus agentVerificationStatus companyName reraNumber')
-          .lean(),
-        Property.countDocuments(fallbackQuery),
-      ]);
-      rawProperties = fallbackProps;
-      total = fallbackTotal;
-    }
-
     // Also fetch approved live Developer Projects (Project model) so New Projects returns both Properties & Projects
     const projectQuery = {
       approvalStatus: 'approved',
