@@ -109,7 +109,7 @@ export default function DeveloperCard({ developer }) {
                 </button>
               )}
               <Link
-                to="/developers"
+                to={`/projects/${developer.id}`}
                 className="inline-flex items-center gap-0.5 text-xs font-semibold text-text-muted hover:text-brand transition-colors group/link p-1"
               >
                 Details

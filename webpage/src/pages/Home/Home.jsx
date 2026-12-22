@@ -61,7 +61,7 @@ const heroSlides = [
   {
     id: '01',
     category: 'SMARTER REAL ESTATE',
-    headline: 'One connected ecosystem for modern real estate.',
+    headline: 'Mira-Bhayandar’s most trusted real-estate platform.',
     description: 'GharMB brings properties, professionals, developers and intelligent tools together.',
     ctaText: 'Explore GharMB',
     ctaLink: '#platform',
@@ -69,7 +69,7 @@ const heroSlides = [
     microCard: {
       badge: 'Verified Property',
       title: 'Skyline Heights',
-      location: 'Sector 62, Noida',
+      location: 'Mira Road, Mumbai',
       details: '3 BHK · 1,480 sq ft · ₹1.2 Cr',
     },
   },
@@ -84,7 +84,7 @@ const heroSlides = [
     microCard: {
       badge: 'Verified Property',
       title: 'The Grand Reserve',
-      location: 'Golf Course Road, Gurgaon',
+      location: 'Kashimira, Mira-Bhayander',
       details: '4 BHK · 2,600 sq ft · ₹2.8 Cr',
     },
   },
@@ -1868,7 +1868,7 @@ const platformJourneyStages = [
     overlay: {
       badge: 'Verified Property · Title Audited',
       title: 'Skyline Heights Residences',
-      location: 'Sector 62, Noida',
+      location: 'Mira Road, Mumbai',
       specs: '3 BHK · 1,480 sq ft · ₹1.25 Cr',
       tag: 'RERA Direct Builder Inventory',
     },
@@ -1893,7 +1893,7 @@ const platformJourneyStages = [
     overlay: {
       badge: '4-Stage Legal Verification Passed',
       title: 'The Grand Reserve Luxury Suites',
-      location: 'Golf Course Road, Gurgaon',
+      location: 'Kashimira, Mira-Bhayander',
       specs: '4 BHK · 2,600 sq ft · Encumbrance Free',
       tag: 'Document & Physical Audit Approved',
     },
@@ -3383,13 +3383,13 @@ const commercialCategories = [
     cardTag: 'Commercial Space',
     cardType: 'Office',
     cardTitle: 'Premium Workspace',
-    location: 'Sector 62, Noida',
+    location: 'Mumbai, Mira-Bhayander',
     area: '1,850 sq ft',
     spaceType: 'Ready space',
-    mapArea: 'Sector 62 · Express Highway Hub',
+    mapArea: 'Mumbai',
     meta: {
       type: 'Grade-A Office',
-      location: 'Sector 62, Noida',
+      location: 'Mumbai, Mira-Bhayander',
       area: '1,850 sq ft',
       status: 'Ready to Move',
     },
@@ -3409,13 +3409,13 @@ const commercialCategories = [
     cardTag: 'Commercial Space',
     cardType: 'Retail',
     cardTitle: 'High-Street Retail Store',
-    location: 'Golf Course Road, Gurgaon',
+    location: 'Mumbai, Mira Road',
     area: '2,400 sq ft',
     spaceType: 'High visibility',
-    mapArea: 'Sector 54 · Prime High-Street',
+    mapArea: 'Mumbai, Mira Road',
     meta: {
       type: 'Prime Retail Front',
-      location: 'Golf Course Rd, Gurgaon',
+      location: 'Mumbai, Mira Road',
       area: '2,400 sq ft',
       status: 'High Footfall Corridor',
     },
@@ -3435,13 +3435,13 @@ const commercialCategories = [
     cardTag: 'Commercial Space',
     cardType: 'Shop',
     cardTitle: 'Commercial Arcade Shop',
-    location: 'Sector 18 Central Market, Noida',
+    location: 'Mumbai, Mira-Bhayander',
     area: '850 sq ft',
     spaceType: 'Street access',
-    mapArea: 'Sector 18 · Central Market',
+    mapArea: 'Mumbai · Mira-Bhayander',
     meta: {
       type: 'Commercial Boutique',
-      location: 'Sector 18, Noida',
+      location: 'Mumbai, Mira-Bhayander',
       area: '850 sq ft',
       status: 'Ground Floor Frontage',
     },
@@ -3461,13 +3461,13 @@ const commercialCategories = [
     cardTag: 'Commercial Space',
     cardType: 'Showroom',
     cardTitle: 'Experience Showroom',
-    location: 'MG Road Corridor, Gurgaon',
+    location: 'Mumbai, Mira Road',
     area: '3,200 sq ft',
     spaceType: 'Prime frontage',
-    mapArea: 'MG Road · Prime Frontage',
+    mapArea: 'Mumbai · Mira Road',
     meta: {
       type: 'Experience Showroom',
-      location: 'MG Road, Gurgaon',
+      location: 'Mumbai, Mira Road',
       area: '3,200 sq ft',
       status: 'Double-Height Glass Facade',
     },
@@ -3487,13 +3487,13 @@ const commercialCategories = [
     cardTag: 'Commercial Space',
     cardType: 'Co-working',
     cardTitle: 'Collaborative Flex Hub',
-    location: 'Cyber City Phase 2, Gurgaon',
+    location: 'Mumbai, Mira-Bhayander',
     area: '120 seats',
     spaceType: 'Flexible plans',
-    mapArea: 'Cyber City · Tech Hub',
+    mapArea: 'Mumbai · Mira-Bhayander',
     meta: {
       type: 'Managed Flex Office',
-      location: 'Cyber City, Gurgaon',
+      location: 'Mumbai, Mira-Bhayander',
       area: '120 seats',
       status: 'Flexible plans',
     },
@@ -3513,13 +3513,13 @@ const commercialCategories = [
     cardTag: 'Commercial Space',
     cardType: 'Warehouse',
     cardTitle: 'Grade-A Logistics Facility',
-    location: 'Eastern Peripheral Expressway',
+    location: 'Mumbai, Mira Road',
     area: '8,500 sq ft',
     spaceType: 'Loading access',
-    mapArea: 'Expressway Logistics Zone',
+    mapArea: 'Mumbai · Mira Road',
     meta: {
       type: 'Modern Logistics Hub',
-      location: 'Greater Noida Expressway',
+      location: 'Mumbai, Mira Road',
       area: '8,500 sq ft',
       status: '4 Dedicated Loading Docks',
     },
@@ -4250,7 +4250,7 @@ function MarketInsightsView() {
       <div className="flex items-center justify-between pb-3 border-b border-[#EAEAE8]">
         <div>
           <span className="text-[14px] font-bold text-[#17202A] block">
-            Expressway & Noida Corridor Dynamics
+            Expressway & Mumbai Corridor Dynamics
           </span>
           <span className="text-[11px] text-[#667085]">
             Sample market view · Illustrative trend
@@ -4347,7 +4347,7 @@ function PropertyDashboardView() {
                 Verified
               </span>
             </div>
-            <p className="text-[12px] text-[#667085]">Sector 62, Noida · Expressway</p>
+            <p className="text-[12px] text-[#667085]">Mira Road, Mumbai · Expressway</p>
             <div className="flex items-center gap-2 text-[11px] font-semibold text-[#17202A] mt-0.5">
               <span>3 BHK</span>
               <span>·</span>
@@ -5092,7 +5092,7 @@ const journeyStages = [
       {
         pos: "top-left",
         icon: "check",
-        title: "Skyline Heights · Sector 62, Noida",
+        title: "Skyline Heights · Mira Road, Mumbai",
         subtitle: "Verified Listing · Ready for Handover"
       },
       {

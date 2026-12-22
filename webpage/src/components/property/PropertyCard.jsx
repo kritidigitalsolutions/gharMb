@@ -214,7 +214,7 @@ export default function PropertyCard({ property }) {
                 )}
 
                 <Link
-                  to="/properties"
+                  to={`/properties/${property.id}`}
                   className="inline-flex items-center gap-0.5 text-xs font-medium text-gray-500 hover:text-brand transition-colors p-1"
                 >
                   View
