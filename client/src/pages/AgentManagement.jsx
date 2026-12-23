@@ -33,7 +33,8 @@ import {
   MapPin,
   Briefcase,
   ChevronRight,
-  Info
+  Info,
+  Trash2
 } from 'lucide-react';
 import Badge from '../components/ui/Badge';
 
@@ -62,6 +63,10 @@ const AgentManagement = () => {
   const [customReasonActive, setCustomReasonActive] = useState(false);
   const [customReasonText, setCustomReasonText] = useState('');
   const [actionInProgress, setActionInProgress] = useState(false);
+
+  // Delete confirmation modal
+  const [agentToDelete, setAgentToDelete] = useState(null);
+  const [isDeleting, setIsDeleting] = useState(false);
 
   // Toast notification
   const [toast, setToast] = useState(null);
@@ -204,6 +209,30 @@ const AgentManagement = () => {
       showToast(err?.response?.data?.message || 'Network error while updating status.', 'error');
     } finally {
       setActionInProgress(false);
+    }
+  };
+
+  const handleDeleteAgent = async () => {
+    if (!agentToDelete || isDeleting) return;
+    setIsDeleting(true);
+    try {
+      const response = await API.delete(`/admin/users/${agentToDelete._id}`);
+      const data = response.data;
+      if (data?.status === 'success' || response.status === 200) {
+        if (selectedAgent && selectedAgent._id === agentToDelete._id) {
+          setSelectedAgent(null);
+        }
+        showToast(`${agentToDelete.name || 'Agent'} deleted permanently.`, 'success');
+        setAgentToDelete(null);
+        await fetchAgents(true);
+      } else {
+        showToast(data?.message || 'Failed to delete agent.', 'error');
+      }
+    } catch (err) {
+      console.error('Error deleting agent:', err);
+      showToast(err?.response?.data?.message || 'Network error while deleting agent.', 'error');
+    } finally {
+      setIsDeleting(false);
     }
   };
 
@@ -642,6 +671,16 @@ const AgentManagement = () => {
                             </button>
                           </>
                         )}
+
+                        <button
+                          type="button"
+                          onClick={() => setAgentToDelete(agent)}
+                          className="w-6 h-6 rounded-md flex items-center justify-center bg-rose-500/10 hover:bg-rose-500 text-rose-700 dark:text-rose-400 hover:text-white border border-rose-500/20 transition-all cursor-pointer shadow-2xs hover:shadow-xs active:scale-95"
+                          title="Delete Agent"
+                          aria-label={`Delete ${agent.name}`}
+                        >
+                          <Trash2 size={12} />
+                        </button>
                       </div>
                     </div></td>
                   </tr>
@@ -1241,6 +1280,54 @@ const AgentManagement = () => {
             status: callTarget.status
           }}
         />
+      )}
+
+      {/* ─── MODAL: DELETE AGENT CONFIRMATION ─── */}
+      {agentToDelete && (
+        <div
+          className="fixed inset-0 z-[1300] bg-black/50 backdrop-blur-[2px] flex items-center justify-center p-4"
+          onClick={(e) => {
+            if (e.target === e.currentTarget && !isDeleting) setAgentToDelete(null);
+          }}
+        >
+          <div className="bg-[var(--bg-surface)] border border-[var(--border)] rounded-xl shadow-2xl w-full max-w-md p-5 space-y-4">
+            <div className="flex items-start gap-3">
+              <div className="w-10 h-10 rounded-full bg-rose-500/10 text-rose-600 dark:text-rose-400 flex items-center justify-center shrink-0">
+                <Trash2 size={18} />
+              </div>
+              <div className="flex-1 min-w-0">
+                <h3 className="text-sm font-semibold text-[var(--text-primary)]">
+                  Delete Agent Account?
+                </h3>
+                <p className="text-xs text-[var(--text-muted)] mt-1 leading-relaxed">
+                  Are you sure you want to permanently delete{' '}
+                  <strong className="text-[var(--text-primary)]">{agentToDelete.name}</strong> ({agentToDelete.id})?
+                  This will remove their account and all associated listings/enquiries. This action cannot be undone.
+                </p>
+              </div>
+            </div>
+
+            <div className="flex items-center justify-end gap-2 pt-2 border-t border-[var(--border)]">
+              <button
+                type="button"
+                disabled={isDeleting}
+                onClick={() => setAgentToDelete(null)}
+                className="px-3.5 py-1.5 rounded-lg text-xs font-medium border border-[var(--border)] text-[var(--text-secondary)] hover:bg-[var(--bg-muted)] transition-colors cursor-pointer disabled:opacity-50"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={isDeleting}
+                onClick={handleDeleteAgent}
+                className="px-3.5 py-1.5 rounded-lg text-xs font-medium bg-rose-600 hover:bg-rose-700 text-white inline-flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50"
+              >
+                <Trash2 size={12} />
+                <span>{isDeleting ? 'Deleting...' : 'Confirm Delete'}</span>
+              </button>
+            </div>
+          </div>
+        </div>
       )}
     </div>
   );

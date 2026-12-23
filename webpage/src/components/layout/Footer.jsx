@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { Mail, ArrowUpRight, Phone, MessageSquare, MapPin, Clock } from 'lucide-react';
+import { Mail, ArrowUpRight, Phone, MapPin } from 'lucide-react';
 import { PLAY_STORE_URL } from '../../api/config';
 import { fetchPublicPolicies } from '../../api/legalApi';
 
@@ -102,8 +102,8 @@ export default function Footer() {
         {/* Top Footer Responsive Grid (Full-width stack on Mobile & Tablet, 12-col on Desktop) */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-start text-left">
           
-          {/* Brand Info (4 cols) */}
-          <div className="lg:col-span-4 space-y-3.5 text-left">
+          {/* Brand Info (3 cols) */}
+          <div className="lg:col-span-3 space-y-3.5 text-left">
             <Link
               to="/"
               className="inline-flex items-center gap-3 bg-white/10 hover:bg-white/15 p-2 pr-5 rounded-full backdrop-blur-sm border border-white/20 transition-all shadow-xs group"
@@ -154,8 +154,8 @@ export default function Footer() {
 
           </div>
 
-          {/* Navigation Columns (8 cols -> 4 clean columns on sm+, 2x2 on mobile) */}
-          <div className="lg:col-span-8 grid grid-cols-2 sm:grid-cols-4 gap-x-5 gap-y-7 sm:gap-6 lg:gap-8 text-left">
+          {/* Navigation & Contact Columns (9 cols -> 5 clean columns on lg+) */}
+          <div className="lg:col-span-9 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-[1fr_1fr_1fr_1fr_1.4fr] gap-x-5 gap-y-7 sm:gap-6 text-left">
             {[
               {
                 heading: 'PLATFORM',
@@ -242,57 +242,36 @@ export default function Footer() {
                 ))}
               </ul>
             </div>
-          </div>
-        </div>
 
-        {/* Official Contact Gateway */}
-        <div className="mt-9 sm:mt-10 pt-7 border-t border-white/20">
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-            {[
-              { label: 'Helpline', value: '+91 8355929272', href: 'tel:+918355929272', icon: Phone, iconClass: 'text-white' },
-              { label: 'WhatsApp Chat', value: '+91 8355929272', href: 'https://wa.me/918355929272', icon: MessageSquare, iconClass: 'text-white' },
-              { label: 'Support Email', value: 'support@gharmb.com', href: 'mailto:support@gharmb.com', icon: Mail, iconClass: 'text-white' },
-              { label: 'Toll-Free', value: '+91 8355929272', href: 'tel:+918355929272', icon: Phone, iconClass: 'text-white' },
-            ].map((item) => {
-              const Icon = item.icon;
-              return (
-                <a
-                  key={item.label}
-                  href={item.href}
-                  target={item.href.startsWith('http') ? '_blank' : undefined}
-                  rel={item.href.startsWith('http') ? 'noopener noreferrer' : undefined}
-                  className="rounded-xl border border-white/20 bg-white/10 px-4 py-3.5 flex items-center gap-3 hover:bg-white/15 transition-colors"
-                >
-                  <div className="w-8 h-8 rounded-lg bg-white/12 flex items-center justify-center shrink-0">
-                    <Icon size={15} className={item.iconClass} />
-                  </div>
-                  <div className="min-w-0">
-                    <span className="block text-[10px] font-bold uppercase tracking-[0.12em] text-white/75">{item.label}</span>
-                    <span className="block text-[12.5px] sm:text-[13px] font-bold text-white mt-0.5 break-words">{item.value}</span>
-                  </div>
-                </a>
-              );
-            })}
-          </div>
-
-          <div className="mt-3 grid grid-cols-1 lg:grid-cols-[1fr_auto] gap-3">
-            <div className="rounded-xl border border-white/20 bg-white/10 px-4 py-3.5 flex items-center gap-3">
-              <MapPin size={16} className="text-white shrink-0" />
-              <div>
-                <span className="block text-[10px] font-bold uppercase tracking-[0.12em] text-white/75">Registered Office</span>
-                <span className="block text-[12.5px] sm:text-[13px] font-bold text-white mt-0.5">
-                  GharMB Corporate Office, Mumbai, Maharashtra - 401107
-                </span>
-              </div>
-            </div>
-            <div className="rounded-xl border border-white/20 bg-white/10 px-4 py-3.5 flex items-center gap-3 lg:min-w-[330px]">
-              <Clock size={16} className="text-white shrink-0" />
-              <div>
-                <span className="block text-[10px] font-bold uppercase tracking-[0.12em] text-white/75">Working Hours</span>
-                <span className="block text-[12.5px] sm:text-[13px] font-bold text-white mt-0.5">
-                  Mon - Sat: 9:00 AM - 8:00 PM IST
-                </span>
-              </div>
+            {/* CONTACT */}
+            <div className="text-left min-w-0 col-span-2 sm:col-span-1">
+              <h4 className="text-[11.5px] font-bold uppercase tracking-[0.12em] text-white mb-3.5 text-left">
+                CONTACT
+              </h4>
+              <ul className="space-y-2.5 text-left">
+                <li>
+                  <a
+                    href="tel:+918355929272"
+                    className="inline-flex items-center gap-2 text-[13px] text-white/85 hover:text-white transition-all hover:translate-x-1 leading-snug whitespace-nowrap"
+                  >
+                    <Phone size={14} className="shrink-0 opacity-85" />
+                    <span>+91 8355929272</span>
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href="mailto:support@gharmb.com"
+                    className="inline-flex items-center gap-2 text-[13px] text-white/85 hover:text-white transition-all hover:translate-x-1 leading-snug whitespace-nowrap"
+                  >
+                    <Mail size={14} className="shrink-0 opacity-85" />
+                    <span>support@gharmb.com</span>
+                  </a>
+                </li>
+                <li className="flex items-start gap-2 text-[13px] text-white/85 leading-snug">
+                  <MapPin size={14} className="shrink-0 mt-0.5 opacity-85" />
+                  <span>GharMB Corporate Office, Mumbai, Maharashtra - 401107</span>
+                </li>
+              </ul>
             </div>
           </div>
         </div>

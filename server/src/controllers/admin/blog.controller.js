@@ -250,7 +250,7 @@ exports.updateBlog = async (req, res, next) => {
     }
 
     const blog = await Blog.findByIdAndUpdate(existingBlog._id, updateData, {
-      new: true,
+      returnDocument: 'after',
       runValidators: true,
     }).populate('category', 'name slug');
 
@@ -300,7 +300,7 @@ exports.publishBlog = async (req, res, next) => {
         isPublished: true,
         publishedAt: new Date(),
       },
-      { new: true, runValidators: true }
+      { returnDocument: 'after', runValidators: true }
     ).populate('category', 'name slug');
 
     if (!blog) {
@@ -332,7 +332,7 @@ exports.unpublishBlog = async (req, res, next) => {
         status: 'draft',
         isPublished: false,
       },
-      { new: true, runValidators: true }
+      { returnDocument: 'after', runValidators: true }
     ).populate('category', 'name slug');
 
     if (!blog) {
