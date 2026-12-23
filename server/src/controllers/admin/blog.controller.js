@@ -2,6 +2,13 @@ const mongoose = require('mongoose');
 const Blog = require('../../models/blog.model');
 const BlogCategory = require('../../models/blog-category.model');
 
+// Short-lived cache for global blog stats aggregation
+const BLOG_STATS_TTL_MS = 30 * 1000;
+let blogStatsCache = { data: null, expiresAt: 0 };
+const invalidateBlogStatsCache = () => {
+  blogStatsCache = { data: null, expiresAt: 0 };
+};
+
 // Helper: query by _id or slug
 const findBlogQuery = (param) => {
   if (!param) return { _id: null };
@@ -82,6 +89,7 @@ exports.createBlog = async (req, res, next) => {
 
     // Populate category for response
     await blog.populate('category', 'name slug');
+    invalidateBlogStatsCache();
 
     res.status(201).json({
       status: 'success',
@@ -113,6 +121,7 @@ exports.getAllBlogs = async (req, res, next) => {
     }
 
     const skip = (Number(page) - 1) * Number(limit);
+    const hasFreshStats = blogStatsCache.data && Date.now() < blogStatsCache.expiresAt;
 
     const [blogs, totalCount, statsAgg] = await Promise.all([
       Blog.find(query)
@@ -123,20 +132,29 @@ exports.getAllBlogs = async (req, res, next) => {
         .select('-content')
         .lean(),
       Blog.countDocuments(query),
-      Blog.aggregate([
-        {
-          $group: {
-            _id: null,
-            total: { $sum: 1 },
-            published: { $sum: { $cond: [{ $eq: ['$isPublished', true] }, 1, 0] } },
-            draft: { $sum: { $cond: [{ $eq: ['$isPublished', false] }, 1, 0] } },
-            views: { $sum: { $ifNull: ['$views', 0] } },
-          },
-        },
-      ]),
+      hasFreshStats
+        ? Promise.resolve(null)
+        : Blog.aggregate([
+            {
+              $group: {
+                _id: null,
+                total: { $sum: 1 },
+                published: { $sum: { $cond: [{ $eq: ['$isPublished', true] }, 1, 0] } },
+                draft: { $sum: { $cond: [{ $eq: ['$isPublished', false] }, 1, 0] } },
+                views: { $sum: { $ifNull: ['$views', 0] } },
+              },
+            },
+          ]),
     ]);
 
-    const globalStats = statsAgg[0] || {
+    if (!hasFreshStats) {
+      blogStatsCache = {
+        data: statsAgg?.[0] || null,
+        expiresAt: Date.now() + BLOG_STATS_TTL_MS,
+      };
+    }
+
+    const globalStats = (hasFreshStats ? blogStatsCache.data : statsAgg?.[0]) || {
       total: totalCount,
       published: 0,
       draft: 0,
@@ -254,6 +272,8 @@ exports.updateBlog = async (req, res, next) => {
       runValidators: true,
     }).populate('category', 'name slug');
 
+    invalidateBlogStatsCache();
+
     res.status(200).json({
       status: 'success',
       data: { blog },
@@ -277,6 +297,8 @@ exports.deleteBlog = async (req, res, next) => {
         message: 'Blog article not found.',
       });
     }
+
+    invalidateBlogStatsCache();
 
     res.status(200).json({
       status: 'success',
@@ -310,6 +332,8 @@ exports.publishBlog = async (req, res, next) => {
       });
     }
 
+    invalidateBlogStatsCache();
+
     res.status(200).json({
       status: 'success',
       message: 'Blog article published successfully.',
@@ -342,6 +366,8 @@ exports.unpublishBlog = async (req, res, next) => {
       });
     }
 
+    invalidateBlogStatsCache();
+
     res.status(200).json({
       status: 'success',
       message: 'Blog article unpublished successfully.',
@@ -366,6 +392,7 @@ exports.bulkDeleteBlogs = async (req, res, next) => {
     }
 
     const result = await Blog.deleteMany({ _id: { $in: ids } });
+    invalidateBlogStatsCache();
 
     res.status(200).json({
       status: 'success',
@@ -403,6 +430,7 @@ exports.bulkUpdateStatus = async (req, res, next) => {
       { _id: { $in: ids } },
       { $set: updateData }
     );
+    invalidateBlogStatsCache();
 
     res.status(200).json({
       status: 'success',

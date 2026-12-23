@@ -27,6 +27,7 @@ const connectDB = async () => {
     const opts = {
       bufferCommands: false, // Prevent 10000ms buffering hang
       maxPoolSize: 10,
+      minPoolSize: 2,
       serverSelectionTimeoutMS: 8000,
       connectTimeoutMS: 10000
     };

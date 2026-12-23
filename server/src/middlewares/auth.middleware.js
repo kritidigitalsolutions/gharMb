@@ -10,6 +10,34 @@ const mongoose = require('mongoose');
 const getUserModel = () => mongoose.model('User');
 const getAdminModel = () => mongoose.model('Admin');
 
+// Short-lived in-memory user/admin lookup cache to avoid redundant DB round-trips per request
+const AUTH_CACHE_TTL_MS = 30 * 1000;
+const AUTH_CACHE_MAX_SIZE = 500;
+const authUserCache = new Map();
+
+const getCachedAuthUser = (id) => {
+  const key = String(id);
+  const entry = authUserCache.get(key);
+  if (!entry) return null;
+  if (Date.now() > entry.expiresAt) {
+    authUserCache.delete(key);
+    return null;
+  }
+  return entry.user;
+};
+
+const setCachedAuthUser = (id, user) => {
+  if (!id || !user) return;
+  if (authUserCache.size >= AUTH_CACHE_MAX_SIZE) {
+    const oldestKey = authUserCache.keys().next().value;
+    if (oldestKey !== undefined) authUserCache.delete(oldestKey);
+  }
+  authUserCache.set(String(id), {
+    user,
+    expiresAt: Date.now() + AUTH_CACHE_TTL_MS,
+  });
+};
+
 const protect = async (req, res, next) => {
   try {
     let token;
@@ -33,28 +61,35 @@ const protect = async (req, res, next) => {
     try {
       const secret = process.env.JWT_SECRET || 'gharmb_secret_key_2026';
       const decoded = jwt.verify(token, secret);
-      
-      let user = null;
-      const roleStr = (decoded.role || '').toLowerCase();
 
-      if (roleStr === 'admin' || roleStr === 'superadmin' || roleStr === 'super_admin') {
-        const Admin = getAdminModel();
-        user = await Admin.findById(decoded.id).select('+password');
-      } else {
-        const User = getUserModel();
-        user = await User.findById(decoded.id);
-      }
+      let user = getCachedAuthUser(decoded.id);
 
-      // Fallback: If not found in primary collection, check Admin model
       if (!user) {
-        const Admin = getAdminModel();
-        user = await Admin.findById(decoded.id);
-      }
+        const roleStr = (decoded.role || '').toLowerCase();
 
-      // Fallback 2: Check User model
-      if (!user) {
-        const User = getUserModel();
-        user = await User.findById(decoded.id);
+        if (roleStr === 'admin' || roleStr === 'superadmin' || roleStr === 'super_admin') {
+          const Admin = getAdminModel();
+          user = await Admin.findById(decoded.id).lean();
+        } else {
+          const User = getUserModel();
+          user = await User.findById(decoded.id).lean();
+        }
+
+        // Fallback: If not found in primary collection, check Admin model
+        if (!user) {
+          const Admin = getAdminModel();
+          user = await Admin.findById(decoded.id).lean();
+        }
+
+        // Fallback 2: Check User model
+        if (!user) {
+          const User = getUserModel();
+          user = await User.findById(decoded.id).lean();
+        }
+
+        if (user && user.status !== 'Blocked' && user.isActive !== false) {
+          setCachedAuthUser(decoded.id, user);
+        }
       }
 
       if (!user) {
@@ -65,6 +100,7 @@ const protect = async (req, res, next) => {
       }
 
       if (user.status === 'Blocked' || user.isActive === false) {
+        authUserCache.delete(String(decoded.id));
         return res.status(403).json({
           status: 'fail',
           message: 'Your account has been suspended or deactivated.',
@@ -83,6 +119,10 @@ const protect = async (req, res, next) => {
   } catch (error) {
     next(error);
   }
+};
+
+protect.invalidateAuthCache = (id) => {
+  if (id) authUserCache.delete(String(id));
 };
 
 module.exports = protect;

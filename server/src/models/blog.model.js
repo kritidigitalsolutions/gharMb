@@ -99,5 +99,6 @@ const blogSchema = new mongoose.Schema(
 // Indexes for efficient querying
 blogSchema.index({ isPublished: 1, publishedAt: -1 });
 blogSchema.index({ category: 1, isPublished: 1 });
+blogSchema.index({ createdAt: -1 });
 
 module.exports = mongoose.model('Blog', blogSchema);
