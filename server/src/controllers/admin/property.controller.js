@@ -269,10 +269,15 @@ exports.getAllProperties = async (req, res, next) => {
         bhkConfigurations: Array.isArray(obj.bhkConfigurations)
           ? obj.bhkConfigurations.map((b) => {
               const plan = b.planImage || b.planImageUrl || b.floorPlan || b.floorPlanUrl || b.pdfUrl || b.planPdf || null;
+              const basePrice = Number(b.price || b.minPrice) || 0;
               return {
                 bhk: b.bhk || b.bhkType || '',
                 bhkType: b.bhk || b.bhkType || '',
-                price: Number(b.price) || 0,
+                price: basePrice,
+                minPrice: Number(b.minPrice || basePrice) || 0,
+                maxPrice: Number(b.maxPrice || b.minPrice || basePrice) || 0,
+                priceRangeText: b.priceRangeText || '',
+                availableUnits: Number(b.availableUnits) || 0,
                 carpetArea: b.carpetArea !== undefined && b.carpetArea !== null && !isNaN(Number(b.carpetArea)) ? Number(b.carpetArea) : null,
                 planImage: plan,
                 floorPlan: plan,
@@ -671,12 +676,16 @@ exports.createProperty = async (req, res, next) => {
       ? rawBhk
           .map((item, idx) => {
             const bhkLabel = String(item?.bhk || item?.bhkType || '').trim();
-            const bhkPrice = Number(item?.price) || 0;
+            const bhkPrice = Number(item?.price || item?.minPrice) || 0;
             if (!bhkLabel || bhkPrice <= 0) return null;
             return {
               bhk: bhkLabel,
               bhkType: bhkLabel,
               price: bhkPrice,
+              minPrice: Number(item?.minPrice || bhkPrice) || 0,
+              maxPrice: Number(item?.maxPrice || item?.minPrice || bhkPrice) || 0,
+              priceRangeText: item?.priceRangeText ? String(item.priceRangeText).trim() : '',
+              availableUnits: Number(item?.availableUnits) || 0,
               carpetArea: item?.carpetArea !== '' && item?.carpetArea !== undefined && !isNaN(Number(item.carpetArea)) ? Number(item.carpetArea) : null,
               planImage: bhkPlanUrls[String(idx)] || (item?.planImage ? String(item.planImage).trim() : null),
             };
@@ -991,6 +1000,9 @@ exports.updateProperty = async (req, res, next) => {
     if (updateFields.totalUnits !== undefined && updateFields.totalUnits !== '' && !isNaN(Number(updateFields.totalUnits))) {
       updateFields.totalUnits = Number(updateFields.totalUnits);
     }
+    if (updateFields.towers !== undefined && updateFields.towers !== '' && !isNaN(Number(updateFields.towers))) {
+      updateFields.towers = Number(updateFields.towers);
+    }
     if (updateFields.brokerageFee !== undefined && updateFields.brokerageFee !== '' && !isNaN(Number(updateFields.brokerageFee))) {
       updateFields.brokerageFee = Number(updateFields.brokerageFee);
     }
@@ -1201,10 +1213,15 @@ exports.updateProperty = async (req, res, next) => {
             const plan =
               bhkPlanUrls[String(idx)] ||
               (item.planImage ? String(item.planImage).trim() : (item.planImageUrl ? String(item.planImageUrl).trim() : (item.floorPlan ? String(item.floorPlan).trim() : (item.floorPlanUrl ? String(item.floorPlanUrl).trim() : (item.pdfUrl ? String(item.pdfUrl).trim() : (item.planPdf ? String(item.planPdf).trim() : null))))));
+            const basePrice = Number(item.price || item.minPrice) || 0;
             return {
               bhk: item.bhk || item.bhkType || '',
               bhkType: item.bhk || item.bhkType || '',
-              price: Number(item.price) || 0,
+              price: basePrice,
+              minPrice: Number(item.minPrice || basePrice) || 0,
+              maxPrice: Number(item.maxPrice || item.minPrice || basePrice) || 0,
+              priceRangeText: item.priceRangeText ? String(item.priceRangeText).trim() : '',
+              availableUnits: Number(item.availableUnits) || 0,
               carpetArea: item.carpetArea !== undefined && item.carpetArea !== null && !isNaN(Number(item.carpetArea)) ? Number(item.carpetArea) : null,
               planImage: plan,
               floorPlan: plan,

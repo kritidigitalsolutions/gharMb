@@ -918,23 +918,23 @@ export default function BroadcastManagement() {
 
               {/* DESKTOP TABLE VIEW (hidden md:block) */}
               <div className="hidden md:block w-full overflow-x-auto custom-scrollbar">
-                <table className="w-full text-left text-xs border-collapse table-fixed min-w-[850px]">
+                <table className="w-full text-left text-xs border-collapse table-fixed">
                   <colgroup>
-                    <col className="w-[18%]" />
-                    <col className="w-[38%]" />
-                    <col className="w-[16%]" />
-                    <col className="w-[8%]" />
+                    <col className="w-[14%]" />
+                    <col className="w-[35%]" />
+                    <col className="w-[15%]" />
                     <col className="w-[10%]" />
-                    <col className="w-[10%]" />
+                    <col className="w-[12%]" />
+                    <col className="w-[14%]" />
                   </colgroup>
                   <thead className="bg-[var(--bg-muted)]/60 text-[var(--text-muted)] uppercase text-[9.5px] font-bold tracking-wider border-b border-[var(--border)]">
                     <tr>
-                      <th className="py-2.5 pl-3.5 pr-6 font-semibold align-middle whitespace-nowrap">Type</th>
-                      <th className="py-2.5 pl-3 pr-4 font-semibold align-middle whitespace-nowrap">Subject & Message</th>
+                      <th className="py-2.5 pl-3.5 pr-3 font-semibold align-middle whitespace-nowrap">Type</th>
+                      <th className="py-2.5 px-3 font-semibold align-middle whitespace-nowrap">Subject & Message</th>
                       <th className="py-2.5 px-3 font-semibold align-middle whitespace-nowrap">Target Audience</th>
                       <th className="py-2.5 px-3 font-semibold text-center align-middle whitespace-nowrap">Recipients</th>
                       <th className="py-2.5 px-3 font-semibold align-middle whitespace-nowrap">Dispatched</th>
-                      <th className="py-2.5 px-3 font-semibold text-right align-middle whitespace-nowrap">Actions</th>
+                      <th className="py-2.5 pl-3 pr-3.5 font-semibold text-right align-middle whitespace-nowrap">Actions</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-[var(--border)] text-[var(--text-primary)]">
@@ -947,20 +947,21 @@ export default function BroadcastManagement() {
                           key={b._id}
                           className="hover:bg-[var(--bg-muted)]/50 transition-colors group"
                         >
-                          {/* Type Badge - Compact with Distinct Gap */}
-                          <td className="py-2 pl-3.5 pr-6 whitespace-nowrap align-middle min-w-0">
+                          {/* Type Badge - Compact */}
+                          <td className="py-2 pl-3.5 pr-3 whitespace-nowrap align-middle min-w-0">
                             <Badge
                               color={typeConf.badgeColor || 'sky'}
                               variant="pastel"
                               size="xs"
                               icon={<TypeIcon size={10} />}
+                              className="whitespace-nowrap"
                             >
                               {typeConf.label}
                             </Badge>
                           </td>
 
                           {/* Title & Preview with Priority */}
-                          <td className="py-2 pl-3 pr-4 align-middle min-w-0">
+                          <td className="py-2 px-3 align-middle min-w-0">
                             <div className="flex items-center gap-1.5 min-w-0 truncate">
                               <span
                                 onClick={() => setSelectedBroadcast(b)}
@@ -1021,7 +1022,7 @@ export default function BroadcastManagement() {
                           </td>
 
                           {/* Actions - Standard w-6 h-6 */}
-                          <td className="py-1.5 px-3 text-right whitespace-nowrap align-middle">
+                          <td className="py-1.5 pl-3 pr-3.5 text-right whitespace-nowrap align-middle">
                             <div className="inline-flex items-center justify-end gap-1 shrink-0">
                               <button
                                 type="button"

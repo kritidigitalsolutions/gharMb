@@ -903,14 +903,14 @@ const ServicesManagement = () => {
 
         {/* ─── DATA TABLE: RESPONSIVE SCROLLABLE TABLE ─── */}
         <div className="w-full overflow-x-auto custom-scrollbar">
-          <table role="table" className="content-mobile-table mobile-ServicesManagement w-full text-left border-collapse table-fixed min-w-[850px]">
+          <table role="table" className="content-mobile-table mobile-ServicesManagement w-full text-left border-collapse table-fixed min-w-[980px]">
             <colgroup>
-              <col className="w-[26%]" />
-              <col className="w-[26%]" />
-              <col className="w-[16%]" />
+              <col className="w-[23%]" />
+              <col className="w-[24%]" />
+              <col className="w-[17%]" />
               <col className="w-[14%]" />
+              <col className="w-[12%]" />
               <col className="w-[10%]" />
-              <col className="w-[8%]" />
             </colgroup>
             <thead role="rowgroup">
               <tr role="row" className="border-b border-[var(--border)] text-[var(--text-muted)] text-[11px] font-semibold uppercase tracking-wider bg-[var(--bg-muted)]/50">
@@ -1054,7 +1054,7 @@ const ServicesManagement = () => {
                               setSelectedPartner(item.assignedPartner || (partnersCatalog[item.serviceType] && partnersCatalog[item.serviceType][0]));
                               setNewQuotationAmount(item.quotation || '');
                             }}
-                            className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[11px] font-medium text-[var(--text-primary)] bg-[var(--bg-muted)] hover:bg-[var(--bg-surface)] hover:border-brand/40 hover:text-brand border border-[var(--border)] transition-all duration-150 cursor-pointer active:scale-95 max-w-full truncate"
+                            className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[11px] font-medium text-[var(--text-primary)] bg-[var(--bg-muted)] hover:bg-[var(--bg-surface)] hover:border-brand/40 hover:text-brand border border-[var(--border)] transition-all duration-150 cursor-pointer active:scale-95 max-w-full whitespace-nowrap"
                             title="Click to change partner"
                           >
                             <UserCheck size={11} className="text-brand shrink-0" />
@@ -1092,7 +1092,7 @@ const ServicesManagement = () => {
                       </div></td>
 
                       {/* 5. Status */}
-                      <td role="cell" className="py-1.5 px-3 align-middle text-center whitespace-nowrap"><div className="content-mobile-value">
+                      <td role="cell" className="py-1.5 px-2.5 align-middle text-center whitespace-nowrap"><div className="content-mobile-value whitespace-nowrap [&>*]:whitespace-nowrap">
                         {renderStatusBadge(item.status, 'xs')}
                       </div></td>
 

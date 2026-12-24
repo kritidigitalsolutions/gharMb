@@ -258,7 +258,12 @@ export default function PropertyVerification() {
             const isPdf = typeof plan === 'string' && (plan.toLowerCase().includes('.pdf') || plan.toLowerCase().includes('application/pdf'));
             return {
               bhk: b.bhk || b.bhkType || '',
-              price: Number(b.price) || 0,
+              bhkType: b.bhkType || b.bhk || '',
+              price: Number(b.price || b.minPrice) || 0,
+              minPrice: Number(b.minPrice || b.price) || 0,
+              maxPrice: Number(b.maxPrice || b.minPrice || b.price) || 0,
+              priceRangeText: b.priceRangeText || '',
+              availableUnits: Number(b.availableUnits) || 0,
               carpetArea: b.carpetArea ? Number(b.carpetArea) : null,
               planImage: plan,
               floorPlan: plan,
@@ -389,6 +394,8 @@ export default function PropertyVerification() {
       rawBuiltUpArea: p.builtUpArea || '',
       rawFloorNo: p.floorNo || '',
       rawTotalFloors: p.totalFloors || '',
+      rawTotalUnits: p.totalUnits || '',
+      rawTowers: p.towers || '',
       rawFurnishing: p.furnishing || 'Unfurnished',
       rawFacingDirection: p.facingDirection || '',
       rawParking: p.parking || '',
@@ -1486,6 +1493,12 @@ export default function PropertyVerification() {
     </div>
   );
 
+  const isDeveloperOrBhkListing = (item) =>
+    item?.itemType === 'project' ||
+    String(item?.listingAs || '').toLowerCase().includes('developer') ||
+    String(item?.listingAs || '').toLowerCase().includes('builder') ||
+    (Array.isArray(item?.bhkConfigurations) && item.bhkConfigurations.length > 0);
+
   const getInitialBhkConfigs = (item) =>
     Array.isArray(item?.bhkConfigurations) && item.bhkConfigurations.length > 0
       ? item.bhkConfigurations.map((b) => ({
@@ -1718,7 +1731,7 @@ export default function PropertyVerification() {
       ownerEmail: item.rawOwnerEmail && item.rawOwnerEmail !== 'N/A' ? item.rawOwnerEmail : (item.ownerEmail !== 'N/A' ? item.ownerEmail : ''),
       listingAs: item.rawListingAs || item.listingAs || item.ownerRole || 'Owner',
       totalUnits: item.rawTotalUnits || '',
-      floors: item.rawFloors || '',
+      floors: item.rawFloors || item.rawTotalFloors || '',
       towers: item.rawTowers || '',
       bhkConfigurations: getInitialBhkConfigs(item),
       propertyDocuments: getInitialVerificationDocs(item),
@@ -1805,6 +1818,14 @@ export default function PropertyVerification() {
             ownerPhone: editFormData.ownerPhone,
             ownerEmail: editFormData.ownerEmail,
             listingAs: editFormData.listingAs,
+            ...(isDeveloperOrBhkListing(editTargetItem)
+              ? {
+                  totalFloors: editFormData.floors || editFormData.totalFloors,
+                  totalUnits: editFormData.totalUnits !== '' ? Number(editFormData.totalUnits) : undefined,
+                  towers: editFormData.towers !== '' ? Number(editFormData.towers) : undefined,
+                  bhkConfigurations: serializeProjectBhks(editFormData.bhkConfigurations),
+                }
+              : {}),
             propertyDocuments: editFormData.propertyDocuments || {},
           };
 
@@ -1887,7 +1908,7 @@ export default function PropertyVerification() {
       ownerEmail: item.rawOwnerEmail && item.rawOwnerEmail !== 'N/A' ? item.rawOwnerEmail : (item.ownerEmail !== 'N/A' ? item.ownerEmail : ''),
       listingAs: item.rawListingAs || item.listingAs || item.ownerRole || 'Owner',
       totalUnits: item.rawTotalUnits || '',
-      floors: item.rawFloors || '',
+      floors: item.rawFloors || item.rawTotalFloors || '',
       towers: item.rawTowers || '',
       bhkConfigurations: getInitialBhkConfigs(item),
       gallery: itemGallery,
@@ -2129,6 +2150,14 @@ export default function PropertyVerification() {
             ownerPhone: drawerEditForm.ownerPhone,
             ownerEmail: drawerEditForm.ownerEmail,
             listingAs: drawerEditForm.listingAs,
+            ...(isDeveloperOrBhkListing(selectedItem)
+              ? {
+                  totalFloors: drawerEditForm.floors || drawerEditForm.totalFloors,
+                  totalUnits: drawerEditForm.totalUnits !== '' ? Number(drawerEditForm.totalUnits) : undefined,
+                  towers: drawerEditForm.towers !== '' ? Number(drawerEditForm.towers) : undefined,
+                  bhkConfigurations: serializeProjectBhks(drawerEditForm.bhkConfigurations),
+                }
+              : {}),
             images: drawerEditForm.images || [],
             videos: drawerEditForm.videos || [],
             propertyDocuments: drawerEditForm.propertyDocuments || {},
@@ -2891,17 +2920,17 @@ export default function PropertyVerification() {
 
           {/* ── DESKTOP & TABLET DATA TABLE: (Hidden on Mobile, Visible on md+) ── */}
           <div role="region" aria-label="All listing table columns" tabIndex={0} className={`${showAllColumns ? 'block' : 'hidden'} xl:block w-full max-w-full overflow-x-auto overscroll-x-contain custom-scrollbar focus-visible:outline-2 focus-visible:outline-brand`}>
-            <table className="listing-data-table w-full text-left border-collapse table-fixed min-w-[960px]">
+            <table className="listing-data-table w-full text-left border-collapse table-fixed">
               <colgroup>
-                <col className="w-[17%]" />
-                <col className="w-[8%]" />
-                <col className="w-[13%]" />
+                <col className="w-[16%]" />
+                <col className="w-[10%]" />
+                <col className="w-[12%]" />
                 <col className="w-[10%]" />
                 <col className="w-[6%]" />
-                <col className="w-[12%]" />
+                <col className="w-[11%]" />
                 <col className="w-[9%]" />
-                <col className="w-[9%]" />
-                <col className="w-[16%]" />
+                <col className="w-[9.5%]" />
+                <col className="w-[16.5%]" />
               </colgroup>
               <thead className="bg-[var(--bg-muted)]/40 text-[var(--text-muted)] uppercase text-[9.5px] font-semibold tracking-wider border-b border-[var(--border)] select-none">
                 <tr>
@@ -2976,11 +3005,11 @@ export default function PropertyVerification() {
                       </td>
 
                       {/* Category (Residential / Commercial Aligned Badges) */}
-                      <td className="listing-data-cell">
+                      <td className="listing-data-cell whitespace-nowrap">
                         <Badge.Category
                           type={item.category || 'Residential'}
                           size="xs"
-                          className="w-[84px] justify-center text-center font-medium text-[9.5px] h-[19px] tracking-tight shadow-none"
+                          className="min-w-[78px] px-2 justify-center text-center font-medium text-[9.5px] h-[19px] tracking-tight shadow-none whitespace-nowrap"
                         />
                       </td>
 
@@ -3038,7 +3067,7 @@ export default function PropertyVerification() {
                       </td>
 
                       {/* Status */}
-                      <td className="listing-data-cell whitespace-nowrap">
+                      <td className="listing-data-cell whitespace-nowrap [&>*]:whitespace-nowrap">
                         {getStatusBadge(item.status, 'xs')}
                       </td>
 
@@ -3436,7 +3465,7 @@ export default function PropertyVerification() {
                               const val = e.target.value;
                               setDrawerEditForm((prev) => {
                                 const next = { ...prev, price: val };
-                                if (selectedItem?.itemType === 'project' && Array.isArray(prev.bhkConfigurations) && prev.bhkConfigurations.length > 0) {
+                                if (isDeveloperOrBhkListing(selectedItem) && Array.isArray(prev.bhkConfigurations) && prev.bhkConfigurations.length > 0) {
                                   next.bhkConfigurations = prev.bhkConfigurations.map((r, i) =>
                                     i === 0 ? { ...r, minPrice: val } : r
                                   );
@@ -3468,7 +3497,7 @@ export default function PropertyVerification() {
                     {/* Specs Card */}
                     <div className="p-4 rounded-2xl bg-[var(--bg-muted)]/40 border border-[var(--border)] space-y-3">
                       <h4 className="text-xs font-bold text-[var(--text-primary)] uppercase tracking-wider">Specifications</h4>
-                      {selectedItem?.itemType === 'project' ? (
+                      {isDeveloperOrBhkListing(selectedItem) ? (
                         renderProjectBhkEditor(drawerEditForm, setDrawerEditForm)
                       ) : (
                         <>
@@ -5955,7 +5984,7 @@ export default function PropertyVerification() {
               {/* TAB 3: Specs & Features */}
               {activeEditTab === 'specs' && (
                 <div className="space-y-3.5">
-                  {editTargetItem?.itemType === 'project' ? (
+                  {isDeveloperOrBhkListing(editTargetItem) ? (
                     renderProjectBhkEditor(editFormData, setEditFormData)
                   ) : (
                     <>

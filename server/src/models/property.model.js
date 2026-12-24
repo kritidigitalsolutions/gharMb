@@ -143,6 +143,10 @@ const propertySchema = new mongoose.Schema(
         _id: false,
         bhk: { type: String, trim: true }, // e.g. '1 BHK', '2 BHK', '3 BHK', '4 BHK'
         price: { type: Number, required: true }, // Custom price for this BHK configuration
+        minPrice: { type: Number, default: 0 },
+        maxPrice: { type: Number, default: 0 },
+        priceRangeText: { type: String, trim: true, default: '' },
+        availableUnits: { type: Number, default: 0 },
         bhkType: { type: String, trim: true }, // alias for backward compatibility
         carpetArea: { type: Number, default: null }, // Carpet area in sqft for this BHK
         planImage: { type: String, trim: true, default: null }, // Floor plan layout image URL
@@ -155,6 +159,10 @@ const propertySchema = new mongoose.Schema(
     totalFloors: {
       type: String,
       trim: true,
+    },
+    towers: {
+      type: Number,
+      default: 1,
     },
     totalUnits: {
       type: Number,
@@ -673,10 +681,17 @@ propertySchema.pre('validate', function () {
   if (Array.isArray(this.bhkConfigurations) && this.bhkConfigurations.length > 0) {
     this.bhkConfigurations = this.bhkConfigurations.map(item => {
       const bhkVal = item.bhk || item.bhkType || '';
+      const basePrice = Number(item.price || item.minPrice) || 0;
+      const minP = Number(item.minPrice || item.price) || 0;
+      const maxP = Number(item.maxPrice || item.minPrice || item.price) || 0;
       return {
         bhk: bhkVal,
         bhkType: bhkVal,
-        price: Number(item.price) || 0,
+        price: basePrice,
+        minPrice: minP,
+        maxPrice: maxP,
+        priceRangeText: item.priceRangeText ? String(item.priceRangeText).trim() : '',
+        availableUnits: Number(item.availableUnits) || 0,
         carpetArea: item.carpetArea !== undefined && item.carpetArea !== null && !isNaN(Number(item.carpetArea)) ? Number(item.carpetArea) : null,
         planImage: item.planImage ? String(item.planImage).trim() : (item.planImageUrl ? String(item.planImageUrl).trim() : (item.floorPlan ? String(item.floorPlan).trim() : (item.floorPlanUrl ? String(item.floorPlanUrl).trim() : (item.pdfUrl ? String(item.pdfUrl).trim() : (item.planPdf ? String(item.planPdf).trim() : null))))),
       };

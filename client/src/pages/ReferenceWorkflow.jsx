@@ -619,28 +619,28 @@ const ReferenceWorkflow = () => {
 
 
         {/* ─── DATA TABLE: 100% REAL DATA (Desktop >= md Only) ─── */}
-        <div className="adaptive-data-scroll w-full overflow-x-auto custom-scrollbar min-h-[220px]">
-          <table role="table" className="adaptive-data-table w-full text-left border-collapse table-fixed min-w-[700px]">
+        <div className="adaptive-data-scroll w-full overflow-x-hidden min-h-[220px]">
+          <table role="table" className="adaptive-data-table w-full text-left border-collapse table-fixed">
             <colgroup>
               <col className="w-[10%]" />
-              <col className="w-[16%]" />
-              <col className="w-[10%]" />
               <col className="w-[15%]" />
-              <col className="w-[17%]" />
-              <col className="w-[10%]" />
-              <col className="w-[12%]" />
-              <col className="w-[10%]" />
+              <col className="w-[15%]" />
+              <col className="w-[13%]" />
+              <col className="w-[14%]" />
+              <col className="w-[9%]" />
+              <col className="w-[13%]" />
+              <col className="w-[11%]" />
             </colgroup>
             <thead role="rowgroup">
               <tr role="row" className="border-b border-[var(--border)] text-[var(--text-muted)] text-[10px] font-bold uppercase tracking-wider bg-[var(--bg-muted)]/40">
-                <th role="columnheader" scope="col" className="py-2 px-3 align-middle whitespace-nowrap">Ref ID</th>
-                <th role="columnheader" scope="col" className="py-2 px-3 align-middle">Referrer</th>
-                <th role="columnheader" scope="col" className="py-2 px-3 align-middle">Referral Code</th>
-                <th role="columnheader" scope="col" className="py-2 px-3 align-middle">Referee</th>
-                <th role="columnheader" scope="col" className="py-2 px-3 align-middle">Linked Deal</th>
-                <th role="columnheader" scope="col" className="py-2 px-3 align-middle">Reward</th>
-                <th role="columnheader" scope="col" className="py-2 px-3 align-middle text-center whitespace-nowrap">Payout Status</th>
-                <th role="columnheader" scope="col" className="py-2 px-3 align-middle text-right whitespace-nowrap">Actions</th>
+                <th role="columnheader" scope="col" className="py-2 px-2 align-middle whitespace-nowrap">Ref ID</th>
+                <th role="columnheader" scope="col" className="py-2 px-2 align-middle">Referrer</th>
+                <th role="columnheader" scope="col" className="py-2 px-2 align-middle whitespace-nowrap">Referral Code</th>
+                <th role="columnheader" scope="col" className="py-2 px-2 align-middle">Referee</th>
+                <th role="columnheader" scope="col" className="py-2 px-2 align-middle">Linked Deal</th>
+                <th role="columnheader" scope="col" className="py-2 px-2 align-middle">Reward</th>
+                <th role="columnheader" scope="col" className="py-2 px-2 align-middle text-center whitespace-nowrap">Payout Status</th>
+                <th role="columnheader" scope="col" className="py-2 px-2 align-middle text-right whitespace-nowrap">Actions</th>
               </tr>
             </thead>
 
@@ -729,11 +729,11 @@ const ReferenceWorkflow = () => {
                       </div></td>
 
                       {/* 3. Referral Code (Click to Copy) */}
-                      <td role="cell" data-mobile-label="Referral code" className="py-1.5 px-3 align-middle whitespace-nowrap min-w-0" onClick={(e) => e.stopPropagation()}><div className="adaptive-data-value">
+                      <td role="cell" data-mobile-label="Referral code" className="py-1.5 px-2 align-middle whitespace-nowrap min-w-0" onClick={(e) => e.stopPropagation()}><div className="adaptive-data-value">
                         <button
                           type="button"
                           onClick={() => handleCopyCode(r.referralCode)}
-                          className="inline-flex items-center gap-1 font-mono text-[10px] font-bold bg-[var(--bg-muted)] hover:bg-brand/10 hover:border-brand/30 hover:text-brand px-2 py-0.5 rounded-md border border-[var(--border)] transition-all cursor-pointer active:scale-95 shadow-2xs max-w-full truncate"
+                          className="inline-flex items-center gap-1 font-mono text-[10px] font-bold bg-[var(--bg-muted)] hover:bg-brand/10 hover:border-brand/30 hover:text-brand px-1.5 py-0.5 rounded-md border border-[var(--border)] transition-all cursor-pointer active:scale-95 shadow-2xs max-w-full whitespace-nowrap"
                           title="Click to copy referral code"
                         >
                           {copiedCode === r.referralCode ? (
@@ -782,19 +782,19 @@ const ReferenceWorkflow = () => {
                       </div></td>
 
                       {/* 7. Payout Status */}
-                      <td role="cell" data-mobile-label="Payout status" className="py-1.5 px-3 align-middle text-center whitespace-nowrap"><div className="adaptive-data-value">
+                      <td role="cell" data-mobile-label="Payout status" className="py-1.5 px-2 align-middle text-center whitespace-nowrap"><div className="adaptive-data-value whitespace-nowrap [&>*]:whitespace-nowrap">
                         {renderStatusBadge(r.payoutStatus, 'xs')}
                       </div></td>
 
                       {/* 8. Actions */}
-                      <td role="cell" data-mobile-label="Actions" data-mobile-actions="" className="py-1.5 px-3 align-middle text-right whitespace-nowrap" onClick={(e) => e.stopPropagation()}><div className="adaptive-data-value">
+                      <td role="cell" data-mobile-label="Actions" data-mobile-actions="" className="py-1.5 px-2 align-middle text-right whitespace-nowrap" onClick={(e) => e.stopPropagation()}><div className="adaptive-data-value">
                         <div className="inline-flex items-center justify-end gap-1 shrink-0">
                           {r.refereePhone && (
                             <button
                               type="button"
                               onClick={() => setCallTarget(r)}
                               title={`Call Referee (${r.refereePhone})`}
-                              className="w-6 h-6 rounded-md flex items-center justify-center text-[var(--text-muted)] hover:text-emerald-600 hover:bg-emerald-500/10 border border-[var(--border)] transition-all duration-150 active:scale-90 shadow-2xs shrink-0 cursor-pointer"
+                              className="w-[22px] h-[22px] rounded-md flex items-center justify-center text-[var(--text-muted)] hover:text-emerald-600 hover:bg-emerald-500/10 border border-[var(--border)] transition-all duration-150 active:scale-90 shadow-2xs shrink-0 cursor-pointer"
                             >
                               <Phone size={11} />
                             </button>
@@ -804,9 +804,9 @@ const ReferenceWorkflow = () => {
                             type="button"
                             onClick={() => setSelectedRef(r)}
                             title="Inspect Referral Deal"
-                            className="w-6 h-6 rounded-md flex items-center justify-center text-[var(--text-muted)] hover:text-brand hover:border-brand/40 hover:bg-brand/10 border border-[var(--border)] transition-all duration-150 cursor-pointer active:scale-90 shadow-2xs shrink-0"
+                            className="w-[22px] h-[22px] rounded-md flex items-center justify-center text-[var(--text-muted)] hover:text-brand hover:border-brand/40 hover:bg-brand/10 border border-[var(--border)] transition-all duration-150 cursor-pointer active:scale-90 shadow-2xs shrink-0"
                           >
-                            <Eye size={12} />
+                            <Eye size={11} />
                           </button>
 
                           {r.payoutStatus === 'Eligible for Payout' && (
@@ -814,9 +814,9 @@ const ReferenceWorkflow = () => {
                               type="button"
                               onClick={() => setPayoutModal(r)}
                               title="Settle Reward Payout"
-                              className="w-6 h-6 rounded-md flex items-center justify-center text-emerald-600 hover:bg-emerald-500/10 border border-emerald-500/30 transition-all duration-150 cursor-pointer active:scale-90 shadow-2xs shrink-0"
+                              className="w-[22px] h-[22px] rounded-md flex items-center justify-center text-emerald-600 hover:bg-emerald-500/10 border border-emerald-500/30 transition-all duration-150 cursor-pointer active:scale-90 shadow-2xs shrink-0"
                             >
-                              <Gift size={12} />
+                              <Gift size={11} />
                             </button>
                           )}
 
@@ -824,7 +824,7 @@ const ReferenceWorkflow = () => {
                             type="button"
                             onClick={() => setDeleteModal(r)}
                             title="Delete Referral Record"
-                            className="w-6 h-6 rounded-md flex items-center justify-center text-[var(--text-muted)] hover:text-rose-600 hover:border-rose-500/40 hover:bg-rose-500/10 border border-[var(--border)] transition-all duration-150 cursor-pointer active:scale-90 shadow-2xs shrink-0"
+                            className="w-[22px] h-[22px] rounded-md flex items-center justify-center text-[var(--text-muted)] hover:text-rose-600 hover:border-rose-500/40 hover:bg-rose-500/10 border border-[var(--border)] transition-all duration-150 cursor-pointer active:scale-90 shadow-2xs shrink-0"
                           >
                             <Trash2 size={11} />
                           </button>
