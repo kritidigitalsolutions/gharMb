@@ -42,7 +42,7 @@ export default function LegalPolicy({ type: propType }) {
     return s;
   })();
 
-  if (/\.(xml|txt)$/i.test(normalizedSlug)) {
+  if (/\.(xml|txt|html)$/i.test(normalizedSlug)) {
     return <Navigate to="/" replace />;
   }
 
