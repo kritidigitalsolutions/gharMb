@@ -78,7 +78,7 @@ exports.getHomeBanners = async (req, res, next) => {
   try {
     const baseQuery = buildDateFilter();
 
-    const [heroBanners, middleBanners, bottomBanners, commercialBanners] = await Promise.all([
+    const [heroBanners, middleBanners, bottomBanners, commercialBanners, residentialBanners, popupBanners] = await Promise.all([
       // 1. Home Top Hero Carousel
       Banner.find({ ...baseQuery, position: 'home_top' }).sort({ sortOrder: 1, createdAt: -1 }),
       // 2. Middle Promo Cards
@@ -87,6 +87,10 @@ exports.getHomeBanners = async (req, res, next) => {
       Banner.find({ ...baseQuery, position: 'home_bottom' }).sort({ sortOrder: 1, createdAt: -1 }),
       // 4. Commercial Space Specific Promo
       Banner.find({ ...baseQuery, position: 'commercial' }).sort({ sortOrder: 1, createdAt: -1 }),
+      // 5. Residential Hub Promo
+      Banner.find({ ...baseQuery, position: 'residential' }).sort({ sortOrder: 1, createdAt: -1 }),
+      // 6. App Launch Popup Promo
+      Banner.find({ ...baseQuery, position: 'popup' }).sort({ sortOrder: 1, createdAt: -1 }),
     ]);
 
     // Increment view counts
@@ -95,20 +99,32 @@ exports.getHomeBanners = async (req, res, next) => {
       ...middleBanners,
       ...bottomBanners,
       ...commercialBanners,
+      ...residentialBanners,
+      ...popupBanners,
     ];
     if (allFetched.length > 0) {
       const allIds = allFetched.map((b) => b._id);
       Banner.updateMany({ _id: { $in: allIds } }, { $inc: { viewsCount: 1 } }).exec();
     }
 
+    const mergedHomeBanners = [
+      ...heroBanners,
+      ...middleBanners,
+      ...bottomBanners,
+      ...residentialBanners,
+      ...popupBanners,
+    ];
+
     res.status(200).json({
       status: 'success',
       data: {
-        heroBanners,
+        heroBanners: [...heroBanners, ...residentialBanners, ...popupBanners],
         middleBanners,
         bottomBanners,
         commercialBanners,
-        allHomeBanners: [...heroBanners, ...middleBanners, ...bottomBanners],
+        residentialBanners,
+        popupBanners,
+        allHomeBanners: mergedHomeBanners,
       },
     });
   } catch (error) {
