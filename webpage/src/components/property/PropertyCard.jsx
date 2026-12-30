@@ -8,6 +8,7 @@ import OwnerActionBlockedModal from '../common/OwnerActionBlockedModal';
 import SmoothImage from '../common/SmoothImage';
 import { isOwnerOfProperty } from '../../utils/ownership';
 import { formatLocationValue, formatPropertyLocation } from '../../utils/formatLocation';
+import { formatSeoListingTitle } from '../../utils/seoTitle';
 
 // Helper to format possession date to Month & Year only
 const formatMonthYear = (val) => {
@@ -25,6 +26,7 @@ const formatMonthYear = (val) => {
 
 export default function PropertyCard({ property }) {
   const { title, location, type, bedrooms, area, priceLabel, status, image, badge, listingType } = property;
+  const displayTitle = formatSeoListingTitle(property);
   const displayLocation = formatLocationValue(location) || formatPropertyLocation(property) || 'India';
 
   // Modal open states
@@ -155,8 +157,11 @@ export default function PropertyCard({ property }) {
 
           {/* Content */}
           <div className="p-4 sm:p-5">
-            <h3 className="text-base font-semibold text-text-primary leading-snug mb-1">
-              {title}
+            <h3
+              className="text-base font-semibold text-text-primary leading-snug mb-1 line-clamp-2"
+              title={displayTitle}
+            >
+              {displayTitle}
             </h3>
             <p className="flex items-center gap-1 text-sm text-text-secondary mb-3">
               <MapPin size={13} className="text-text-muted shrink-0" />

@@ -9,7 +9,7 @@ import { formatPropertyLocation } from '../../utils/formatLocation';
 export default function NewProjects() {
   const [activeTab, setActiveTab] = useState('all'); // 'all' | 'residential' | 'commercial'
   const [statusFilter, setStatusFilter] = useState('all'); // 'all' | 'Under Construction' | 'Ready to Move' | 'New Launch'
-  const [availabilityFilter, setAvailabilityFilter] = useState('available'); // 'available' | 'all' | 'sold'
+  const [availabilityFilter, setAvailabilityFilter] = useState('all'); // 'all' | 'available' | 'sold'
   const [searchQuery, setSearchQuery] = useState('');
   const [developerProperties, setDeveloperProperties] = useState([]);
   const [developerProjects, setDeveloperProjects] = useState([]);
@@ -45,7 +45,8 @@ export default function NewProjects() {
                 title: p.title,
                 location: formatPropertyLocation(p),
                 type: p.propertyType || p.category,
-                bedrooms: p.bedrooms || 2,
+                bedrooms: p.bedrooms || p.bhkSummary || 2,
+                bhkConfigurations: Array.isArray(p.bhkConfigurations) ? p.bhkConfigurations : [],
                 area: p.carpetArea || p.builtUpArea || 1200,
                 price: p.price,
                 priceLabel: p.formattedPrice || (p.price ? `₹${p.price.toLocaleString('en-IN')}` : 'Price on Request'),
@@ -92,6 +93,9 @@ export default function NewProjects() {
               projectType: p.projectType || 'Residential',
               priceRange: p.priceRange || (p.minPrice ? `₹${(p.minPrice / 10000000).toFixed(2)} Cr onwards` : 'Price on Request'),
               status: p.isSold ? 'Sold' : (p.projectStatus || 'Under Construction'),
+              bedrooms: p.bhkSummary || p.bedrooms,
+              bhkConfigurations: Array.isArray(p.bhkConfigurations) ? p.bhkConfigurations : [],
+              area: p.carpetArea || p.builtUpArea || p.bhkConfigurations?.[0]?.carpetArea,
               image: (p.projectPhotos && p.projectPhotos.length > 0) ? p.projectPhotos[0] : 'https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?w=600&h=400&fit=crop',
               units: p.totalUnits || 120,
               videos: p.projectVideos || [],
@@ -296,8 +300,8 @@ export default function NewProjects() {
                 className="px-3 py-1.5 text-xs sm:text-sm rounded-xl border border-border bg-gray-50/50 text-text-primary font-medium focus:outline-none focus:border-brand cursor-pointer"
                 title="Filter site availability"
               >
-                <option value="available">🟢 Available Only</option>
                 <option value="all">All Sites (Show Sold)</option>
+                <option value="available">🟢 Available Only</option>
                 <option value="sold">🔴 Sold Out Sites</option>
               </select>
             </div>

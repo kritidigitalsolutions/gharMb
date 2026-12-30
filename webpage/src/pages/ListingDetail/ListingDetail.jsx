@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { API_BASE_URL } from '../../api/config';
 import { formatPropertyLocation } from '../../utils/formatLocation';
+import { formatSeoListingTitle } from '../../utils/seoTitle';
 
 const formatPrice = (value) => {
   const price = Number(value);
@@ -64,9 +65,20 @@ export default function ListingDetail({ type }) {
   }, [id, type]);
 
   useEffect(() => {
-    document.title = listing
-      ? `${listing.projectName || listing.title || 'Property'} | GharMB`
-      : 'Listing Details | GharMB';
+    if (!listing) {
+      document.title = 'Listing Details | GharMB';
+      return;
+    }
+    const seoTitle = formatSeoListingTitle(listing);
+    document.title = `${seoTitle} | GharMB`;
+    let metaDesc = document.querySelector('meta[name="description"]');
+    if (!metaDesc) {
+      metaDesc = document.createElement('meta');
+      metaDesc.name = 'description';
+      document.head.appendChild(metaDesc);
+    }
+    const loc = formatPropertyLocation(listing);
+    metaDesc.content = `${seoTitle}${loc ? ` in ${loc}` : ''} — Verified on GharMB.`;
   }, [listing]);
 
   if (isLoading) {
@@ -98,6 +110,7 @@ export default function ListingDetail({ type }) {
 
   const isProject = type === 'project';
   const title = listing.projectName || listing.title || 'Property Details';
+  const seoTitle = formatSeoListingTitle(listing);
   const location = formatPropertyLocation(listing);
   const photos = isProject
     ? (listing.projectPhotos || listing.photos || listing.images || [])
@@ -165,7 +178,7 @@ export default function ListingDetail({ type }) {
               <Sparkles size={14} />
               {isProject ? 'Developer Project' : 'Direct Builder Listing'}
             </span>
-            <h1 className="text-2xl sm:text-3xl font-extrabold text-text-primary leading-tight mb-2">{title}</h1>
+            <h1 className="text-2xl sm:text-3xl font-extrabold text-text-primary leading-tight mb-2">{seoTitle}</h1>
             {developerName && (
               <p className="text-sm font-bold text-text-secondary mb-3">{developerName}</p>
             )}

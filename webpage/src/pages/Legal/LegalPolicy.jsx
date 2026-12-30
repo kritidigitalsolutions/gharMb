@@ -42,6 +42,10 @@ export default function LegalPolicy({ type: propType }) {
     return s;
   })();
 
+  if (/\.(xml|txt)$/i.test(normalizedSlug)) {
+    return <Navigate to="/" replace />;
+  }
+
   const [content, setContent] = useState(null);
   const [allPolicies, setAllPolicies] = useState([]);
   const [isLoading, setIsLoading] = useState(true);

@@ -7,7 +7,7 @@ import { formatPropertyLocation } from '../../utils/formatLocation';
 
 export default function Properties() {
   const [propertiesList, setPropertiesList] = useState([]);
-  const [availabilityFilter, setAvailabilityFilter] = useState('available'); // 'available' | 'all' | 'sold'
+  const [availabilityFilter, setAvailabilityFilter] = useState('all'); // 'all' | 'available' | 'sold'
   const [searchQuery, setSearchQuery] = useState('');
   const [isLoading, setIsLoading] = useState(true);
 
@@ -116,8 +116,8 @@ export default function Properties() {
                 className="px-3.5 py-2 text-xs sm:text-sm rounded-xl border border-border bg-white text-text-primary font-semibold focus:outline-none focus:border-brand cursor-pointer shadow-2xs"
                 title="Filter site availability"
               >
-                <option value="available">🟢 Available Sites Only</option>
                 <option value="all">All Sites (Include Sold)</option>
+                <option value="available">🟢 Available Sites Only</option>
                 <option value="sold">🔴 Sold Out Sites</option>
               </select>
             </div>
